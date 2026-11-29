@@ -751,40 +751,44 @@ function startPresence(ctx) {
   };
   let first = true;
 
-  async function tick() {
-    try {
-      const beat = await sb.rpc("touch_presence");
-      if (beat.error) throw beat.error;
-      const { data, error } = await sb.rpc("get_online_users");
-      if (error) throw error;
-      const users = (data || []).map(u => ({
-        user_id: u.user_id,
-        name: u.display_name || "Student",
-        nickname: (u.nickname || "").toLowerCase(),
-        title: profileTitle({ student_number: u.student_number, role: u.role }),
-        role: u.role,
-        avatar_url: u.avatar_url || null
-      }));
-      users.forEach(u => { if (u.nickname) nickCache[u.user_id] = u.nickname; });
-      if (!first && !toastsMuted()) {
-        const joined = users.filter(u => u.user_id !== ctx.user.id && !presence.known.has(u.user_id)).map(u => u.nickname || u.name);
-        if (joined.length) showToast(joined.length === 1 ? joined[0] + " is online" : joined.length + " classmates came online", "online");
-      }
-      presence.known = new Set(users.map(u => u.user_id));
-      first = false;
-      presence.users = users;
-      presence.status = "live";
-      presence.error = "";
-    } catch (error) {
-      presence.status = "error";
-      presence.error = (error && error.message) || String(error);
+  // One Realtime channel replaces the 20-second database polling: the server pushes joins and leaves.
+  const channel = sb.channel("portalis-online", { config: { presence: { key: ctx.user.id } } });
+
+  async function onSync() {
+    const state = channel.presenceState();
+    const metas = Object.keys(state).map(key => state[key][0]);
+    await loadNicknames(metas.map(m => m.user_id));
+    const users = metas.map(m => ({
+      user_id: m.user_id,
+      name: m.name || "Student",
+      nickname: nickCache[m.user_id] || "",
+      title: m.title,
+      role: m.role,
+      avatar_url: m.avatar_url || null
+    }));
+    if (!first && !toastsMuted()) {
+      const joined = users.filter(u => u.user_id !== ctx.user.id && !presence.known.has(u.user_id)).map(u => u.nickname || u.name);
+      if (joined.length) showToast(joined.length === 1 ? joined[0] + " is online" : joined.length + " classmates came online", "online");
     }
+    presence.known = new Set(users.map(u => u.user_id));
+    first = false;
+    presence.users = users;
+    presence.status = "live";
+    presence.error = "";
     refreshOnlineUI();
   }
 
-  tick();
-  setInterval(tick, 20000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  channel.on("presence", { event: "sync" }, onSync);
+  channel.subscribe(async (status, error) => {
+    if (status === "SUBSCRIBED") {
+      const result = await channel.track(presence.me);
+      if (result !== "ok") { presence.status = "error"; presence.error = "track " + result; refreshOnlineUI(); }
+    } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+      presence.status = "error";
+      presence.error = (error && error.message) || status;
+      refreshOnlineUI();
+    }
+  });
 }
 
 function renderOnlineButton(ctx) {
@@ -845,7 +849,7 @@ function refreshOnlineUI() {
   panel.appendChild(head);
 
   if (presence.status === "error") {
-    panel.appendChild(el("p", "online-empty", "The online list could not connect. Run migration_profile_nickname_online.sql in the Supabase SQL Editor, then refresh." + (presence.error ? " (" + presence.error + ")" : "")));
+    panel.appendChild(el("p", "online-empty", "The online list could not connect. Check that Realtime is enabled for the Supabase project, then refresh." + (presence.error ? " (" + presence.error + ")" : "")));
   } else if (!count) {
     panel.appendChild(el("p", "online-empty", presence.status === "live" ? "No one else is online right now." : "Checking who is around..."));
   } else {

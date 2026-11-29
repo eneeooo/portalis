@@ -6,6 +6,9 @@
   <title>Portalis - Class funds</title>
     <meta name="description" content="Class funds on Portalis: weekly contributions, extra collections, and who still owes a balance." />
     <link rel="icon" href="logos/logo-ccs.png" type="image/png" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -22,7 +25,7 @@
       <summary>How payments work</summary>
       <p>Collection periods are added manually by admins. Admins and officers can enter each student's total received; payments cover the oldest periods first and carry forward as advance credit. Payment records are visible only to admins and officers.</p>
     </details>
-    <p id="msg" class="msg"></p>
+    <p id="msg" class="msg" role="status"></p>
 
     <div id="fundAdminTabs" class="seg" style="display:none" role="tablist" aria-label="Fund sections">
       <button id="fundToolsTab" class="seg-btn on" type="button">Collections</button>

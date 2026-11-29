@@ -6,6 +6,9 @@
   <title>Portalis - Manage reviewers</title>
     <meta name="description" content="Add and edit Portalis reviewers: paste questions in bulk and organize them by subject and topic." />
     <link rel="icon" href="logos/logo-ccs.png" type="image/png" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <style>
@@ -138,7 +141,7 @@
       <h2 class="rvm-title">Manage reviewers</h2>
       <p class="rvm-sub">Write the reviewer, add quiz questions, and see how students did.</p>
     </header>
-    <p id="msg" class="msg"></p>
+    <p id="msg" class="msg" role="status"></p>
 
     <!-- 1. choose a topic -->
     <section class="rvm-card" style="--paper:#fff3a0">

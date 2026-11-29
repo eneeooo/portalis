@@ -6,6 +6,9 @@
     <title>Portalis - Sign up</title>
     <meta name="description" content="Create a Portalis account using your student number if you are on the class roster." />
     <link rel="icon" href="logos/logo-ccs.png" type="image/png" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -27,7 +30,7 @@
         <label for="password2">Confirm password</label>
         <input id="password2" type="password" autocomplete="new-password" placeholder="Type it again" />
         <button id="signup" class="full">Create account</button>
-        <p id="msg" class="msg"></p>
+        <p id="msg" class="msg" role="status"></p>
         <p class="switch">Already have an account? <a href="index.html">Log in</a></p>
       </div>
     </div>

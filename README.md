@@ -92,7 +92,7 @@ Then run `sql/migration_fix_profile_update.sql`, `sql/migration_profile_email_co
 `sql/migration_fix_auth_deletes.sql`, `sql/migration_import_bsit12_credentials.sql`,
 `sql/migration_admin_reset_password.sql`, and `sql/migration_force_password_change.sql` (students still on
 `@Default` must choose a new password before using the site). Also set the minimum password length to 8 in
-the Supabase Auth settings. The step-by-step order is explained in [`Portalis/README.txt`](Portalis/README.txt).
+the Supabase Auth settings. The step-by-step order is explained in [`docs/README.txt`](docs/README.txt).
 Run `sql/migration_attendance_presence.sql` to enable Attendance,
 view-profile and the online list (it also sets the school-year roster order; edit
 `SCHOOL`, `ACADEMIC_YEAR` and `CLASS_LABEL` at the top of the script in
@@ -117,4 +117,4 @@ users.
 Do not run `sql/migration_custom_auth.sql`. Deploy the
 `username-login`, `auth-email-update`, and `admin-delete-user` Edge Functions
 with `--no-verify-jwt`, then follow the existing-user instructions in
-[`Portalis/README.txt`](Portalis/README.txt).
+[`docs/README.txt`](docs/README.txt).

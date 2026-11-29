@@ -6,6 +6,9 @@
     <title>Portalis - Notes</title>
     <meta name="description" content="Portalis notes: class notes, birthdays, and upcoming school events in one place." />
     <link rel="icon" href="logos/logo-ccs.png" type="image/png" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="birthday-card.css?v=2" />
     <link
@@ -21,7 +24,7 @@
         <button id="tabBoard" class="tab on">Public board</button>
         <button id="tabMine" class="tab">My notes</button>
       </div>
-      <p id="msg" class="msg"></p>
+      <p id="msg" class="msg" role="status"></p>
 
       <!-- New note (My notes tab only). The paper takes the colour of the importance you pick. -->
       <div id="composer" class="note composer p-medium" style="display: none">

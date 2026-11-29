@@ -6,6 +6,9 @@
     <title>Portalis - Log in</title>
     <meta name="description" content="Log in to Portalis with your student number to reach your class notes, reviewers, and more." />
     <link rel="icon" href="logos/logo-ccs.png" type="image/png" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -20,7 +23,7 @@
         <label for="password">Password</label>
         <input id="password" type="password" placeholder="Your password" autocomplete="current-password" />
         <button id="login" class="full">Log in</button>
-        <p id="msg" class="msg"></p>
+        <p id="msg" class="msg" role="status"></p>
         <p id="learningQuote" class="learning-quote"></p>
         <a id="signupLink" class="btn full signup-link" href="signup.html" hidden>Sign up</a>
       </div>

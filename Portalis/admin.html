@@ -6,6 +6,9 @@
   <title>Portalis - Admin</title>
     <meta name="description" content="Portalis admin tools: manage student and officer accounts, roles, and password resets." />
     <link rel="icon" href="logos/logo-ccs.png" type="image/png" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 </head>
@@ -18,7 +21,7 @@
         <p class="hint page-sub">Review notes, manage students and moderate the class.</p>
       </div>
     </header>
-    <p id="msg" class="msg"></p>
+    <p id="msg" class="msg" role="status"></p>
 
     <div class="admin-tabs" role="tablist" aria-label="Admin sections">
       <button type="button" role="tab" id="tab-queue" class="admin-tab tone-pink on" data-pane="queue" aria-selected="true" aria-controls="pane-queue">
@@ -81,7 +84,7 @@
         <button id="clogToggle" type="button" class="ghost" aria-expanded="false" aria-controls="clogBox">Show log</button>
       </div>
       <div id="clogBox" hidden>
-        <p id="clogMsg" class="msg" style="display:none"></p>
+        <p id="clogMsg" class="msg" role="status" style="display:none"></p>
         <div class="admin-toolbar">
           <input id="clogSearch" type="search" placeholder="Search confessions or names" aria-label="Search the confession log" autocomplete="off">
           <div id="clogChips" class="admin-chips" role="group" aria-label="Filter by status">
