@@ -7242,3 +7242,27 @@ button.ev-bday-chip.is-today { background: #ff9ecf; font-weight: bold; }
   .topic-page .reviewer-card.card { box-shadow: none; background-image: none; }
   .topic-page .reviewer-card.card::before { display: none; }
 }
+/* ---------- class schedule ---------- */
+.sched-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sched-controls select { width: auto; min-width: 140px; margin: 0; }
+.sched-controls .compose-btn { margin: 0; }
+.sched-sec-label { font-weight: bold; }
+.sched-staff { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+.sched-staff button { margin: 0; }
+.sched-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; align-items: start; }
+.sched-grid.edit { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.sched-day { padding: 12px; border: 3px solid #000; background: #fff; box-shadow: 5px 5px 0 #000; }
+.sched-day.today { box-shadow: 5px 5px 0 #4fc1b0; background: #f2fffc; }
+.sched-day h3 { margin: 0 0 8px; }
+.sched-none { margin: 0; }
+.sched-item { margin: 0 0 8px; padding: 8px 10px; border: 2px solid #000; background: #fffdf0; }
+.sched-item:last-child { margin-bottom: 0; }
+.sched-time { font-weight: bold; font-size: 15px; }
+.sched-subject { margin-top: 2px; }
+.sched-meta { margin-top: 2px; font-size: 14px; opacity: 0.8; }
+.sched-edit-row { display: grid; gap: 6px; margin: 0 0 10px; padding: 8px; border: 2px dashed #000; background: #fffdf0; }
+.sched-edit-row input { width: 100%; margin: 0; box-sizing: border-box; }
+.sched-edit-row button { margin: 0; justify-self: start; }
+.sched-edit-times { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sched-actions { display: flex; gap: 8px; margin: 16px 0 0; }
+.sched-actions button { margin: 0; }

@@ -49,6 +49,9 @@ Built using HTML, CSS, and JavaScript, Portalis uses **Supabase** as its backend
   officers add events by pasting a simple format (Event / Date / Time / Place / Details), check it,
   attach an optional notice photo, and save. Upcoming events appear as cards on Notes. Files:
   `calendar.js`, `events.html`, `migration_school_events.sql`.
+- Class schedule: a fixed one-week timetable (Monday to Sunday) per section, placed before Calendar.
+  Everyone can view any section; admins and officers edit it, and can add or delete sections.
+  Files: `schedule.html`, `migration_class_schedule.sql`.
 - Java compiler workspace: VS Code-style syntax colors, line numbers, red error
   lines with plain-English explanations and one-click quick fixes, an
   interactive terminal (type answers right in the output; each answer is color

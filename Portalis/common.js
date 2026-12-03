@@ -408,7 +408,7 @@ function renderBar(ctx, active) {
     return divider;
   };
   const studyLinks = [["dashboard.html", "Notes", "notes"], ["reviewer.html", "Reviewers", "reviewers"], ["java-compiler.html", "Java compiler", "java-compiler"]];
-  const classLinks = [["events.html", "Calendar", "events"], ["funds.html", "Class funds", "funds"], ["attendance.html", "Attendance", "attendance"], ["memories.html", "Memories", "memories"], ["confessions.html", "Confessions", "confessions"]];
+  const classLinks = [["schedule.html", "Schedule", "schedule"], ["events.html", "Calendar", "events"], ["funds.html", "Class funds", "funds"], ["attendance.html", "Attendance", "attendance"], ["memories.html", "Memories", "memories"], ["confessions.html", "Confessions", "confessions"]];
   const adminLinks = [];
   if (ctx.role === "admin") adminLinks.push(["admin.html", "Admin", "admin"]);
   if (ctx.role === "officer") adminLinks.push(["officer.html", "Officer", "officer"]);
