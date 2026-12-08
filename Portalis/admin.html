@@ -42,6 +42,9 @@
       <button type="button" role="tab" id="tab-subjects" class="admin-tab tone-purple" data-pane="subjects" aria-selected="false" aria-controls="pane-subjects">
         <span class="admin-tab-icon" aria-hidden="true">📚</span><span class="admin-tab-label">Subjects</span><strong id="subjCount" class="admin-tab-count"></strong>
       </button>
+      <button type="button" role="tab" id="tab-resets" class="admin-tab tone-blue" data-pane="resets" aria-selected="false" aria-controls="pane-resets">
+        <span class="admin-tab-icon" aria-hidden="true">🔑</span><span class="admin-tab-label">Reset requests</span><strong id="resetCount" class="admin-tab-count"></strong>
+      </button>
     </div>
 
     <section id="pane-queue" class="admin-pane" role="tabpanel" aria-labelledby="tab-queue">
@@ -108,6 +111,11 @@
       <div id="suggestions" class="admin-suggestions"></div>
     </section>
 
+    <section id="pane-resets" class="admin-pane" role="tabpanel" aria-labelledby="tab-resets" hidden>
+      <p class="hint">Students who forgot their password ask for a reset from the login page. Check the name matches the account, then reset it to @Default.</p>
+      <div id="resetRequests" class="admin-suggestions"></div>
+    </section>
+
     <section id="pane-subjects" class="admin-pane" role="tabpanel" aria-labelledby="tab-subjects" hidden>
       <p class="hint">Group the Reviewers subjects by year and semester, set their order, and choose which ones students can see.</p>
       <div id="subjectManager"></div>
@@ -123,7 +131,7 @@
     let ctx, notes = [], filter = "all";
     const msg = document.getElementById("msg");
     function err(t) { msg.className = "msg err"; msg.textContent = t; }
-    const PANES = ["queue", "notes", "users", "confessions", "suggestions", "subjects"];
+    const PANES = ["queue", "notes", "users", "confessions", "suggestions", "subjects", "resets"];
     function showPane(name) {
       if (!PANES.includes(name)) name = "queue";
       PANES.forEach(p => {
@@ -167,6 +175,7 @@
       await loadUsers();
       await loadConfessionLog();
       await loadSuggestions();
+      await loadResetRequests();
       await loadNotes();
       await loadSubjects();
     }
@@ -449,6 +458,59 @@
         };
         footer.appendChild(remove);
         item.append(header, content, footer);
+        box.appendChild(item);
+      });
+    }
+
+    async function loadResetRequests() {
+      const box = document.getElementById("resetRequests");
+      const { data, error } = await sb.from("password_reset_requests").select("id,student_number,created_at").order("created_at", { ascending: false });
+      if (error) {
+        err(error.message + (/password_reset_requests|schema cache|does not exist/i.test(error.message)
+          ? " Run migration_password_reset_requests.sql in the Supabase SQL Editor, then reload this page."
+          : ""));
+        return;
+      }
+      box.innerHTML = "";
+      document.getElementById("resetCount").textContent = data.length ? data.length : "";
+      if (!data.length) {
+        const none = el("div", "admin-empty");
+        none.append(el("span", "admin-empty-icon", "🔑"), el("strong", "", "No reset requests"), el("span", "hint", "Password reset requests from the login page will show up here."));
+        box.appendChild(none);
+        return;
+      }
+      const { data: profiles, error: profileError } = await sb.from("profiles").select("id,full_name,student_number,role").in("student_number", data.map(x => x.student_number));
+      if (profileError) { err(profileError.message); return; }
+      const byNumber = Object.fromEntries(profiles.map(x => [x.student_number, x]));
+      data.forEach(r => {
+        const account = byNumber[r.student_number];
+        const item = el("div", "suggestion-item");
+        const header = el("div", "suggestion-header");
+        header.append(el("b", "suggestion-name", account ? (account.full_name || "No name") : "Unknown student"), el("span", "suggestion-student-number", r.student_number));
+        const match = el("p", "suggestion-content", account
+          ? "Role: " + account.role
+          : "No account has this student number.");
+        const footer = el("div", "suggestion-footer");
+        footer.appendChild(el("small", "suggestion-date", fmtDate(r.created_at)));
+        const reset = el("button", "small", "Reset to @Default");
+        reset.disabled = !account || account.role === "admin";
+        reset.onclick = async () => {
+          if (!confirm("Reset " + account.full_name + "'s password to @Default? Their current password will stop working.")) return;
+          reset.disabled = true;
+          const { data: done, error: resetError } = await sb.rpc("admin_reset_student_password", { p_user_id: account.id });
+          if (resetError || done !== true) { reset.disabled = false; err(resetError ? resetError.message : "The database did not confirm that the password was reset."); return; }
+          const { error: deleteError } = await sb.from("password_reset_requests").delete().eq("id", r.id);
+          if (deleteError) err(deleteError.message); else ok(account.full_name + "'s password is now @Default. Tell them to change it after signing in.");
+          loadResetRequests();
+        };
+        const dismiss = el("button", "ghost small", "Dismiss");
+        dismiss.onclick = async () => {
+          if (!confirm("Dismiss this request?")) return;
+          const { error: deleteError } = await sb.from("password_reset_requests").delete().eq("id", r.id);
+          if (deleteError) err(deleteError.message); else loadResetRequests();
+        };
+        footer.append(reset, dismiss);
+        item.append(header, match, footer);
         box.appendChild(item);
       });
     }

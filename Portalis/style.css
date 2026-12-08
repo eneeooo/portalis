@@ -207,7 +207,7 @@ svg {
   margin: 0 0 14px;
 }
 .auth .note {
-  transform: rotate(-1deg);
+  transform: none;
   background: #fff;
 }
 .auth .note::before {
@@ -1835,6 +1835,23 @@ button.comment-arrow {
 }
 .edit-note-form .msg {
   min-height: 0;
+}
+.modal-backdrop.logging-out {
+  animation: logout-fade 0.45s ease forwards;
+}
+.modal-backdrop.logging-out .modal-card {
+  animation: logout-card 0.45s ease forwards;
+}
+@keyframes logout-fade {
+  to {
+    background: #fff;
+  }
+}
+@keyframes logout-card {
+  to {
+    opacity: 0;
+    transform: translateY(40px) scale(0.9);
+  }
 }
 .sad-duck {
   font-size: 58px;

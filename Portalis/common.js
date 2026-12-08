@@ -930,8 +930,10 @@ function confirmLogout() {
   stay.onclick = () => dialog.remove();
   leave.onclick = async () => {
     leave.disabled = true;
+    dialog.classList.add("logging-out");
+    await new Promise(resolve => setTimeout(resolve, 450));
     const { error } = await sb.auth.signOut();
-    if (error) { leave.disabled = false; alert(error.message); return; }
+    if (error) { dialog.classList.remove("logging-out"); leave.disabled = false; alert(error.message); return; }
     location.href = "index.html";
   };
   box.append(stay, document.createTextNode(" "), leave);

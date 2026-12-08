@@ -10,6 +10,16 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link rel="stylesheet" href="style.css" />
+    <style>
+      .pw-field { position: relative; }
+      .pw-field input { padding-right: 46px; }
+      .pw-field .pw-eye, .pw-field .pw-eye:hover { position: absolute; top: 0; right: 0; bottom: 0; width: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; background: none; color: #000; border: 0; box-shadow: none; cursor: pointer; }
+      .pw-field .pw-eye:focus-visible { outline: 3px solid #000; outline-offset: -3px; }
+      .pw-field .pw-eye .pw-slash { display: none; }
+      .pw-field .pw-eye[aria-pressed="true"] .pw-slash { display: block; }
+      .modal-backdrop[hidden] { display: none; }
+      .forgot-link, .forgot-link:hover { display: block; margin: 10px auto 0; padding: 2px 4px; background: none; color: #000; border: 0; box-shadow: none; text-decoration: underline; cursor: pointer; }
+    </style>
   </head>
   <body>
     <div class="auth">
@@ -21,11 +31,23 @@
         <label for="studentNumber">Student number</label>
         <input id="studentNumber" inputmode="numeric" autocomplete="username" placeholder="00-00-000" />
         <label for="password">Password</label>
-        <input id="password" type="password" placeholder="Your password" autocomplete="current-password" />
+        <div class="pw-field"><input id="password" type="password" placeholder="Your password" autocomplete="current-password" /><button class="pw-eye" type="button" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line class="pw-slash" x1="3" y1="3" x2="21" y2="21"/></svg></button></div>
         <button id="login" class="full">Log in</button>
+        <button id="forgotBtn" class="forgot-link" type="button">Forgot password?</button>
         <p id="msg" class="msg" role="status"></p>
         <p id="learningQuote" class="learning-quote"></p>
         <a id="signupLink" class="btn full signup-link" href="signup.html" hidden>Sign up</a>
+      </div>
+    </div>
+    <div id="resetModal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+        <h2 id="resetTitle">Forgot password?</h2>
+        <p>Enter your student number. The admin will reset your password.</p>
+        <label for="resetNumber">Student number</label>
+        <input id="resetNumber" inputmode="numeric" placeholder="00-00-000" />
+        <p id="resetMsg" class="msg" role="status"></p>
+        <button id="resetCancel" class="ghost" type="button">Cancel</button>
+        <button id="resetSend" type="button">Send request</button>
       </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
@@ -74,17 +96,55 @@
       const quoteColors = ["#fff3a0", "#f6b8dc", "#cde8ff", "#cdeec7", "#ffd3ad", "#ddc7ff"];
       quoteCard.textContent = learningQuotes[Math.floor(Math.random() * learningQuotes.length)];
       quoteCard.style.backgroundColor = quoteColors[Math.floor(Math.random() * quoteColors.length)];
+      const pwEye = document.querySelector(".pw-eye");
+      pwEye.onclick = () => {
+        const input = pwEye.previousElementSibling;
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        pwEye.setAttribute("aria-pressed", String(show));
+        pwEye.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      };
       signupTape.onclick = () => {
         signupTape.remove();
         signupLink.hidden = false;
       };
 
       // Auto-format as 00-00-000 while typing
-      numberInput.addEventListener("input", e => {
+      function formatStudentNumber(e) {
         const digits = e.target.value.replace(/\D/g, "").slice(0, 7);
         e.target.value = digits.length > 4 ? digits.slice(0, 2) + "-" + digits.slice(2, 4) + "-" + digits.slice(4)
           : digits.length > 2 ? digits.slice(0, 2) + "-" + digits.slice(2) : digits;
-      });
+      }
+      numberInput.addEventListener("input", formatStudentNumber);
+
+      const resetModal = document.getElementById("resetModal");
+      const resetNumber = document.getElementById("resetNumber");
+      const resetMsg = document.getElementById("resetMsg");
+      const resetSend = document.getElementById("resetSend");
+      resetNumber.addEventListener("input", formatStudentNumber);
+      document.getElementById("forgotBtn").onclick = () => {
+        resetMsg.className = "msg";
+        resetMsg.textContent = "";
+        resetModal.hidden = false;
+        resetNumber.focus();
+      };
+      document.getElementById("resetCancel").onclick = () => { resetModal.hidden = true; };
+      resetModal.onclick = e => { if (e.target === resetModal) resetModal.hidden = true; };
+      resetSend.onclick = async () => {
+        const student_number = resetNumber.value.trim();
+        if (!/^\d{2}-\d{2}-\d{3}$/.test(student_number)) {
+          resetMsg.className = "msg err";
+          resetMsg.textContent = "Enter your student number in the format 00-00-000.";
+          return;
+        }
+        resetSend.disabled = true;
+        const { error } = await sb.rpc("request_password_reset", { p_student_number: student_number });
+        resetSend.disabled = false;
+        if (error) { resetMsg.className = "msg err"; resetMsg.textContent = error.message; return; }
+        resetNumber.value = "";
+        resetModal.hidden = true;
+        show("Request sent. The admin will reset your password.", false);
+      };
 
       (async () => {
         let reason = null;
