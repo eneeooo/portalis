@@ -183,6 +183,28 @@ function startSessionWatch() {
   setInterval(check, 60000);
   document.addEventListener("visibilitychange", check);
   window.addEventListener("focus", check);
+
+  /* Auto logout after 15 minutes without activity. The last-activity time lives in localStorage,
+     so activity in any open tab keeps every tab signed in. */
+  const IDLE_LIMIT_MS = 15 * 60 * 1000;
+  const IDLE_KEY = "portalis_last_activity";
+  let lastWrite = 0, idleSignedOut = false;
+  const signOutIfIdle = () => {
+    if (Date.now() - Number(localStorage.getItem(IDLE_KEY)) <= IDLE_LIMIT_MS) return false;
+    if (!idleSignedOut) { idleSignedOut = true; forceSignOut("You were signed out after 15 minutes of inactivity. Please log in again."); }
+    return true;
+  };
+  const markActive = () => {
+    const now = Date.now();
+    if (now - lastWrite < 5000 || signOutIfIdle()) return;
+    lastWrite = now;
+    localStorage.setItem(IDLE_KEY, String(now));
+  };
+  localStorage.setItem(IDLE_KEY, String(Date.now()));
+  ["pointerdown", "keydown", "scroll", "touchstart", "mousemove"].forEach(name => window.addEventListener(name, markActive, { passive: true, capture: true }));
+  setInterval(signOutIfIdle, 30000);
+  document.addEventListener("visibilitychange", signOutIfIdle);
+  window.addEventListener("focus", signOutIfIdle);
 }
 
 async function requireAuth(adminOnly) {
