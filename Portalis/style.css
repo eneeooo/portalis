@@ -7302,3 +7302,18 @@ button.ev-bday-chip.is-today { background: #ff9ecf; font-weight: bold; }
 .sched-edit-times { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .sched-actions { display: flex; gap: 8px; margin: 16px 0 0; }
 .sched-actions button { margin: 0; }
+
+/* Memories: zoomable viewer + owner edit dialog */
+.memory-zoom { width: fit-content; min-width: 300px; max-width: min(900px, 100%); }
+.zoom-stage { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; overflow: hidden; border: 2px solid #000; touch-action: none; user-select: none; -webkit-user-select: none; cursor: zoom-in; }
+.zoom-stage.zoomed { cursor: grab; }
+.zoom-stage.zoomed:active { cursor: grabbing; }
+.zoom-img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(62vh, 560px); transform-origin: center; will-change: transform; pointer-events: none; -webkit-user-drag: none; }
+.zoom-count { margin: 8px 0 0; min-height: 18px; }
+.zoom-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.zoom-bar button { margin: 0; min-width: 44px; }
+.zoom-hint { margin: 8px 0 0; font-size: 14px; }
+.memory-edit { text-align: left; }
+.memory-edit .memory-previews { justify-content: flex-start; }
+.memory-edit .file-row { align-items: flex-start; }
+.memory-edit .mem-composer-actions { margin-top: 10px; }

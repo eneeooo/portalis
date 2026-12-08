@@ -268,11 +268,13 @@
           };
           actions.appendChild(ok);
         }
+        if (m.user_id === ctx.user.id) actions.appendChild(editButton(m));
         const reject = el("button", "ghost small", ctx.isAdmin && m.user_id !== ctx.user.id ? "Reject" : "Cancel post");
         reject.type = "button";
         reject.onclick = () => removeMemory(m, true);
         actions.appendChild(reject);
       } else if (ctx.isAdmin || m.user_id === ctx.user.id) {
+        if (m.user_id === ctx.user.id) actions.appendChild(editButton(m));
         const del = el("button", "ghost small", "Delete");
         del.type = "button";
         del.onclick = () => removeMemory(m, false);
@@ -606,26 +608,278 @@
       try { $("mPhoto").files = dropped; $("mPhoto").onchange(); } catch (_) { message("Drag and drop is not supported here. Use Choose photos instead.", true); }
     });
 
-    /* ---------- full-size photo viewer ---------- */
+    /* ---------- full-size photo viewer with zoom ---------- */
     function openPhoto(m, startIndex) {
-      if (!urls[m.image_path]) return;
+      const paths = [m.image_path].concat(m.extra_paths || []);
+      let index = Math.max(0, Math.min(startIndex || 0, paths.length - 1));
+      if (!urls[paths[index]]) return;
+      const MAX_ZOOM = 5;
+      let scale = 1, x = 0, y = 0;
+
       const dialog = el("div", "modal-backdrop");
-      const box = el("div", "modal-card memory-modal");
+      const box = el("div", "modal-card memory-modal memory-zoom");
       box.setAttribute("role", "dialog");
       box.setAttribute("aria-modal", "true");
       box.setAttribute("aria-label", m.title);
+      const stage = el("div", "zoom-stage");
+      const img = el("img", "zoom-img");
+      img.draggable = false;
+      stage.appendChild(img);
+      const counter = el("p", "hint zoom-count");
+      const bar = el("div", "zoom-bar");
+      const tools = (label, aria, onClick) => {
+        const b = el("button", "ghost small", label);
+        b.type = "button";
+        b.setAttribute("aria-label", aria);
+        b.onclick = onClick;
+        return b;
+      };
+
+      function apply() {
+        const maxX = (scale - 1) * stage.clientWidth / 2;
+        const maxY = (scale - 1) * stage.clientHeight / 2;
+        x = Math.max(-maxX, Math.min(maxX, x));
+        y = Math.max(-maxY, Math.min(maxY, y));
+        img.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ")";
+        stage.classList.toggle("zoomed", scale > 1);
+        resetBtn.textContent = Math.round(scale * 100) + "%";
+      }
+      function zoomAt(next, cx, cy) {
+        next = Math.max(1, Math.min(MAX_ZOOM, next));
+        const r = stage.getBoundingClientRect();
+        const px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2;
+        x = px - (px - x) * next / scale;
+        y = py - (py - y) * next / scale;
+        scale = next;
+        if (scale === 1) { x = 0; y = 0; }
+        apply();
+      }
+      function zoomCenter(next) {
+        const r = stage.getBoundingClientRect();
+        zoomAt(next, r.left + r.width / 2, r.top + r.height / 2);
+      }
+      function show(i) {
+        index = Math.max(0, Math.min(paths.length - 1, i));
+        scale = 1; x = 0; y = 0;
+        img.src = urls[paths[index]] || "";
+        img.alt = m.title + (paths.length > 1 ? " (" + (index + 1) + " of " + paths.length + ")" : "");
+        counter.textContent = paths.length > 1 ? (index + 1) + " / " + paths.length : "";
+        prevBtn.disabled = index === 0;
+        nextBtn.disabled = index === paths.length - 1;
+        apply();
+      }
+
+      const prevBtn = tools("\u2039", "Previous photo", () => show(index - 1));
+      const nextBtn = tools("\u203a", "Next photo", () => show(index + 1));
+      const resetBtn = tools("100%", "Reset zoom", () => zoomCenter(1));
+      const outBtn = tools("\u2212", "Zoom out", () => zoomCenter(scale / 1.5));
+      const inBtn = tools("+", "Zoom in", () => zoomCenter(scale * 1.5));
+      const closeBtn = el("button", "small", "Close");
+      closeBtn.type = "button";
+      if (paths.length > 1) bar.appendChild(prevBtn);
+      bar.append(outBtn, resetBtn, inBtn);
+      if (paths.length > 1) bar.appendChild(nextBtn);
+      bar.appendChild(closeBtn);
+
+      /* mouse wheel, drag to move, pinch with two fingers, double-click or double-tap */
+      const pointers = new Map();
+      let pinchStart = 0, tapAt = 0, travel = 0;
+      const spread = () => { const [a, b] = Array.from(pointers.values()); return Math.hypot(a.x - b.x, a.y - b.y); };
+      stage.addEventListener("wheel", e => {
+        e.preventDefault();
+        zoomAt(scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY);
+      }, { passive: false });
+      stage.addEventListener("pointerdown", e => {
+        stage.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 1) travel = 0;
+        if (pointers.size === 2) pinchStart = spread();
+      });
+      stage.addEventListener("pointermove", e => {
+        const p = pointers.get(e.pointerId);
+        if (!p) return;
+        const dx = e.clientX - p.x, dy = e.clientY - p.y;
+        p.x = e.clientX; p.y = e.clientY;
+        travel += Math.abs(dx) + Math.abs(dy);
+        if (pointers.size === 2) {
+          const d = spread();
+          const [a, b] = Array.from(pointers.values());
+          if (pinchStart) zoomAt(scale * d / pinchStart, (a.x + b.x) / 2, (a.y + b.y) / 2);
+          pinchStart = d;
+        } else if (scale > 1) {
+          x += dx; y += dy;
+          apply();
+        }
+      });
+      const release = e => {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.delete(e.pointerId);
+        pinchStart = 0;
+        if (e.type !== "pointerup" || pointers.size || travel > 8) return;
+        const now = Date.now();
+        if (now - tapAt < 300) {
+          tapAt = 0;
+          if (scale > 1) zoomCenter(1); else zoomAt(2.5, e.clientX, e.clientY);
+        } else tapAt = now;
+      };
+      stage.addEventListener("pointerup", release);
+      stage.addEventListener("pointercancel", release);
+
       const close = () => { dialog.remove(); document.removeEventListener("keydown", onKey); };
-      const onKey = e => { if (e.key === "Escape") close(); };
+      const onKey = e => {
+        if (e.key === "Escape") close();
+        else if (e.key === "ArrowLeft") show(index - 1);
+        else if (e.key === "ArrowRight") show(index + 1);
+        else if (e.key === "+" || e.key === "=") zoomCenter(scale * 1.5);
+        else if (e.key === "-") zoomCenter(scale / 1.5);
+      };
       document.addEventListener("keydown", onKey);
       dialog.onclick = e => { if (e.target === dialog) close(); };
-      box.append(photoSlider(m, null, startIndex || 0), el("h3", "memory-title", m.title));
-      const closeBtn = el("button", "ghost", "Close");
-      closeBtn.type = "button";
       closeBtn.onclick = close;
-      box.appendChild(closeBtn);
+
+      box.append(stage, counter, el("h3", "memory-title", m.title), bar, el("p", "hint zoom-hint", "Scroll, pinch, or double-tap the photo to zoom. Drag to move around."));
       dialog.appendChild(box);
       document.body.appendChild(dialog);
+      show(index);
       closeBtn.focus();
+    }
+
+    /* ---------- edit your own memory ---------- */
+    function editButton(m) {
+      const b = el("button", "ghost small", "Edit");
+      b.type = "button";
+      b.onclick = () => openEdit(m);
+      return b;
+    }
+
+    function friendlyEdit(error) {
+      const text = (error && error.message) || String(error);
+      if (/update_my_memory|schema cache|could not find the function/i.test(text)) {
+        return "Editing is not set up yet. Run migration_memory_owner_edit.sql in the Supabase SQL Editor, then refresh. (" + text + ")";
+      }
+      return friendlyPhotos(error);
+    }
+
+    function openEdit(m) {
+      const original = [m.image_path].concat(m.extra_paths || []);
+      const kept = original.slice();
+      const added = [];
+      const dialog = el("div", "modal-backdrop edit-note-backdrop");
+      const box = el("div", "modal-card memory-modal memory-edit");
+      box.setAttribute("role", "dialog");
+      box.setAttribute("aria-modal", "true");
+      box.setAttribute("aria-label", "Edit memory");
+
+      const titleLabel = el("label", "", "Title");
+      titleLabel.htmlFor = "eTitle";
+      const titleInput = el("input", "");
+      titleInput.id = "eTitle";
+      titleInput.maxLength = 80;
+      titleInput.value = m.title;
+      const photoLabel = el("p", "memory-photo-label", "Photos");
+      const previews = el("div", "memory-previews");
+      const row = el("div", "file-row");
+      const fileInput = el("input", "file-input");
+      fileInput.id = "ePhoto";
+      fileInput.type = "file";
+      fileInput.accept = "image/*";
+      fileInput.multiple = true;
+      const fileBtn = el("label", "file-btn", "Add photos");
+      fileBtn.htmlFor = "ePhoto";
+      row.append(fileInput, fileBtn);
+      const note = el("p", "msg");
+      note.setAttribute("role", "status");
+      const say = (text, bad) => { note.className = "msg" + (bad ? " err" : " ok"); note.textContent = text; };
+      const actions = el("div", "mem-composer-actions");
+      const save = el("button", "", "Save changes");
+      save.type = "button";
+      const cancel = el("button", "ghost", "Cancel");
+      cancel.type = "button";
+      actions.append(save, cancel);
+
+      function paintEdit() {
+        previews.replaceChildren();
+        const total = kept.length + added.length;
+        const cell = (src, alt, onRemove) => {
+          const item = el("div", "memory-prev-item");
+          const pic = el("img", "");
+          pic.src = src;
+          pic.alt = alt;
+          const x = el("button", "memory-prev-x", "\u00d7");
+          x.type = "button";
+          x.title = "Remove this photo";
+          x.onclick = () => {
+            if (kept.length + added.length <= 1) { say("A memory needs at least one photo.", true); return; }
+            onRemove();
+            paintEdit();
+          };
+          item.append(pic, x);
+          if (previews.children.length === 0 && total > 1) item.appendChild(el("span", "memory-prev-cover", "cover"));
+          previews.appendChild(item);
+        };
+        kept.forEach((path, i) => cell(urls[path] || "", "Photo " + (i + 1), () => kept.splice(i, 1)));
+        added.forEach((item, i) => cell(item.url, "New photo " + (i + 1), () => { URL.revokeObjectURL(item.url); added.splice(i, 1); }));
+      }
+
+      fileInput.onchange = () => {
+        const files = Array.from(fileInput.files || []);
+        fileInput.value = "";
+        let skipped = 0;
+        files.forEach(file => {
+          if (!file.type.startsWith("image/") || file.size > 25 * 1024 * 1024 || kept.length + added.length >= MAX_PHOTOS) { skipped++; return; }
+          added.push({ file, url: URL.createObjectURL(file) });
+        });
+        paintEdit();
+        say(skipped ? skipped + " file(s) skipped: images only, under 25 MB each, up to " + MAX_PHOTOS + " photos." : "", !!skipped);
+      };
+
+      const close = () => {
+        added.forEach(item => URL.revokeObjectURL(item.url));
+        dialog.remove();
+        document.removeEventListener("keydown", onKey);
+      };
+      const onKey = e => { if (e.key === "Escape") close(); };
+      document.addEventListener("keydown", onKey);
+      cancel.onclick = close;
+
+      save.onclick = async () => {
+        const title = titleInput.value.trim();
+        if (!title) { say("Add a title first.", true); return; }
+        if (title === m.title && !added.length && kept.length === original.length) { close(); return; }
+        save.disabled = true;
+        const uploaded = [];
+        try {
+          for (let i = 0; i < added.length; i++) {
+            say("Uploading photo " + (i + 1) + " of " + added.length + "...", false);
+            const image = await prepareImage(added[i].file);
+            const path = ctx.user.id + "/" + Date.now() + "-" + i + "-" + Math.random().toString(36).slice(2, 8) + "." + image.ext;
+            const up = await sb.storage.from(BUCKET).upload(path, image.blob, { contentType: image.type, upsert: false });
+            if (up.error) throw up.error;
+            uploaded.push(path);
+          }
+          const all = kept.concat(uploaded);
+          const { error } = await sb.rpc("update_my_memory", { p_id: m.id, p_title: title, p_image_path: all[0], p_extra_paths: all.slice(1) });
+          if (error) throw error;
+          const removed = original.filter(p => !kept.includes(p));
+          if (removed.length) await sb.storage.from(BUCKET).remove(removed);
+          close();
+          message(ctx.isAdmin ? "Memory updated." : "Saved. An admin or officer will check your changes before the class sees them again.", false);
+          await load();
+        } catch (error) {
+          if (uploaded.length) await sb.storage.from(BUCKET).remove(uploaded);
+          say(friendlyEdit(error), true);
+        } finally {
+          save.disabled = false;
+        }
+      };
+
+      box.append(el("h3", "", "Edit memory"), titleLabel, titleInput, photoLabel, previews, row);
+      if (!ctx.isAdmin) box.appendChild(el("p", "hint memory-approval", "After you save, an admin or officer checks your changes again before the class can see this memory."));
+      box.append(note, actions);
+      dialog.appendChild(box);
+      document.body.appendChild(dialog);
+      paintEdit();
+      titleInput.focus();
     }
 
     init();
