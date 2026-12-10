@@ -815,6 +815,7 @@ button.java-round-btn {
   justify-content: center;
   width: 28px;
   height: 28px;
+  min-height: 0;
   margin: 0;
   padding: 0;
   border: 2px solid #000;
@@ -3979,6 +3980,8 @@ button.export-format.on { background: #000; color: #fff; box-shadow: 4px 4px 0 #
   button.att-nav {
     min-width: 44px;
     width: 44px;
+    height: 44px;
+    align-self: center;
     padding: 6px 2px;
     font-size: 24px;
   }
@@ -4184,7 +4187,7 @@ button.att-cell, td.att-cell { min-width: 120px; }
   .att-stat-value { font-size: 22px; }
   .att-card { padding: 12px 8px; }
   .att-pager { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; }
-  button.att-nav { min-width: 44px; width: 44px; padding: 6px 2px; font-size: 24px; }
+  button.att-nav { min-width: 44px; width: 44px; height: 44px; align-self: center; padding: 6px 2px; font-size: 24px; }
   .att-nav-label { display: none; }
   .att-pager-mid { min-width: 0; flex-basis: auto; gap: 4px; }
   .att-pager-mid select { min-width: 0; width: 100%; font-size: 15px; }
@@ -5861,6 +5864,7 @@ button.cal-nav {
   flex: none;
   width: 36px;
   height: 36px;
+  min-height: 0;
   margin: 0;
   padding: 0;
   border: 2px solid #000;
@@ -7317,3 +7321,36 @@ button.ev-bday-chip.is-today { background: #ff9ecf; font-weight: bold; }
 .memory-edit .memory-previews { justify-content: flex-start; }
 .memory-edit .file-row { align-items: flex-start; }
 .memory-edit .mem-composer-actions { margin-top: 10px; }
+
+/* Arrow buttons: chevrons are drawn with CSS so they sit exactly in the middle of the circle/box */
+button.cal-nav { font-size: 0; position: relative; }
+button.cal-nav::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 0 3px 3px;
+  transform: translate(-50%, -50%) translateX(3px) rotate(45deg);
+}
+button.cal-nav[aria-label="Next month"]::before {
+  transform: translate(-50%, -50%) translateX(-3px) rotate(-135deg);
+}
+@media (max-width: 600px) {
+  button.att-nav { display: flex; align-items: center; justify-content: center; }
+  button.att-nav > span[aria-hidden] { position: relative; display: block; width: 12px; height: 12px; font-size: 0; }
+  button.att-nav > span[aria-hidden]::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 9px;
+    height: 9px;
+    border: solid currentColor;
+    border-width: 0 0 3px 3px;
+    transform: translate(-50%, -50%) translateX(3px) rotate(45deg);
+  }
+  #nextDate > span[aria-hidden]::before { transform: translate(-50%, -50%) translateX(-3px) rotate(-135deg); }
+}

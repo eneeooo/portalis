@@ -17,10 +17,12 @@
     .sched-sec-label { font-weight: bold; }
     .wp-menu { position: relative; display: inline-block; }
     .wp-menu[hidden], .wp-options[hidden] { display: none; }
-    .wp-circle { width: 40px; height: 40px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #000; border-radius: 50%; background: #fff; color: #000; box-shadow: 3px 3px 0 #000; cursor: pointer; }
+    .wp-circle { width: 40px; height: 40px; min-width: 0; min-height: 0; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #000; border-radius: 50%; background: #fff; color: #000; box-shadow: 3px 3px 0 #000; cursor: pointer; }
     .wp-circle svg { width: 20px; height: 20px; }
-    .wp-options { position: absolute; top: calc(100% + 10px); right: 0; display: flex; gap: 10px; z-index: 20; }
-    .wp-options:not([hidden]) .wp-pill { animation: wp-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: top right; }
+    .wp-options { position: absolute; top: calc(100% + 10px); left: 0; display: flex; gap: 10px; z-index: 20; }
+    .wp-options:not([hidden]) .wp-pill { animation: wp-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: top left; }
+    .wp-options.wp-right { left: auto; right: 0; }
+    .wp-options.wp-right .wp-pill { transform-origin: top right; }
     .wp-options:not([hidden]) .wp-pill:nth-child(2) { animation-delay: 0.06s; }
     .wp-circle[aria-expanded="true"] { background: #4fc1b0; }
     .wp-circle svg { transition: transform 0.2s; }
@@ -321,7 +323,7 @@
         const groups = [];
         DAYS.forEach((_, i) => {
           const list = rows.filter(r => r.day === i + 1);
-          const sig = JSON.stringify(list.map(r => [r.start, r.end, r.subject, r.room]));
+          const sig = JSON.stringify(list.map(r => [r.start, r.end, r.subject, r.room, r.instructor]));
           const g = groups.find(x => x.sig === sig);
           if (g) g.days.push(i); else groups.push({ sig, days: [i], list });
         });
@@ -398,7 +400,8 @@
             ctx.fillText(fit(ctx, name, right - textX), textX, top + 11);
             ctx.font = "400 16px " + WP.font;
             ctx.fillStyle = WP.muted;
-            ctx.fillText(fmtRange(r).replace(" - ", " – "), textX, top + 39);
+            const when = fmtRange(r).replace(" - ", " – ") + (r.instructor ? " · " + r.instructor : "");
+            ctx.fillText(fit(ctx, when, right - sideW - 16 - textX), textX, top + 39);
           });
           y += groupHeight(g);
         });
@@ -432,6 +435,8 @@
       $("wpToggle").onclick = e => {
         e.stopPropagation();
         $("wpOptions").hidden = !$("wpOptions").hidden;
+        // open toward the side that has room, so the options never leave the screen
+        $("wpOptions").classList.toggle("wp-right", $("wpToggle").getBoundingClientRect().left + $("wpOptions").offsetWidth > window.innerWidth - 8);
         $("wpToggle").setAttribute("aria-expanded", String(!$("wpOptions").hidden));
       };
       $("wpOptions").onclick = e => {
