@@ -176,7 +176,7 @@ function startSessionWatch() {
   };
   sb.auth.onAuthStateChange(event => {
     if (event === "SIGNED_OUT") {
-      try { sessionStorage.setItem("portalis_logout_reason", "You have been signed out."); } catch (_) {}
+      try { if (!sessionStorage.getItem("portalis_logout_reason")) sessionStorage.setItem("portalis_logout_reason", "You have been signed out."); } catch (_) {}
       location.href = "index.html";
     }
   });
@@ -402,6 +402,15 @@ function renderBar(ctx, active) {
   );
   identity.appendChild(who);
   bar.appendChild(identity);
+  if (ctx.mustChangePassword) {
+    // Default password: no tabs, clock or suggestion button, only the way out.
+    const locked = el("div", "right profile-controls");
+    const lockedOut = el("button", "ghost", "Log out");
+    lockedOut.onclick = () => confirmLogout();
+    locked.appendChild(lockedOut);
+    bar.appendChild(locked);
+    return;
+  }
   loadNicknames([ctx.user.id]).then(() => {
     const nick = nickCache[ctx.user.id];
     const nameSpan = identity.querySelector(".bar-name");

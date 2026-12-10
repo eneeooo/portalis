@@ -17,6 +17,10 @@
     .pf-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; }
     .pf-side { position: sticky; top: 16px; }
     .pf-main { min-width: 0; }
+    .pf-notice { display: none; margin: 0 0 18px; padding: 14px 18px; background: #fff3a8; border: 3px solid #000; box-shadow: 5px 5px 0 #000; font-size: 18px; line-height: 1.35; }
+    .pf-locked .pf-notice { display: block; }
+    .pf-locked .pf-intro, .pf-locked .pf-side, .pf-locked .pf-main > :not(#passwordBox) { display: none; }
+    .pf-locked .pf-layout { grid-template-columns: minmax(0, 560px); }
 
     /* ID card = what classmates see at the top of your profile */
     .pf-idcard { padding: 22px 18px 20px; text-align: center; background: #fff3a0; border: 3px solid #000; box-shadow: 6px 6px 0 #000; }
@@ -118,8 +122,9 @@
 <body>
   <div class="wrap">
     <div id="bar"></div>
-    <h2>My profile</h2>
+    <h2 id="pageTitle">My profile</h2>
     <p class="hint pf-intro">Your student number is your sign-in ID. Email is optional and is not used to log in. Tags show what classmates can and cannot see.</p>
+    <div id="passwordNotice" class="pf-notice" role="alert"><strong>You need to change your password first.</strong> You are still using the default password, so every other tab is locked until you choose a new one. After you save it you will be logged out and must log in again with your new password.</div>
 
     <div class="pf-layout">
       <aside class="pf-side" aria-label="Profile card preview">
@@ -313,8 +318,11 @@
       if (!ctx) return;
       renderBar(ctx, "profile");
       if (ctx.mustChangePassword) {
+        document.querySelector(".wrap").classList.add("pf-locked");
+        $("pageTitle").textContent = "Change your password";
         $("passwordBox").open = true;
-        show("You are using the default password. Choose a new password to continue.", true);
+        $("passwordBox").querySelector(".pf-details-body").appendChild(msg); // the save bar is hidden here
+        return;
       }
       $("heroRole").textContent = profileTitle(ctx.profile);
       $("heroNumber").textContent = ctx.profile.student_number || "";
@@ -451,16 +459,39 @@
         eye.setAttribute("aria-label", show ? "Hide password" : "Show password");
       };
     });
+    function confirmRemembered() {
+      return new Promise(resolve => {
+        const dialog = el("div", "modal-backdrop");
+        const box = el("div", "modal-card");
+        box.setAttribute("role", "dialog");
+        box.setAttribute("aria-modal", "true");
+        box.append(el("h2", "", "Do you remember your new password?"));
+        box.appendChild(el("p", "", "Make sure you remember it. When you click Yes you will be logged out and must log in again with the new password."));
+        const no = el("button", "ghost", "No, go back");
+        const yes = el("button", "", "Yes, I remember it");
+        const answer = value => { dialog.remove(); resolve(value); };
+        no.onclick = () => answer(false);
+        yes.onclick = () => answer(true);
+        dialog.onclick = e => { if (e.target === dialog) answer(false); };
+        box.append(no, document.createTextNode(" "), yes);
+        dialog.appendChild(box);
+        document.body.appendChild(dialog);
+        no.focus();
+      });
+    }
     $("changePassword").onclick = async () => {
       const password = $("newPassword").value;
       if (password.length < 8) { show("Password must be at least 8 characters.", true); return; }
       if (password === "@Default") { show("Choose a password other than the default one.", true); return; }
       if (password !== $("confirmPassword").value) { show("Passwords do not match.", true); return; }
+      if (!(await confirmRemembered())) return;
+      $("changePassword").disabled = true;
       const { error } = await sb.auth.updateUser({ password });
-      if (error) { show(error.message, true); return; }
-      $("newPassword").value = ""; $("confirmPassword").value = "";
-      show("Password updated.", false);
-      if (ctx.mustChangePassword) location.href = "dashboard.html";
+      if (error) { $("changePassword").disabled = false; show(error.message, true); return; }
+      try { sessionStorage.setItem("portalis_logout_reason", "Password updated. Log in with your new password."); } catch (_) {}
+      const { error: signOutError } = await sb.auth.signOut();
+      if (signOutError) { show("Password updated, but logging out failed: " + signOutError.message, true); return; }
+      location.href = "index.html";
     };
     init();
   </script>
