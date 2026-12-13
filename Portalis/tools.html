@@ -18,6 +18,7 @@
     .tool-rows { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
     .tool-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; padding: 10px; border: 2px dashed #000; }
     .tool-row label { margin: 0 0 2px; font-size: 16px; }
+    .tool-conv { margin-left: 6px; font-size: 15px; font-weight: bold; }
     .tool-row button { margin: 0; min-height: 44px; }
     .tool-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
     .tool-actions button { margin: 0; }
@@ -96,7 +97,7 @@
       if (groups.length === 0) throw new Error("Add at least one group of players.");
       groups.forEach((g, i) => {
         if (!Number.isInteger(g.players) || g.players < 1) throw new Error("Row " + (i + 1) + ": players must be a whole number, 1 or more.");
-        if (!Number.isFinite(g.hours) || g.hours <= 0) throw new Error("Row " + (i + 1) + ": enter the hours played.");
+        if (!Number.isFinite(g.hours) || g.hours <= 0) throw new Error("Row " + (i + 1) + ": enter the minutes played.");
       });
       const marks = [...new Set(groups.map(g => g.hours))].sort((a, b) => a - b);
       let start = 0;
@@ -114,11 +115,15 @@
       return { segments, rows, tableCost: rate * marks[marks.length - 1] };
     }
 
-    const hoursText = h => (Math.round(h * 100) / 100) + (h === 1 ? " hr" : " hrs");
+    const durationText = hours => {
+      const total = Math.round(hours * 60), hr = Math.floor(total / 60), min = total % 60;
+      return [hr ? hr + (hr === 1 ? " hr" : " hrs") : "", min ? min + " min" : ""].filter(Boolean).join(" ");
+    };
     const peso = n => "\u20b1" + Math.round(n).toLocaleString("en-PH");
 
     const PLAYER_CHIPS = [[1, "1 player"], [2, "2 players"], [3, "3 players"], [4, "4 players"]];
-    const TIME_CHIPS = [[0.5, "30 min"], [1, "1 hr"], [1.5, "1½ hrs"], [2, "2 hrs"], [3, "3 hrs"], [4, "4 hrs"]];
+    /* values are minutes */
+    const TIME_CHIPS = [[30, "30 min"], [60, "1 hr"], [90, "1½ hrs"], [120, "2 hrs"], [180, "3 hrs"], [240, "4 hrs"]];
 
     function mountSplitTool(host) {
       const box = el("div", "tool-box");
@@ -158,10 +163,12 @@
         const row = el("div", "tool-row");
         const pCell = el("div"), hCell = el("div");
         const pLabel = el("label", "", "How many players");
-        const hLabel = el("label", "", "Hours played");
+        const hLabel = el("label", "", "Minutes played");
+        const conv = el("span", "tool-conv");
+        hLabel.appendChild(conv);
         const p = el("input", "tool-players"), h = el("input", "tool-hours");
         p.type = "number"; p.min = "1"; p.step = "1"; p.inputMode = "numeric";
-        h.type = "number"; h.min = "0"; h.step = "any"; h.inputMode = "decimal";
+        h.type = "number"; h.min = "1"; h.step = "1"; h.inputMode = "numeric";
         rowCount += 1;
         p.id = "toolP" + rowCount; h.id = "toolH" + rowCount;
         pLabel.htmlFor = p.id; hLabel.htmlFor = h.id;
@@ -189,13 +196,17 @@
         result.replaceChildren();
         error.textContent = "";
         const rows = liveRows();
+        rows.forEach(row => {
+          const minutes = Number(row.querySelector(".tool-hours").value);
+          row.querySelector(".tool-conv").textContent = minutes >= 60 ? "= " + durationText(minutes / 60) : "";
+        });
         const inputs = rows.flatMap(row => [row.querySelector(".tool-players"), row.querySelector(".tool-hours")]);
         if (inputs.every(input => input.value === "")) return; // nothing entered yet: no error, just wait
         let bill;
         try {
           const groups = rows.map(row => ({
             players: Number(row.querySelector(".tool-players").value),
-            hours: Number(row.querySelector(".tool-hours").value)
+            hours: Number(row.querySelector(".tool-hours").value) / 60
           }));
           bill = splitBill(Number(rate.value), groups);
         } catch (e) {
@@ -279,7 +290,7 @@
           player.style.animationDelay = (number * 0.05) + "s";
           const head = el("div", "player-head");
           const who = el("div");
-          who.append(el("div", "player-name", "Player " + number), el("div", "player-time", hoursText(r.hours) + " played"));
+          who.append(el("div", "player-name", "Player " + number), el("div", "player-time", durationText(r.hours) + " played"));
           head.append(el("span", "player-icon", "🎱"), who);
           const pay = el("div", "player-pay");
           pay.append(el("span", "player-pay-label", "Pays"), el("span", "player-pay-amount", peso(r.each)));
@@ -293,7 +304,7 @@
       const steps = el("ul", "tool-steps");
       bill.segments.forEach(s => {
         steps.appendChild(el("li", "",
-          (s.start === 0 ? "First " : "Next ") + hoursText(s.hours) + ": " + peso(s.cost) + " ÷ " + s.present + (s.present === 1 ? " player" : " players") + " = " + peso(s.each) + " each"));
+          (s.start === 0 ? "First " : "Next ") + durationText(s.hours) + ": " + peso(s.cost) + " ÷ " + s.present + (s.present === 1 ? " player" : " players") + " = " + peso(s.each) + " each"));
       });
       card.appendChild(steps);
       result.appendChild(card);
