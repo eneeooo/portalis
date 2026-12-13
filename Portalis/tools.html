@@ -127,7 +127,7 @@
 
     function mountSplitTool(host) {
       const box = el("div", "tool-box");
-      box.append(el("h3", "", "Split table bill"), el("p", "hint", "Drag a chip into a card (or onto \"+ Add players\" for a new card). Each card is one group of players who played the same hours."));
+      box.append(el("h3", "", "Split table bill"), el("p", "hint", "Drag chips into a card (they add up, so 30 min + 1 hr = 90 min), or onto \"+ Add players\" for a new card. Each card is one group of players who played the same hours."));
 
       /* chips you drag into the cards */
       const tray = el("div", "tool-tray");
@@ -225,7 +225,7 @@
       function applyChip(chip, target) {
         const row = target === add ? addRow() : target;
         const input = row.querySelector(chip.dataset.kind === "players" ? ".tool-players" : ".tool-hours");
-        input.value = chip.dataset.value;
+        input.value = String((Number(input.value) || 0) + Number(chip.dataset.value)); // chips add up
         input.classList.remove("pop");
         void input.offsetWidth; // restart the animation
         input.classList.add("pop");

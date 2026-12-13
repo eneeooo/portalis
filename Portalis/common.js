@@ -990,12 +990,47 @@ function renderMath(box) {
   return box;
 }
 
+/* Animated goodbye scene for the log out dialog: the duck waddles and waves, the face cries falling tears. */
+function installLogoutStyles() {
+  if (document.getElementById("logoutSceneStyle")) return;
+  const style = document.createElement("style");
+  style.id = "logoutSceneStyle";
+  style.textContent =
+    ".modal-card.logout-card { animation: logoutPop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); }" +
+    ".logout-scene { display: flex; justify-content: center; align-items: flex-end; gap: 4px; height: 92px; margin-bottom: 6px; font-size: 54px; line-height: 1; }" +
+    ".logout-duck { display: inline-block; transform-origin: 50% 90%; animation: logoutWaddle 0.7s ease-in-out infinite alternate; }" +
+    ".logout-wave { display: inline-block; align-self: center; margin-right: 14px; font-size: 32px; transform-origin: 70% 80%; animation: logoutWave 0.55s ease-in-out infinite alternate; }" +
+    ".logout-face-wrap { position: relative; display: inline-block; }" +
+    ".logout-face { display: inline-block; animation: logoutSob 0.45s ease-in-out infinite alternate; }" +
+    ".logout-tear { position: absolute; top: 58%; left: 14%; font-size: 20px; opacity: 0; animation: logoutTear 1.1s ease-in infinite; }" +
+    ".logout-tear.right { left: auto; right: 14%; animation-delay: 0.55s; }" +
+    ".modal-backdrop.logging-out .logout-duck { animation: logoutRun 0.45s ease-in forwards; }" +
+    "@keyframes logoutPop { from { opacity: 0; transform: scale(0.7) translateY(20px); } to { opacity: 1; transform: none; } }" +
+    "@keyframes logoutWaddle { from { transform: translateY(0) rotate(-8deg); } to { transform: translateY(-8px) rotate(8deg); } }" +
+    "@keyframes logoutWave { from { transform: rotate(-18deg); } to { transform: rotate(28deg); } }" +
+    "@keyframes logoutSob { from { transform: translateY(0) scale(1); } to { transform: translateY(3px) scale(1.07); } }" +
+    "@keyframes logoutTear { 0% { opacity: 0; transform: translateY(0) scale(0.5); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(34px) scale(1); } }" +
+    "@keyframes logoutRun { to { transform: translateX(160px) rotate(12deg); opacity: 0; } }" +
+    "@media (prefers-reduced-motion: reduce) { .modal-card.logout-card, .logout-duck, .logout-wave, .logout-face, .logout-tear { animation: none; } .logout-tear { display: none; } }";
+  document.head.appendChild(style);
+}
+
+function makeLogoutScene() {
+  const scene = el("div", "logout-scene");
+  scene.setAttribute("aria-hidden", "true");
+  const faceWrap = el("span", "logout-face-wrap");
+  faceWrap.append(el("span", "logout-face", "\u{1F622}"), el("span", "logout-tear", "\u{1F4A7}"), el("span", "logout-tear right", "\u{1F4A7}"));
+  scene.append(el("span", "logout-duck", "\u{1F986}"), el("span", "logout-wave", "\u{1F44B}"), faceWrap);
+  return scene;
+}
+
 function confirmLogout() {
+  installLogoutStyles();
   const dialog = el("div", "modal-backdrop");
-  const box = el("div", "modal-card");
+  const box = el("div", "modal-card logout-card");
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-modal", "true");
-  box.append(el("div", "sad-duck", "\u{1F986}\u{1F622}"), el("h2", "", "You'll leave?"));
+  box.append(makeLogoutScene(), el("h2", "", "You'll leave?"));
   box.appendChild(el("p", "", "Are you sure you want to log out?"));
   const stay = el("button", "ghost", "Stay");
   const leave = el("button", "", "Log out");
