@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="style.css">
   <style>
     /* ==========================================================================
-       REVIEWERS PAGE - sticky-note board (scoped to .rvx-page, nothing else changes)
+       REVIEWERS PAGE - subject notebooks on a binder shelf
+       (scoped to .rvx-page, nothing else changes)
        ========================================================================== */
     .rvx-page {
       --yellow: #fff3a0;
@@ -21,42 +22,50 @@
       --green: #cdeec7;
       --orange: #ffc17a;
       --lav: #e3d6ff;
+      --sheet: #fffdf5;
     }
 
     /* header */
-    .rvx-hero { max-width: 680px; margin: 4px auto 24px; text-align: center; }
-    .rvx-title { position: relative; display: inline-block; margin: 0 0 10px; padding: 0 10px; isolation: isolate; }
+    .rvx-hero { max-width: 680px; margin: 4px auto 26px; text-align: center; }
+    .rvx-title { position: relative; display: inline-block; margin: 0 0 10px; padding: 0 12px; isolation: isolate; }
     .rvx-title::after {
       content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 3px; height: 0.55em;
-      background: var(--yellow); transform: rotate(-1.2deg);
+      background: var(--yellow);
     }
     .rvx-sub { margin: 0 auto; font-size: 19px; line-height: 1.3; }
     .rvx-manage { margin-top: 14px; }
     .rvx-manage .btn { margin-top: 0; }
 
-    /* progress notes */
-    .rvx-stats {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
-      max-width: 620px; margin: 0 auto 30px;
+    /* overview: progress note + "continue" note */
+    .rvx-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 760px; margin: 0 auto 32px; }
+    @media (min-width: 700px) { .rvx-overview.has-resume { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+    .rvx-progress, .rvx-resume {
+      position: relative; padding: 22px 20px 16px; border: 3px solid #000; box-shadow: 5px 6px 0 #000;
     }
-    .rvx-stat {
-      position: relative; padding: 18px 8px 10px; text-align: center;
-      border: 2px solid #000; box-shadow: 3px 4px 0 #000;
-      background: var(--paper, #fff); transform: rotate(var(--tilt, 0deg));
-    }
-    .rvx-stat::before {
-      content: ""; position: absolute; top: -9px; left: 50%; width: 52px; height: 14px;
+    .rvx-progress::before, .rvx-resume::before {
+      content: ""; position: absolute; top: -12px; left: 50%; width: 70px; height: 20px;
       border: 1px solid rgba(0, 0, 0, 0.15); background: rgba(255, 255, 255, 0.75);
-      transform: translateX(-50%) rotate(-2deg);
+      transform: translateX(-50%) rotate(-2deg); pointer-events: none;
     }
-    .rvx-stat b {
-      display: block; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-weight: normal;
-      font-size: clamp(28px, 5vw, 38px); line-height: 1;
+    .rvx-progress { background: var(--blue); }
+    .rvx-big { font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: clamp(34px, 6vw, 46px); line-height: 1; }
+    .rvx-big small { font-size: 0.45em; margin-left: 8px; }
+    .rvx-track { height: 18px; margin: 12px 0 8px; border: 2px solid #000; background: #fff; }
+    .rvx-track i { display: block; height: 100%; background: #000; }
+    .rvx-legend { font-size: 17px; }
+    .rvx-resume {
+      display: flex; flex-direction: column; justify-content: center; gap: 3px;
+      background: var(--pink); color: #000; text-decoration: none;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
-    .rvx-stat span { display: block; margin-top: 4px; font-size: 17px; }
+    .rvx-resume:hover, .rvx-resume:focus-visible { transform: translate(-1px, -2px); box-shadow: 7px 8px 0 #000; }
+    .rvx-resume:focus-visible { outline: 3px solid #000; outline-offset: 4px; }
+    .rvx-resume b { font-family: "Permanent Marker", "Comic Sans MS", cursive; font-weight: normal; font-size: 24px; }
+    .rvx-resume strong { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
+    .rvx-resume span { font-size: 16px; }
 
     /* search + filter */
-    .rvx-tools { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 760px; margin: 0 auto 28px; }
+    .rvx-tools { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 760px; margin: 0 auto 30px; }
     .rvx-search { width: 100%; max-width: 460px; }
     .rvx-search input {
       padding-left: 42px; box-shadow: 3px 3px 0 #000;
@@ -70,71 +79,87 @@
     button.rvx-chip:hover { background: var(--lav); color: #000; box-shadow: 2px 2px 0 #000; }
     button.rvx-chip.on { background: #000; color: #fff; }
 
-    /* year / semester groups */
-    .rvx-group { max-width: 1000px; margin: 0 auto 38px; }
+    /* year / semester = binder divider tab */
+    .rvx-group { max-width: 1000px; margin: 0 auto 40px; }
+    .rvx-group-head { display: flex; align-items: flex-end; margin: 0 0 26px; border-bottom: 3px solid #000; }
     .rvx-group-title {
-      display: table; max-width: 100%; margin: 0 auto 22px; padding: 4px 20px 6px;
-      border: 2px solid #000; background: var(--lav); box-shadow: 4px 4px 0 #000;
-      font-size: clamp(19px, 3vw, 24px); text-align: center; transform: rotate(-0.6deg);
+      display: inline-block; max-width: 100%; margin: 0 0 -3px 6px; padding: 5px 20px 6px;
+      border: 3px solid #000; border-bottom: 0; border-radius: 12px 12px 0 0;
+      background: #000; color: #fff; font-size: clamp(18px, 2.8vw, 23px);
     }
-    .rvx-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px 24px; align-items: start; }
+    .rvx-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px 26px; align-items: start; }
     @media (min-width: 860px) { .rvx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-    /* subject = one sticky note that opens up */
-    .rvx-note {
+    /* subject = one spiral notebook that opens up */
+    .rvx-book {
       position: relative; margin-top: 10px;
       border: 3px solid #000; background: var(--paper, #fff3a0); box-shadow: 5px 6px 0 #000;
-      transform: rotate(var(--tilt, 0deg)); transition: transform 0.15s ease;
     }
-    .rvx-note[open] { transform: none; }
-    .rvx-note::before {
-      content: ""; position: absolute; top: -13px; left: 50%; width: 78px; height: 22px;
+    /* spiral holes down the left edge */
+    .rvx-book::after {
+      content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 28px; pointer-events: none;
+      border-right: 2px solid #000;
+      background:
+        radial-gradient(circle 6px at 50% 50%, #fff 0 4.5px, #000 5px 6px, transparent 6.5px) 0 0 / 100% 30px repeat-y,
+        rgba(0, 0, 0, 0.07);
+    }
+    .rvx-book::before {
+      content: ""; position: absolute; top: -13px; left: 56%; width: 78px; height: 22px; z-index: 1;
       border: 1px solid rgba(0, 0, 0, 0.15); background: rgba(255, 255, 255, 0.75);
       transform: translateX(-50%) rotate(-2deg); pointer-events: none;
     }
-    .rvx-note.is-hidden { border-style: dashed; }
-    .rvx-note > summary {
-      display: flex; align-items: center; gap: 12px; padding: 22px 16px 16px;
+    .rvx-book.is-hidden { border-style: dashed; }
+    .rvx-book > summary {
+      display: flex; align-items: center; gap: 12px; padding: 24px 16px 18px 44px;
       cursor: pointer; list-style: none;
     }
-    .rvx-note > summary::-webkit-details-marker { display: none; }
-    .rvx-note > summary::marker { content: ""; }
-    .rvx-note > summary:focus-visible { outline: 3px solid #000; outline-offset: -6px; }
-    .rvx-code { flex: none; align-self: flex-start; padding: 1px 9px; background: #000; color: #fff; font-size: 16px; }
+    .rvx-book > summary::-webkit-details-marker { display: none; }
+    .rvx-book > summary::marker { content: ""; }
+    .rvx-book > summary:focus-visible { outline: 3px solid #000; outline-offset: -6px; }
+    .rvx-code {
+      flex: none; align-self: flex-start; padding: 1px 10px; background: #000; color: #fff; font-size: 16px;
+    }
     .rvx-info { flex: 1; min-width: 0; }
     .rvx-info h3 { margin: 0 0 3px; font-size: clamp(18px, 2.4vw, 22px); line-height: 1.2; }
     .rvx-meta { font-size: 16px; }
-    .rvx-progress { height: 12px; margin-top: 8px; border: 2px solid #000; background: #fff; }
-    .rvx-progress i { display: block; height: 100%; background: #000; }
+    .rvx-pips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 9px; }
+    .rvx-pips i { width: 14px; height: 14px; border: 2px solid #000; background: #fff; }
+    .rvx-pips i.done { background: #000; }
+    .rvx-pips i.draft { border-style: dashed; background: var(--yellow); }
     .rvx-chev {
       flex: none; display: grid; place-items: center; width: 30px; height: 30px;
       border: 2px solid #000; border-radius: 50%; background: #fff; font-size: 13px;
       transition: transform 0.15s ease;
     }
-    .rvx-note[open] .rvx-chev { transform: rotate(180deg); }
+    .rvx-book[open] .rvx-chev { transform: rotate(180deg); }
     .rvx-hidden-pill { flex: none; align-self: flex-start; background: var(--orange); font-size: 14px; white-space: normal; text-align: center; max-width: 96px; line-height: 1.2; }
-    .rvx-body { padding: 2px 14px 16px; }
-    .rvx-body > .hint { margin: 0; padding: 6px 2px; }
 
-    /* topics inside a note = white paper strips */
-    .rvx-topics { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-    a.rvx-topic {
-      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
-      border: 2px solid #000; background: #fff; color: #000; text-decoration: none;
-      box-shadow: 2px 2px 0 #000; transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+    /* topics = lined notebook page */
+    .rvx-body { margin: 0 14px 16px 42px; }
+    .rvx-body > .hint { margin: 0; padding: 6px 2px; }
+    .rvx-topics {
+      margin: 0; padding: 4px 10px; list-style: none;
+      border: 2px solid #000; background: var(--sheet);
     }
-    a.rvx-topic:hover, a.rvx-topic:focus-visible { background: #fffaf0; box-shadow: 4px 4px 0 #000; transform: translate(-1px, -1px); }
-    a.rvx-topic:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
+    .rvx-topics li + li { border-top: 2px dashed rgba(0, 0, 0, 0.3); }
+    a.rvx-topic {
+      display: flex; align-items: center; gap: 12px; padding: 10px 4px;
+      color: #000; text-decoration: none; transition: background 0.12s ease;
+    }
+    .rvx-page a.rvx-topic { background: transparent; } /* style.css still has an older ruled-paper rule for this link */
+    .rvx-page a.rvx-topic:hover, .rvx-page a.rvx-topic:focus-visible { background: var(--yellow); }
+    a.rvx-topic:focus-visible { outline: 3px solid #000; outline-offset: -3px; }
     .rvx-state {
-      flex: none; display: grid; place-items: center; width: 34px; height: 34px;
-      border: 2px solid #000; background: #fff; font-weight: bold; font-size: 18px;
+      flex: none; display: grid; place-items: center; width: 28px; height: 28px;
+      border: 2px solid #000; border-radius: 4px; background: #fff; font-weight: bold; font-size: 17px;
     }
     .rvx-topic.done .rvx-state { background: #000; color: #fff; }
     .rvx-topic.draft .rvx-state { border-style: dashed; background: var(--yellow); }
     .rvx-ttl { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
     .rvx-ttl strong { font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
     .rvx-ttl .pill { white-space: normal; line-height: 1.25; }
-    .rvx-go { flex: none; font-size: 24px; font-weight: bold; }
+    .rvx-go { flex: none; font-size: 24px; font-weight: bold; transition: transform 0.12s ease; }
+    a.rvx-topic:hover .rvx-go, a.rvx-topic:focus-visible .rvx-go { transform: translateX(4px); }
 
     /* admin note, empty and no-match states */
     .rvx-admin {
@@ -143,22 +168,22 @@
     }
     .rvx-empty, .rvx-nomatch {
       max-width: 460px; margin: 10px auto 30px; padding: 22px 18px 18px; text-align: center;
-      border: 3px solid #000; background: var(--yellow); box-shadow: 5px 6px 0 #000; transform: rotate(-0.8deg);
+      border: 3px solid #000; background: var(--yellow); box-shadow: 5px 6px 0 #000;
     }
-    .rvx-nomatch { background: var(--pink); transform: rotate(0.8deg); }
+    .rvx-nomatch { background: var(--pink); }
     .rvx-empty b, .rvx-nomatch b { display: block; margin-bottom: 4px; font-family: "Permanent Marker", cursive; font-weight: normal; font-size: 22px; }
 
     @media (max-width: 560px) {
-      .rvx-stats { gap: 12px; }
-      .rvx-stat span { font-size: 15px; }
-      .rvx-note > summary { gap: 9px; padding: 20px 12px 14px; }
-      .rvx-body { padding: 2px 10px 14px; }
-      a.rvx-topic { gap: 9px; padding: 9px 10px; }
-      .rvx-state { width: 30px; height: 30px; font-size: 16px; }
+      .rvx-overview { gap: 22px; }
+      .rvx-book > summary { gap: 9px; padding: 22px 12px 16px 40px; }
+      .rvx-body { margin: 0 10px 14px 38px; }
+      .rvx-topics { padding: 2px 8px; }
+      a.rvx-topic { gap: 9px; }
       .rvx-hidden-pill { max-width: 80px; font-size: 13px; }
+      .rvx-group-title { padding: 4px 14px 5px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .rvx-note, .rvx-chev, a.rvx-topic { transition: none; }
+      .rvx-book, .rvx-chev, .rvx-resume, .rvx-go { transition: none; }
     }
   </style>
 </head>
@@ -174,7 +199,7 @@
 
     <p id="msg" class="msg" role="status"></p>
 
-    <div id="stats" class="rvx-stats" style="display:none"></div>
+    <div id="overview" class="rvx-overview" style="display:none"></div>
 
     <div id="tools" class="rvx-tools" style="display:none">
       <div class="rvx-search">
@@ -201,7 +226,6 @@
   <script src="common.js"></script>
   <script>
     const PAPERS = ["#fff3a0", "#f6b8dc", "#cde8ff", "#cdeec7"];
-    const TILTS = ["-0.6deg", "0.5deg", "-0.3deg", "0.7deg"];
     const $ = id => document.getElementById(id);
 
     async function init() {
@@ -253,20 +277,40 @@
         return { kind: "new" };
       };
 
-      /* ---------- progress notes ---------- */
+      /* ---------- overview: progress note, plus a note to continue a saved draft ---------- */
       const shownSubjectIds = new Set(subjects.map(s => s.id));
       const shownTopics = topics.filter(x => shownSubjectIds.has(x.subject_id));
       if (shownTopics.length) {
         const states = shownTopics.map(x => statusOf(x.id).kind);
-        const stats = $("stats");
-        stats.style.display = "";
-        [["Topics", shownTopics.length], ["Finished", states.filter(s => s === "done").length], ["Drafts", states.filter(s => s === "draft").length]].forEach((s, i) => {
-          const tile = el("div", "rvx-stat");
-          tile.style.setProperty("--paper", PAPERS[(i + 2) % 4]);
-          tile.style.setProperty("--tilt", TILTS[i]);
-          tile.append(el("b", "", String(s[1])), el("span", "", s[0]));
-          stats.appendChild(tile);
-        });
+        const doneN = states.filter(s => s === "done").length;
+        const draftN = states.filter(s => s === "draft").length;
+        const overview = $("overview");
+        overview.style.display = "";
+
+        const progress = el("div", "rvx-progress");
+        const big = el("div", "rvx-big", String(doneN));
+        big.appendChild(el("small", "", "of " + shownTopics.length + " topics finished"));
+        const track = el("div", "rvx-track");
+        const fill = document.createElement("i");
+        fill.style.width = Math.round(doneN / shownTopics.length * 100) + "%";
+        track.appendChild(fill);
+        progress.append(big, track, el("div", "rvx-legend",
+          draftN + (draftN === 1 ? " draft saved" : " drafts saved") + " \u00b7 " + (shownTopics.length - doneN - draftN) + " not started"));
+        overview.appendChild(progress);
+
+        const draftTopic = shownTopics.find(x => statusOf(x.id).kind === "draft");
+        if (draftTopic) {
+          const subject = subjects.find(s => s.id === draftTopic.subject_id);
+          const resume = el("a", "rvx-resume");
+          resume.href = "topic.html?id=" + draftTopic.id + "#quiz";
+          resume.append(
+            el("b", "", "Continue quiz"),
+            el("strong", "", draftTopic.title),
+            el("span", "", (subject ? subject.code + " \u00b7 " : "") + "pick up where you left off \u2192")
+          );
+          overview.appendChild(resume);
+          overview.classList.add("has-resume");
+        }
         $("tools").style.display = "";
       }
 
@@ -285,9 +329,8 @@
           const mine = topics.filter(x => x.subject_id === sub.id);
           if (!mine.length && !ctx.isAdmin) return;
           const n = subjectIndex++;
-          const card = el("details", "rvx-note" + (sub.visible === false ? " is-hidden" : ""));
+          const card = el("details", "rvx-book" + (sub.visible === false ? " is-hidden" : ""));
           card.style.setProperty("--paper", PAPERS[n % 4]);
-          card.style.setProperty("--tilt", TILTS[n % 4]);
 
           const states = mine.map(tp => statusOf(tp.id));
           const doneCount = states.filter(s => s.kind === "done").length;
@@ -297,11 +340,10 @@
             ? mine.length + (mine.length === 1 ? " topic" : " topics") + ", " + doneCount + " finished"
             : "No topics yet"));
           if (mine.length) {
-            const bar = el("div", "rvx-progress");
-            const fill = document.createElement("i");
-            fill.style.width = Math.round(doneCount / mine.length * 100) + "%";
-            bar.appendChild(fill);
-            info.appendChild(bar);
+            const pips = el("div", "rvx-pips");
+            pips.setAttribute("aria-hidden", "true");
+            states.forEach(s => pips.appendChild(el("i", s.kind === "new" ? "" : s.kind)));
+            info.appendChild(pips);
           }
           const head = el("summary");
           head.append(el("span", "rvx-code", sub.code), info);
@@ -318,7 +360,7 @@
             const li = el("li");
             const link = el("a", "rvx-topic " + st.kind);
             link.href = "topic.html?id=" + tp.id;
-            const icon = el("span", "rvx-state", st.kind === "done" ? "\u2713" : st.kind === "draft" ? "\u270E" : "\u25CB");
+            const icon = el("span", "rvx-state", st.kind === "done" ? "\u2713" : st.kind === "draft" ? "\u270E" : "");
             icon.setAttribute("aria-hidden", "true");
             const text = el("span", "rvx-ttl");
             text.appendChild(el("strong", "", tp.title));
@@ -339,7 +381,11 @@
         });
         if (!cards.length) return;
         const wrap = el("section", "rvx-group");
-        if (sec.name) wrap.appendChild(el("h3", "rvx-group-title", sec.name));
+        if (sec.name) {
+          const headRow = el("div", "rvx-group-head");
+          headRow.appendChild(el("h3", "rvx-group-title", sec.name));
+          wrap.appendChild(headRow);
+        }
         const grid = el("div", "rvx-grid");
         cards.forEach(c => grid.appendChild(c));
         wrap.appendChild(grid);

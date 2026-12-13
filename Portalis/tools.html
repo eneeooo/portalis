@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Portalis - Tools</title>
+  <meta name="description" content="Small handy tools, starting with a table bill splitter that charges each player for the time they played." />
+  <link rel="icon" href="logos/logo-ccs.png" type="image/png" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .tool-picker { max-width: 420px; margin-top: 12px; }
+    .tool-box { margin-top: 18px; padding: 16px; border: 3px solid #000; background: #fff; box-shadow: 5px 5px 0 #000; }
+    .tool-box h3 { margin: 0 0 4px; }
+    .tool-rate { max-width: 260px; }
+    .tool-rows { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .tool-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; padding: 10px; border: 2px dashed #000; }
+    .tool-row label { margin: 0 0 2px; font-size: 16px; }
+    .tool-row button { margin: 0; min-height: 44px; }
+    .tool-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .tool-actions button { margin: 0; }
+    .tool-result { margin-top: 18px; padding: 14px; border: 3px solid #000; background: #fff3a0; box-shadow: 4px 4px 0 #000; }
+    .tool-result h3 { margin: 0 0 8px; }
+    .tool-box .msg:empty { display: none; }
+    .tool-players-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin: 4px 0 12px; }
+    .player-card { display: flex; flex-direction: column; border: 3px solid #000; background: #fff; box-shadow: 4px 4px 0 #000; overflow: hidden; }
+    .player-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 3px solid #000; background: var(--c, #f6b8dc); }
+    .player-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 2px solid #000; border-radius: 50%; background: #fff; font-size: 18px; }
+    .player-name { font-weight: bold; line-height: 1.1; }
+    .player-time { font-size: 15px; line-height: 1.1; opacity: 0.8; }
+    .player-pay { padding: 10px; text-align: center; }
+    .player-pay-label { display: block; font-size: 14px; opacity: 0.7; }
+    .player-pay-amount { display: block; font-family: "Permanent Marker", cursive; font-size: 30px; line-height: 1.1; }
+    .tool-result.show .player-card { animation: toolIn 0.35s ease-out backwards; }
+    .tool-total { margin: 10px 0 0; font-size: 20px; font-weight: bold; }
+    .tool-steps { margin: 10px 0 0; padding-left: 20px; }
+    .tool-steps li { margin: 4px 0; }
+    .tool-tray { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 12px; padding: 12px; border: 2px solid #000; background: #fff0f8; }
+    .tool-tray-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .tool-tray-title { font-weight: bold; margin-right: 4px; }
+    .tool-chip { display: inline-flex; align-items: center; min-height: 40px; padding: 4px 14px; border: 2px solid #000; border-radius: 999px; background: #fff; color: #000; box-shadow: 2px 2px 0 #000; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; transition: transform 0.15s, box-shadow 0.15s, background 0.15s; }
+    .tool-chip-time { background: #b9f0b0; }
+    .tool-chip:hover { transform: translateY(-3px) rotate(-2deg); box-shadow: 3px 5px 0 #000; }
+    .tool-chip:active { cursor: grabbing; }
+    .tool-chip.dragging { opacity: 0.35; }
+    .tool-ghost { position: fixed; z-index: 1000; left: 0; top: 0; pointer-events: none; transform: translate(-50%, -50%) scale(1.15) rotate(4deg); box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.45); animation: toolLift 0.15s ease-out; }
+    .tool-row { transition: transform 0.15s, background 0.15s, box-shadow 0.15s; animation: toolIn 0.3s ease-out; }
+    .tool-row.drop-hover { background: #fff3a0; transform: scale(1.02); box-shadow: 4px 4px 0 #000; border-style: solid; }
+    .tool-row.leaving { animation: toolOut 0.2s ease-in forwards; }
+    .tool-add.drop-hover { background: #f6b8dc; color: #000; transform: scale(1.05); }
+    .tool-add { transition: transform 0.15s, background 0.15s; }
+    .tool-row input.pop { animation: toolPop 0.4s ease-out; }
+    .tool-result.show { animation: toolIn 0.35s ease-out; }
+    @keyframes toolIn { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: none; } }
+    @keyframes toolOut { to { opacity: 0; transform: translateX(30px) scale(0.95); } }
+    @keyframes toolPop { 0% { transform: scale(1); background: #fff3a0; } 40% { transform: scale(1.12); background: #fff3a0; } 100% { transform: scale(1); } }
+    @keyframes toolLift { from { transform: translate(-50%, -50%) scale(1) rotate(0); } }
+    @media (prefers-reduced-motion: reduce) {
+      .tool-chip, .tool-row, .tool-add, .tool-ghost, .tool-result, .tool-row input { animation: none !important; transition: none !important; }
+    }
+    @media (max-width: 520px) {
+      .tool-row { grid-template-columns: 1fr 1fr; }
+      .tool-row button { grid-column: 1 / -1; width: 100%; }
+      .tool-rate { max-width: none; }
+      .tool-players-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tool-actions button { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="bar"></div>
+    <p id="msg" class="msg" role="status"></p>
+
+    <section aria-labelledby="toolsTitle">
+      <h2 id="toolsTitle">🧰 Tools</h2>
+      <p class="hint">Pick a tool from the list.</p>
+      <label for="toolPicker">Tool</label>
+      <select id="toolPicker" class="tool-picker"></select>
+      <div id="toolHost"></div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script>
+    /* ---------- split table bill ----------
+       The table is charged by the hour for as long as anyone is playing, and everyone starts together.
+       Each stretch of time is split only among the players still playing during it,
+       so a player who leaves early does not pay for the time after they left. */
+    function splitBill(rate, groups) {
+      if (!Number.isFinite(rate) || rate <= 0) throw new Error("Enter the cost per hour.");
+      if (groups.length === 0) throw new Error("Add at least one group of players.");
+      groups.forEach((g, i) => {
+        if (!Number.isInteger(g.players) || g.players < 1) throw new Error("Row " + (i + 1) + ": players must be a whole number, 1 or more.");
+        if (!Number.isFinite(g.hours) || g.hours <= 0) throw new Error("Row " + (i + 1) + ": enter the hours played.");
+      });
+      const marks = [...new Set(groups.map(g => g.hours))].sort((a, b) => a - b);
+      let start = 0;
+      const segments = marks.map(mark => {
+        const present = groups.filter(g => g.hours >= mark).reduce((sum, g) => sum + g.players, 0);
+        const hours = mark - start;
+        const segment = { start, mark, hours, present, cost: rate * hours, each: rate * hours / present };
+        start = mark;
+        return segment;
+      });
+      const rows = groups.map(g => {
+        const each = segments.filter(s => s.mark <= g.hours).reduce((sum, s) => sum + s.each, 0);
+        return { players: g.players, hours: g.hours, each, total: each * g.players };
+      });
+      return { segments, rows, tableCost: rate * marks[marks.length - 1] };
+    }
+
+    const hoursText = h => (Math.round(h * 100) / 100) + (h === 1 ? " hr" : " hrs");
+    const peso = n => "\u20b1" + Math.round(n).toLocaleString("en-PH");
+
+    const PLAYER_CHIPS = [[1, "1 player"], [2, "2 players"], [3, "3 players"], [4, "4 players"]];
+    const TIME_CHIPS = [[0.5, "30 min"], [1, "1 hr"], [1.5, "1½ hrs"], [2, "2 hrs"], [3, "3 hrs"], [4, "4 hrs"]];
+
+    function mountSplitTool(host) {
+      const box = el("div", "tool-box");
+      box.append(el("h3", "", "Split table bill"), el("p", "hint", "Drag a chip into a card (or onto \"+ Add players\" for a new card). Each card is one group of players who played the same hours."));
+
+      /* chips you drag into the cards */
+      const tray = el("div", "tool-tray");
+      const makeTrayGroup = (title, kind, chips) => {
+        const group = el("div", "tool-tray-group");
+        group.appendChild(el("span", "tool-tray-title", title));
+        chips.forEach(([value, text]) => {
+          const chip = el("div", "tool-chip tool-chip-" + kind, text);
+          chip.dataset.kind = kind;
+          chip.dataset.value = String(value);
+          chip.onpointerdown = event => startDrag(event, chip);
+          group.appendChild(chip);
+        });
+        tray.appendChild(group);
+      };
+      makeTrayGroup("Players", "players", PLAYER_CHIPS);
+      makeTrayGroup("Time played", "hours", TIME_CHIPS);
+
+      const rateLabel = el("label", "", "Cost per hour (₱)");
+      rateLabel.htmlFor = "toolRate";
+      const rate = el("input", "tool-rate");
+      rate.id = "toolRate";
+      rate.type = "number"; rate.min = "0"; rate.step = "any"; rate.inputMode = "decimal"; rate.value = "84";
+
+      const rowsBox = el("div", "tool-rows");
+      const error = el("p", "msg err");
+      const result = el("div");
+      let rowCount = 0;
+
+      const liveRows = () => [...rowsBox.querySelectorAll(".tool-row:not(.leaving)")];
+
+      function addRow() {
+        const row = el("div", "tool-row");
+        const pCell = el("div"), hCell = el("div");
+        const pLabel = el("label", "", "How many players");
+        const hLabel = el("label", "", "Hours played");
+        const p = el("input", "tool-players"), h = el("input", "tool-hours");
+        p.type = "number"; p.min = "1"; p.step = "1"; p.inputMode = "numeric";
+        h.type = "number"; h.min = "0"; h.step = "any"; h.inputMode = "decimal";
+        rowCount += 1;
+        p.id = "toolP" + rowCount; h.id = "toolH" + rowCount;
+        pLabel.htmlFor = p.id; hLabel.htmlFor = h.id;
+        const remove = el("button", "ghost", "Remove");
+        remove.type = "button";
+        remove.onclick = () => {
+          row.classList.add("leaving");
+          recalc();
+          setTimeout(() => row.remove(), 200);
+        };
+        pCell.append(pLabel, p); hCell.append(hLabel, h);
+        row.append(pCell, hCell, remove);
+        rowsBox.appendChild(row);
+        return row;
+      }
+
+      const add = el("button", "tool-add", "+ Add players");
+      add.type = "button";
+      add.onclick = () => addRow();
+      const actions = el("div", "tool-actions");
+      actions.appendChild(add);
+
+      function recalc() {
+        const hadResult = result.childElementCount > 0;
+        result.replaceChildren();
+        error.textContent = "";
+        const rows = liveRows();
+        const inputs = rows.flatMap(row => [row.querySelector(".tool-players"), row.querySelector(".tool-hours")]);
+        if (inputs.every(input => input.value === "")) return; // nothing entered yet: no error, just wait
+        let bill;
+        try {
+          const groups = rows.map(row => ({
+            players: Number(row.querySelector(".tool-players").value),
+            hours: Number(row.querySelector(".tool-hours").value)
+          }));
+          bill = splitBill(Number(rate.value), groups);
+        } catch (e) {
+          error.textContent = e.message;
+          return;
+        }
+        paintResult(result, bill, !hadResult);
+      }
+
+      /* ---------- dragging (pointer events, so it works with mouse and touch) ---------- */
+      function dropTargetAt(x, y) {
+        const hit = document.elementFromPoint(x, y);
+        return hit && box.contains(hit) ? hit.closest(".tool-row:not(.leaving), .tool-add") : null;
+      }
+
+      function applyChip(chip, target) {
+        const row = target === add ? addRow() : target;
+        const input = row.querySelector(chip.dataset.kind === "players" ? ".tool-players" : ".tool-hours");
+        input.value = chip.dataset.value;
+        input.classList.remove("pop");
+        void input.offsetWidth; // restart the animation
+        input.classList.add("pop");
+        input.addEventListener("animationend", () => input.classList.remove("pop"), { once: true });
+        recalc();
+      }
+
+      function startDrag(event, chip) {
+        event.preventDefault();
+        const ghost = chip.cloneNode(true);
+        ghost.classList.add("tool-ghost");
+        ghost.onpointerdown = null;
+        document.body.appendChild(ghost);
+        chip.classList.add("dragging");
+        chip.setPointerCapture(event.pointerId);
+        let hover = null;
+        const move = e => {
+          ghost.style.left = e.clientX + "px";
+          ghost.style.top = e.clientY + "px";
+          const target = dropTargetAt(e.clientX, e.clientY);
+          if (target !== hover) {
+            if (hover) hover.classList.remove("drop-hover");
+            hover = target;
+            if (hover) hover.classList.add("drop-hover");
+          }
+        };
+        const finish = drop => {
+          chip.removeEventListener("pointermove", move);
+          chip.removeEventListener("pointerup", onUp);
+          chip.removeEventListener("pointercancel", onCancel);
+          ghost.remove();
+          chip.classList.remove("dragging");
+          if (hover) hover.classList.remove("drop-hover");
+          if (drop && hover) applyChip(chip, hover);
+        };
+        const onUp = () => finish(true);
+        const onCancel = () => finish(false);
+        chip.addEventListener("pointermove", move);
+        chip.addEventListener("pointerup", onUp);
+        chip.addEventListener("pointercancel", onCancel);
+        move(event);
+      }
+
+      box.append(tray, rateLabel, rate, rowsBox, actions, error, result);
+      host.appendChild(box);
+      rate.oninput = recalc;
+      rowsBox.oninput = recalc;
+      addRow();
+    }
+
+    function paintResult(result, bill, animate) {
+      const card = el("div", "tool-result" + (animate ? " show" : ""));
+      card.appendChild(el("h3", "", "Who pays what"));
+      const grid = el("div", "tool-players-grid");
+      const colors = ["#f6b8dc", "#b9f0b0", "#ffc17a", "#ffffff"];
+      let number = 0;
+      bill.rows.forEach((r, groupIndex) => {
+        for (let i = 0; i < r.players; i++) {
+          number += 1;
+          const player = el("div", "player-card");
+          player.style.setProperty("--c", colors[groupIndex % colors.length]);
+          player.style.animationDelay = (number * 0.05) + "s";
+          const head = el("div", "player-head");
+          const who = el("div");
+          who.append(el("div", "player-name", "Player " + number), el("div", "player-time", hoursText(r.hours) + " played"));
+          head.append(el("span", "player-icon", "🎱"), who);
+          const pay = el("div", "player-pay");
+          pay.append(el("span", "player-pay-label", "Pays"), el("span", "player-pay-amount", peso(r.each)));
+          player.append(head, pay);
+          grid.appendChild(player);
+        }
+      });
+      card.appendChild(grid);
+      card.appendChild(el("p", "tool-total", "Table cost: " + peso(bill.tableCost)));
+      card.appendChild(el("p", "hint", "How it was split (rounded to whole pesos):"));
+      const steps = el("ul", "tool-steps");
+      bill.segments.forEach(s => {
+        steps.appendChild(el("li", "",
+          (s.start === 0 ? "First " : "Next ") + hoursText(s.hours) + ": " + peso(s.cost) + " ÷ " + s.present + (s.present === 1 ? " player" : " players") + " = " + peso(s.each) + " each"));
+      });
+      card.appendChild(steps);
+      result.appendChild(card);
+    }
+
+    /* ---------- tool list: add a new tool by adding one entry here ---------- */
+    const TOOLS = [
+      { id: "split", name: "Split table bill (billiards)", mount: mountSplitTool }
+    ];
+
+    async function init() {
+      const ctx = await requireAuth();
+      if (!ctx) return;
+      renderBar(ctx, "tools");
+      const picker = document.getElementById("toolPicker");
+      const host = document.getElementById("toolHost");
+      TOOLS.forEach(tool => picker.appendChild(new Option(tool.name, tool.id)));
+      const show = () => {
+        host.replaceChildren();
+        TOOLS.find(tool => tool.id === picker.value).mount(host);
+      };
+      picker.onchange = show;
+      show();
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -11,6 +11,264 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <style>
+    /* ==========================================================================
+       TOPIC PAGE - cover label, binder-style switch, quiz sticky notes
+       (scoped to .topic-page; loads after style.css so it wins ties)
+       ========================================================================== */
+    .topic-page { --yellow: #fff3a0; --pink: #f6b8dc; --blue: #cde8ff; --green: #cdeec7; --orange: #ffc17a; }
+
+    /* header: subject label, marker title, quick facts */
+    .topic-page .topic-subject {
+      display: table; margin: 8px auto 14px; padding: 3px 16px; border: 2px solid #000; border-radius: 2px;
+      background: #000; color: #fff; font-size: 16px; font-weight: normal;
+      box-shadow: 3px 3px 0 var(--pink);
+    }
+    .topic-page .topic-title {
+      position: relative; display: table; max-width: 100%; margin: 0 auto 14px; padding: 0 12px; isolation: isolate;
+      color: #000; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-weight: normal;
+      font-size: clamp(26px, 4.4vw, 42px); line-height: 1.2;
+    }
+    .topic-page .topic-title:not(:empty)::after {
+      content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 4px; height: 0.45em;
+      background: var(--yellow);
+    }
+    .tp-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 auto 6px; }
+    .tp-meta .pill { font-size: 16px; padding: 1px 12px; }
+    .tp-meta:empty { display: none; }
+
+    /* Reviewer / Quiz switch */
+    .topic-page .tabs {
+      display: flex; flex-wrap: nowrap; justify-content: center; gap: 0;
+      width: fit-content; max-width: 100%; margin: 14px auto 28px; padding: 0;
+      border: 3px solid #000; background: #fff; box-shadow: 4px 4px 0 #000;
+    }
+    .topic-page .tabs button.tab {
+      flex: 1 1 0; margin: 0; min-height: 48px; padding: 6px 28px; border: 0; border-radius: 0;
+      background: #fff; color: #000; box-shadow: none; transform: none;
+      font-size: 20px; font-weight: bold; white-space: nowrap;
+    }
+    .topic-page .tabs button.tab + button.tab { border-left: 3px solid #000; }
+    .topic-page .tabs button.tab::before { content: none; }
+    .topic-page .tabs button.tab:hover { background: var(--yellow); color: #000; box-shadow: none; transform: none; }
+    .topic-page .tabs button.tab.on, .topic-page .tabs button.tab.on:hover { background: #000; color: #fff; }
+
+    /* end of the reviewer: nudge to the quiz */
+    .tp-cta {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      margin-top: 34px; padding: 14px 16px; border: 2px dashed #000; background: rgba(255, 255, 255, 0.7);
+      font-size: 19px; line-height: 1.25;
+    }
+    .tp-cta button { margin: 0; }
+
+    /* ---------- quiz home ---------- */
+    .topic-page .quiz-home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; max-width: 980px; margin: 0 auto; }
+    @media (min-width: 860px) { .topic-page .quiz-home { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+    .topic-page .quiz-home > .card { margin: 0; }
+    .topic-page .quiz-home > .tp-tries { grid-column: 1 / -1; }
+
+    .tp-start { position: relative; background: var(--yellow); padding-top: 28px; }
+    .tp-start::before, .topic-page .leaderboard::before {
+      content: ""; position: absolute; top: -12px; left: 50%; width: 76px; height: 20px;
+      border: 1px solid rgba(0, 0, 0, 0.15); background: rgba(255, 255, 255, 0.75);
+      transform: translateX(-50%) rotate(-2deg); pointer-events: none;
+    }
+    .tp-start h2 { margin-bottom: 4px; }
+    .tp-start .hint { margin: 0 0 16px; opacity: 1; }
+    .tp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
+    .tp-tile { padding: 8px 4px 6px; border: 2px solid #000; background: #fff; text-align: center; box-shadow: 2px 3px 0 #000; }
+    .tp-tile b { display: block; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-weight: normal; font-size: 28px; line-height: 1.1; }
+    .tp-tile span { display: block; font-size: 15px; }
+    .tp-draft { display: inline-block; margin: 0 0 12px; background: #fff; }
+    .tp-start button.tp-go { display: block; width: 100%; margin: 4px 0 0; padding: 12px 16px; font-size: 22px; box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.35); }
+    .tp-start button.tp-go:hover { box-shadow: 4px 5px 0 #000; }
+
+    /* ranking */
+    .topic-page .leaderboard { position: relative; padding-top: 26px; }
+    .topic-page .rank-summary { background: var(--blue); }
+    .topic-page .rank-meter-fill { background: #000; }
+    .topic-page .rank-row { border-width: 2px; }
+    .topic-page .rank-row-self { background: var(--yellow); }
+    .topic-page .rank-position {
+      display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid #000; border-radius: 50%; background: #fff;
+    }
+    .topic-page .rank-top-1 .rank-position { background: #ffd84d; }
+    .topic-page .rank-top-2 .rank-position { background: var(--blue); }
+    .topic-page .rank-top-3 .rank-position { background: var(--orange); }
+
+    /* tries table */
+    .tp-tries h3 { margin-bottom: 10px; }
+    .tp-tries tbody tr:nth-child(even) td { background: #fffdf5; }
+
+    /* ---------- taking the quiz ---------- */
+    .topic-page .quiz-taking > .qhead, .topic-page .quiz-taking > .stickybar { width: min(100%, 760px); justify-self: center; }
+    .qhead { background: var(--blue); }
+    .qhead h2 { margin-bottom: 2px; }
+    .qhead .hint { margin: 0 0 10px; opacity: 1; }
+    .qtrack { height: 14px; border: 2px solid #000; background: #fff; }
+    .qtrack i { display: block; height: 100%; width: 0; background: #000; transition: width 0.2s ease; }
+    .qmap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .qmap button.qdot {
+      margin: 0; min-width: 36px; height: 36px; padding: 0 6px; border: 2px solid #000; border-radius: 4px;
+      background: #fff; color: #000; font-size: 16px; line-height: 1;
+    }
+    .qmap button.qdot.ans { background: var(--green); }
+    .qmap button.qdot.cur { background: #000; color: #fff; box-shadow: 2px 3px 0 var(--pink); }
+    .qmap button.qdot:hover { box-shadow: 2px 2px 0 #000; }
+
+    .topic-page .opts { counter-reset: opt; }
+    .topic-page .opts label { margin: 11px 0; }
+    .topic-page .opts span {
+      display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 2px solid #000; border-radius: 4px;
+      box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.8); transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .topic-page .opts span::before {
+      counter-increment: opt; content: counter(opt, upper-alpha); flex: none; display: grid; place-items: center;
+      width: 30px; height: 30px; border: 2px solid #000; border-radius: 50%; background: #fff; font-size: 15px; font-weight: bold;
+    }
+    .topic-page .opts label:hover span { transform: translate(-1px, -1px); box-shadow: 3px 4px 0 #000; filter: none; }
+    .topic-page .opts input:checked + span {
+      border-width: 3px; padding: 9px 13px; transform: translate(-2px, -2px); box-shadow: 4px 5px 0 #000;
+    }
+    .topic-page .opts input:checked + span::after { content: "\2713"; margin-left: auto; font-size: 22px; }
+    .topic-page .opts input:checked + span::before { background: #000; color: #fff; }
+
+    .topic-page .stickybar button { font-size: 18px; }
+
+    /* ---------- results ---------- */
+    .topic-page .quiz-result { max-width: 820px; margin: 0 auto; }
+    .tp-result { text-align: center; background: var(--yellow); }
+    .tp-result h2 { margin-bottom: 14px; }
+    .tp-result .score {
+      display: inline-block; margin: 0 0 12px; padding: 6px 28px; border: 4px solid #000; background: #fff;
+      font-size: clamp(44px, 9vw, 64px); line-height: 1.1; box-shadow: 4px 5px 0 #000;
+    }
+    .tp-result .score[data-grade="great"] { background: var(--green); }
+    .tp-result .score[data-grade="ok"] { background: var(--blue); }
+    .tp-result .score[data-grade="low"] { background: var(--pink); }
+    .tp-result .hint { opacity: 1; font-size: 19px; margin-bottom: 14px; }
+    .topic-page .quiz-result .res {
+      border: 2px solid #000; border-left: 10px solid #6cc36a; background: #f6fff4; padding: 10px 14px; margin: 12px 0;
+      box-shadow: 2px 3px 0 #000; line-height: 1.4;
+    }
+    .topic-page .quiz-result .res.bad { border-style: dashed; border-left: 10px solid #ce75a4; background: #fff3f9; }
+    .topic-page .quiz-result .res > b:first-child {
+      display: inline-block; margin-right: 8px; padding: 0 9px; border: 2px solid #000; background: #fff; font-size: 16px;
+    }
+
+    @media (max-width: 560px) {
+      .topic-page .tabs { width: 100%; }
+      .topic-page .tabs button.tab { padding: 6px 12px; font-size: 19px; }
+      .tp-tile b { font-size: 24px; }
+      .tp-cta { flex-direction: column; align-items: stretch; text-align: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .qtrack i, .topic-page .opts span { transition: none; }
+    }
+
+    /* ==========================================================================
+       REVIEWER CARD - handout sheet: white paper, colour strip, taped on top.
+       Replaces the faded notebook look from style.css (same classes, higher specificity).
+       The strip colour follows data-tone (set from the topic id in init()).
+       ========================================================================== */
+    .topic-page .reviewer-card { --hd: #fff3a0; --sn: #f6b8dc; }
+    .topic-page .reviewer-card[data-tone="1"] { --hd: #f6b8dc; }
+    .topic-page .reviewer-card[data-tone="2"] { --hd: #cde8ff; }
+    .topic-page .reviewer-card[data-tone="3"] { --hd: #cdeec7; }
+
+    .topic-page .reviewer-card.card {
+      position: relative; max-width: 920px; margin: 16px auto 48px;
+      padding: clamp(42px, 5vw, 56px) clamp(16px, 4vw, 46px) clamp(28px, 4vw, 44px);
+      border: 3px solid #000; border-radius: 0; background-color: #fff;
+      background-image: radial-gradient(#e4e4e4 1.2px, transparent 1.5px); background-size: 22px 22px;
+      box-shadow: 7px 8px 0 #000;
+    }
+    /* colour strip along the top (replaces the punched holes) */
+    .topic-page .reviewer-card.card::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: auto; width: auto; height: 18px;
+      background: var(--hd); border-bottom: 3px solid #000; pointer-events: none;
+    }
+    /* tape (replaces the red margin line) */
+    .topic-page .reviewer-card.card::after {
+      content: ""; position: absolute; top: -15px; left: 50%; right: auto; bottom: auto; width: 90px; height: 26px;
+      border: 1px solid rgba(0, 0, 0, 0.18); background: rgba(255, 255, 255, 0.8);
+      transform: translateX(-50%) rotate(-2deg); pointer-events: none;
+    }
+    .topic-page .reviewer-card .rich { max-width: 100%; line-height: 1.65; }
+
+    /* headings */
+    .topic-page .reviewer-card .rich > h2 {
+      display: block; max-width: 100%; margin: 40px 0 18px; padding: 7px 18px 8px;
+      border: 3px solid #000; border-radius: 0; background: var(--hd); color: #000;
+ box-shadow: 4px 5px 0 #000;
+    }
+    .topic-page .reviewer-card .rich > :first-child { margin-top: 0; }
+    .topic-page .reviewer-card .rich > h3 {
+      display: table; max-width: 100%; margin: 28px 0 12px; padding: 3px 14px 4px;
+      border: 0; border-radius: 2px; background: #000; color: #fff;
+    }
+    .topic-page .reviewer-card .rich > h4 {
+      display: table; max-width: 100%; margin: 20px 0 10px; padding: 0 2px 1px;
+      border: 0; border-bottom: 3px dashed #000; border-radius: 0; background: none; color: #000;
+    }
+
+    /* text marks and lists */
+    .topic-page .reviewer-card .rich-list li::marker { color: #000; }
+    .topic-page .reviewer-card .rich-inline-code { border: 1.5px solid #000; border-radius: 3px; background: #f3f3f3; }
+    .topic-page .reviewer-card .rich-divider { margin: 32px 0; border-top: 3px dashed #000; }
+    .topic-page .reviewer-card .rich-box { border-radius: 3px; background: #fff; }
+    .topic-page .reviewer-card .rich-check.done .rich-box { background: var(--sn-green, #cdeec7); }
+
+    /* term cards = taped sticky notes */
+    .topic-page .reviewer-card .rich-grid { gap: 24px 20px; margin: 20px 0 28px; }
+    .topic-page .reviewer-card .rich-definition {
+      position: relative; padding: 20px 16px 14px; border: 2px solid #000; border-top: 2px solid #000; border-radius: 2px;
+      background: var(--sn); box-shadow: 4px 5px 0 #000;
+    }
+    .topic-page .reviewer-card .rich-definition::before {
+      content: ""; position: absolute; top: -11px; left: 50%; width: 56px; height: 17px;
+      border: 1px solid rgba(0, 0, 0, 0.18); background: rgba(255, 255, 255, 0.8);
+      transform: translateX(-50%) rotate(-2deg); pointer-events: none;
+    }
+    .topic-page .reviewer-card .rich-grid > .rich-definition:nth-child(5n + 2) { --sn: #cde8ff; }
+    .topic-page .reviewer-card .rich-grid > .rich-definition:nth-child(5n + 3) { --sn: #cdeec7; }
+    .topic-page .reviewer-card .rich-grid > .rich-definition:nth-child(5n + 4) { --sn: #ffd7a0; }
+    .topic-page .reviewer-card .rich-grid > .rich-definition:nth-child(5n + 5) { --sn: #e3d6ff; }
+
+    /* examples = yellow note with a black label */
+    .topic-page .reviewer-card .rich-example,
+    .topic-page .reviewer-card .rich-definition-example {
+      border: 2px solid #000; border-radius: 2px; background: #fff3a0; box-shadow: 4px 5px 0 #000;
+    }
+    .topic-page .reviewer-card .rich-example::before { display: block; }
+    .topic-page .reviewer-card .rich-example-badge { border: 0; border-radius: 2px; background: #000; color: #fff; }
+
+    /* callouts = bordered boxes, coloured band, black label */
+    .topic-page .reviewer-card .rich-callout {
+      margin: 20px 0; padding: 12px 16px 10px; border: 2px solid #000; border-left: 10px solid var(--cb);
+      border-radius: 2px; background: var(--cbg); box-shadow: 4px 4px 0 var(--cb);
+    }
+    .topic-page .reviewer-card .rich-callout-label { border-radius: 2px; background: #000; color: #fff; opacity: 1; }
+
+    /* tables and code */
+    .topic-page .reviewer-card .rich-table-wrap { margin: 20px 0 26px; padding: 0 5px 5px 0; }
+    .topic-page .reviewer-card .rich-table { border: 3px solid #000; border-radius: 0; background: #fff; box-shadow: 4px 4px 0 #000; }
+    .topic-page .reviewer-card .rich-table th { background: #000; color: #fff; }
+    .topic-page .reviewer-card .rich-table th, .topic-page .reviewer-card .rich-table td { border: 2px solid #000; }
+    .topic-page .reviewer-card .rich-table tbody tr:nth-child(even) td { background: #fffbe8; }
+    .topic-page .reviewer-card .rich-code { border-radius: 2px; background: #1f2233; box-shadow: 4px 5px 0 #000; }
+
+    @media (max-width: 560px) {
+      .topic-page .reviewer-card.card { padding: 38px 14px 24px; margin-bottom: 36px; box-shadow: 5px 6px 0 #000; }
+      .topic-page .reviewer-card .rich > h2 { padding: 6px 12px 7px; }
+      .topic-page .reviewer-card .rich-grid { gap: 22px; }
+    }
+    @media print {
+      .topic-page .reviewer-card.card { box-shadow: none; background-image: none; }
+      .topic-page .reviewer-card.card::after { display: none; }
+      .topic-page .reviewer-card .rich-definition, .topic-page .reviewer-card .rich-example { transform: none; }
+    }
+  </style>
 </head>
 <body>
   <div class="wrap topic-page">
@@ -21,8 +279,9 @@
     </div>
     <p id="subject" class="topic-subject"></p>
     <h1 id="title" class="topic-title"></h1>
+    <div id="meta" class="tp-meta"></div>
 
-    <div class="tabs">
+    <div class="tabs" role="group" aria-label="Reviewer or quiz">
       <button id="tabRev" class="tab on">Reviewer</button>
       <button id="tabQuiz" class="tab">Quiz</button>
     </div>
@@ -69,6 +328,14 @@
       rev.appendChild(t.reviewer.trim() ? renderRich(t.reviewer) : el("p", "hint", "No reviewer text yet."));
 
       await loadQuiz();
+      if (questions.length) {
+        const cta = el("div", "tp-cta");
+        cta.appendChild(el("span", "", "Done reading? Test yourself with " + questions.length + (questions.length === 1 ? " question." : " questions.")));
+        const go = el("button", "", "Take the quiz \u2192");
+        go.onclick = () => { showTab("quiz"); window.scrollTo(0, 0); };
+        cta.appendChild(go);
+        rev.appendChild(cta);
+      }
       document.getElementById("tabRev").onclick = () => showTab("rev");
       document.getElementById("tabQuiz").onclick = () => showTab("quiz");
       showTab(location.hash === "#quiz" ? "quiz" : "rev");
@@ -78,7 +345,7 @@
       document.getElementById("tabRev").classList.toggle("on", which === "rev");
       document.getElementById("tabQuiz").classList.toggle("on", which === "quiz");
       document.getElementById("reviewer").style.display = which === "rev" ? "block" : "none";
-      quiz.style.display = which === "quiz" ? "block" : "none";
+      quiz.style.display = which === "quiz" ? "" : "none";
       clearMsg();
     }
 
@@ -90,7 +357,22 @@
       ]);
       if (q.error || a.error || leaderboard.error) { err((q.error || a.error || leaderboard.error).message); return; }
       questions = q.data; attempts = a.data; rankings = leaderboard.data || [];
+      renderMeta();
       renderHome();
+    }
+
+    /* quick facts under the title + question count on the Quiz tab */
+    function renderMeta() {
+      const box = document.getElementById("meta");
+      box.replaceChildren();
+      document.getElementById("tabQuiz").textContent = questions.length ? "Quiz (" + questions.length + ")" : "Quiz";
+      const done = attempts.filter(a => a.status === "submitted");
+      if (questions.length) box.appendChild(el("span", "pill", questions.length + (questions.length === 1 ? " question" : " questions")));
+      if (done.length) {
+        const best = done.reduce((m, x) => (x.score > m.score ? x : m), done[0]);
+        box.appendChild(el("span", "pill done", "Best " + best.score + "/" + best.total));
+      }
+      if (attempts.some(a => a.status === "in_progress")) box.appendChild(el("span", "pill draft", "Draft saved"));
     }
 
     function rankingAvatar(name, url) {
@@ -136,7 +418,7 @@
       }
       const list = el("ol", "rank-list");
       rankings.forEach(row => {
-        const item = el("li", "rank-row" + (row.is_me ? " rank-row-self" : ""));
+        const item = el("li", "rank-row" + (row.is_me ? " rank-row-self" : "") + (row.rank_position <= 3 ? " rank-top-" + row.rank_position : ""));
         item.appendChild(el("span", "rank-position", "#" + row.rank_position));
         item.appendChild(rankingAvatar(row.full_name, row.avatar_url));
         const details = el("div", "rank-details");
@@ -161,39 +443,47 @@
 
     /* ---------- quiz home: tries, history, start / continue / retry ---------- */
     function renderHome() {
-      quiz.classList.remove("quiz-taking");
+      quiz.className = "quiz-home";
       quiz.innerHTML = "";
-      quiz.appendChild(renderRanking());
-      const card = el("div", "card");
+      const card = el("div", "card tp-start");
       if (!questions.length) {
         card.appendChild(el("p", "", "No quiz for this topic yet."));
-        quiz.appendChild(card);
+        quiz.append(card, renderRanking());
         return;
       }
       const done = attempts.filter(a => a.status === "submitted");
       const draft = attempts.find(a => a.status === "in_progress");
 
-      card.appendChild(el("h2", "", "Quiz (" + questions.length + (questions.length === 1 ? " question)" : " questions)")));
-      const stats = el("div", "stats");
-      stats.appendChild(el("span", "pill", "Tries: " + done.length));
-      if (done.length) {
-        const best = done.reduce((m, x) => (x.score > m.score ? x : m), done[0]);
-        stats.appendChild(el("span", "pill done", "Best: " + best.score + "/" + best.total));
-      }
-      if (draft) stats.appendChild(el("span", "pill draft", "Draft saved"));
-      card.appendChild(stats);
+      card.appendChild(el("h2", "", "Quiz time"));
+      card.appendChild(el("p", "hint", "Your answers save automatically, so you can leave and continue later."));
+      const tile = (value, label) => {
+        const t = el("div", "tp-tile");
+        t.append(el("b", "", value), el("span", "", label));
+        return t;
+      };
+      const tiles = el("div", "tp-tiles");
+      const best = done.length ? done.reduce((m, x) => (x.score > m.score ? x : m), done[0]) : null;
+      tiles.append(
+        tile(String(questions.length), questions.length === 1 ? "question" : "questions"),
+        tile(String(done.length), done.length === 1 ? "try" : "tries"),
+        tile(best ? best.score + "/" + best.total : "\u2013", "best")
+      );
+      card.appendChild(tiles);
+      if (draft) card.appendChild(el("span", "pill draft tp-draft", "Draft saved"));
 
       let label;
       if (draft) {
         const n = Object.values(draft.answers || {}).filter(v => String(v).trim() !== "").length;
         label = "Continue quiz (" + n + "/" + questions.length + " answered)";
       } else label = done.length ? "Retry quiz" : "Start quiz";
-      const go = el("button", "", label);
+      const go = el("button", "tp-go", label);
       go.onclick = startQuiz;
       card.appendChild(go);
+      quiz.append(card, renderRanking());
 
       if (done.length) {
-        card.appendChild(el("h3", "", "Your tries"));
+        const tries = el("div", "card tp-tries");
+        tries.appendChild(el("h3", "", "Your tries"));
         const wrap = el("div", "scroll");
         const table = document.createElement("table");
         const head = document.createElement("tr");
@@ -216,9 +506,9 @@
         });
         table.appendChild(tb);
         wrap.appendChild(table);
-        card.appendChild(wrap);
+        tries.appendChild(wrap);
+        quiz.appendChild(tries);
       }
-      quiz.appendChild(card);
     }
 
     async function startQuiz() {
@@ -238,11 +528,23 @@
     }
 
     function renderForm() {
-      quiz.classList.add("quiz-taking");
+      quiz.className = "quiz-taking";
       quiz.innerHTML = "";
-      const head = el("div", "card");
+      const head = el("div", "card qhead");
       head.appendChild(el("h2", "", "Try #" + cur.attempt_no));
       head.appendChild(el("p", "hint", "Your answers save automatically. You can leave and continue later."));
+      const track = el("div", "qtrack");
+      track.appendChild(document.createElement("i"));
+      head.appendChild(track);
+      const map = el("div", "qmap");
+      questions.forEach((_, i) => {
+        const dot = el("button", "qdot", String(i + 1));
+        dot.type = "button";
+        dot.setAttribute("aria-label", "Go to question " + (i + 1));
+        dot.onclick = () => showQuestion(i);
+        map.appendChild(dot);
+      });
+      head.appendChild(map);
       quiz.appendChild(head);
 
       const q = questions[currentQuestionIndex];
@@ -339,6 +641,13 @@
     }
 
     function updateProgress() {
+      const fill = document.querySelector(".qtrack i");
+      if (fill) fill.style.width = Math.round(answeredCount() / questions.length * 100) + "%";
+      document.querySelectorAll(".qmap .qdot").forEach((dot, i) => {
+        dot.classList.toggle("ans", String(answers[questions[i].id] || "").trim() !== "");
+        dot.classList.toggle("cur", i === currentQuestionIndex);
+        if (i === currentQuestionIndex) dot.setAttribute("aria-current", "step"); else dot.removeAttribute("aria-current");
+      });
       const p = document.getElementById("progress");
       if (p) p.textContent = "Question " + (currentQuestionIndex + 1) + " of " + questions.length + " · " + answeredCount() + " answered" + (advanceSeconds ? " · Next in " + advanceSeconds + "s" : "");
     }
@@ -376,13 +685,15 @@
 
     /* ---------- results ---------- */
     function renderResult(r, tryNo, justSubmitted) {
-      quiz.classList.remove("quiz-taking");
+      quiz.className = "quiz-result";
       quiz.innerHTML = "";
       window.scrollTo(0, 0);
-      const card = el("div", "card");
+      const card = el("div", "card tp-result");
       card.appendChild(el("h2", "", "Try #" + tryNo + " result"));
-      card.appendChild(el("p", "score", r.score + "/" + r.total));
       const pct = r.total ? Math.round((r.score / r.total) * 100) : 0;
+      const score = el("p", "score", r.score + "/" + r.total);
+      score.dataset.grade = pct >= 75 ? "great" : pct >= 50 ? "ok" : "low";
+      card.appendChild(score);
       card.appendChild(el("p", "hint", pct + "% correct" + (pct < 100 ? ". Read the reviewer again and retry to improve." : ". Perfect!")));
       const retry = el("button", "", "Retry quiz");
       retry.onclick = async () => { await loadQuiz(); startQuiz(); };

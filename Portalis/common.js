@@ -259,10 +259,36 @@ function installBarMenuStyles() {
   if (document.getElementById("barMenuStyle")) return;
   const style = document.createElement("style");
   style.id = "barMenuStyle";
-  /* Collapse the dense pill nav below ~980px so tablets and narrow Windows windows get a Menu instead of a tall wrapping bar. */
+  /* Below ~980px the bar shrinks to the profile + a Menu button. Opening it shows each dropdown as an accordion. */
   style.textContent =
     ".bar-who { display: contents; }" +
-    "button.menu-toggle { display: none; }" +
+    ".bar-weather { display: flex; align-items: stretch; gap: 8px; }" +
+    ".bar-weather-day { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 2.5px solid #000; border-radius: 14px; background: #e3f2fd; box-shadow: 3px 3px 0 #000; line-height: 1.1; }" +
+    ".bar-weather-day > div { display: flex; flex-direction: column; }" +
+    ".bar-weather-icon { font-size: 26px; line-height: 1; }" +
+    ".bar-weather-label { font-size: 13px; opacity: 0.75; }" +
+    ".bar-weather-temp { font-size: 18px; font-weight: bold; white-space: nowrap; }" +
+    ".bar-weather-rain { font-size: 13px; opacity: 0.8; }" +
+    ".bar-weather-msg { font-size: 14px; opacity: 0.75; }" +
+    ".bar-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }" +
+    ".bar .bar-meta .profile-role { margin: 0; padding: 0 8px; border: 0; font-size: 14px; line-height: 1.1; }" +
+    ".bar button.nav-logout { margin: 0; background: #ff8f8f; color: #000; cursor: pointer; }" +
+    ".bar button.nav-logout:hover { background: #ffb3b3; color: #000; }" +
+    "button.menu-toggle { display: inline-flex; align-items: center; gap: 8px; flex: none; margin: 0; min-height: 42px; padding: 6px 14px; border: 2.5px solid #000; border-radius: 999px; background: #f6b8dc; color: #000; font-size: 17px; font-weight: bold; box-shadow: 2px 2px 0 #000; }" +
+    "button.menu-toggle:hover { background: #fff0f8; }" +
+    "button.menu-toggle:focus-visible { outline: 3px solid #000; outline-offset: 3px; }" +
+    "button.menu-toggle svg { width: 18px; height: 18px; display: block; }" +
+    ".bar .nav-more-btn .nav-caret { transition: transform 0.15s; }" +
+    ".bar .nav-more.open .nav-caret { transform: rotate(180deg); }" +
+    "@media (min-width: 981px) {" +
+    "  .bar { grid-template-columns: auto auto auto minmax(0, 1fr) auto; grid-template-areas: \"profile clock weather controls menu\" \"nav nav nav nav nav\"; }" +
+    "  .bar .bar-clock { justify-self: start; align-self: stretch; }" +
+    "  .bar .bar-weather { grid-area: weather; align-self: stretch; }" +
+    "  .bar button.menu-toggle { grid-area: menu; justify-self: end; }" +
+    "  .bar .nav { display: none; }" +
+    "  .bar.menu-open .nav { display: flex; }" +
+    "  .bar .nav-more-panel { left: 0; right: auto; }" +
+    "}" +
     "@media (max-width: 980px) {" +
     "  .bar { justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 24px; }" +
     "  .bar-profile { flex: 1; min-width: 0; flex-direction: row; text-align: left; gap: 10px; }" +
@@ -270,16 +296,16 @@ function installBarMenuStyles() {
     "  .bar-who { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 2px; }" +
     "  .bar-profile .bar-name { max-width: 100%; font-size: 17px; }" +
     "  .bar-profile .bar-student-number { font-size: 13px; }" +
-    "  button.menu-toggle { display: inline-flex; align-items: center; gap: 8px; flex: none; margin: 0; min-height: 42px; padding: 6px 14px; border: 2.5px solid #000; border-radius: 999px; background: #f6b8dc; color: #000; font-size: 17px; font-weight: bold; box-shadow: 2px 2px 0 #000; }" +
-    "  button.menu-toggle:hover { background: #fff0f8; }" +
-    "  button.menu-toggle:focus-visible { outline: 3px solid #000; outline-offset: 3px; }" +
-    "  button.menu-toggle svg { width: 18px; height: 18px; display: block; }" +
+    "  .bar .bar-meta .profile-role { font-size: 13px; }" +
+    "  .bar-weather { flex: 0 0 100%; }" +
+    "  .bar-weather-day { flex: 1; min-width: 0; padding: 4px 10px; }" +
     "  .bar .nav, .bar .profile-controls { display: none; }" +
-    "  .bar .nav-group, .bar .nav-more, .bar .nav-more .nav-more-panel { display: contents; }" +
-    "  .bar .nav-divider, .bar button.nav-more-btn { display: none; }" +
-    "  .bar.menu-open .nav { display: flex; flex: 0 0 100%; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 2px dashed #000; }" +
-    "  .bar.menu-open .nav-link { justify-content: flex-start; width: 100%; min-height: 44px; padding: 8px 16px; font-size: 18px; border-radius: 14px; }" +
-    "  .bar.menu-open .profile-controls { display: flex; flex: 0 0 100%; flex-direction: row; justify-content: space-between; align-items: center; gap: 10px; padding-top: 10px; border-top: 2px dashed #000; }" +
+    "  .bar.menu-open .nav { display: flex; flex: 0 0 100%; flex-direction: column; align-items: stretch; gap: 8px; padding-top: 10px; border-top: 2px dashed #000; }" +
+    "  .bar.menu-open .nav-link { justify-content: flex-start; width: 100%; min-height: 46px; padding: 8px 16px; font-size: 18px; border-radius: 14px; }" +
+    "  .bar .nav-more { display: block; width: 100%; }" +
+    "  .bar.menu-open button.nav-more-btn { display: flex; justify-content: space-between; align-items: center; margin: 0; }" +
+    "  .bar .nav-more-panel { display: none; flex-direction: column; gap: 6px; margin: 8px 0 4px 14px; padding-left: 12px; border-left: 3px solid #000; }" +
+    "  .bar .nav-more.open .nav-more-panel { display: flex; }" +
     "}";
   document.head.appendChild(style);
 }
@@ -308,22 +334,24 @@ function makeMenuToggle(bar, nav) {
   return toggle;
 }
 
-function makeAdminMenu(linkElements, isActive, label) {
+let dropdownCount = 0;
+function makeDropdown(label, linkElements, isActive) {
   const wrap = el("div", "nav-more");
   const button = el("button", "nav-link nav-more-btn" + (isActive ? " on" : ""));
   button.type = "button";
   button.setAttribute("aria-haspopup", "true");
-  button.setAttribute("aria-controls", "barAdminMenu");
-  button.append(label + " ", el("span", "nav-caret", "\u25be"));
   const panel = el("div", "nav-more-panel");
-  panel.id = "barAdminMenu";
+  panel.id = "barDropdown" + (++dropdownCount);
+  button.setAttribute("aria-controls", panel.id);
+  button.append(label + " ", el("span", "nav-caret", "\u25be"));
   linkElements.forEach(link => panel.appendChild(link));
   const set = open => {
     wrap.classList.toggle("open", open);
     button.setAttribute("aria-expanded", open ? "true" : "false");
   };
   set(false);
-  button.onclick = event => { event.stopPropagation(); set(!wrap.classList.contains("open")); };
+  button.onclick = () => set(!wrap.classList.contains("open"));
+  // Clicking anywhere outside this dropdown (including another dropdown's button) closes it.
   document.addEventListener("click", event => {
     if (wrap.classList.contains("open") && !wrap.contains(event.target)) set(false);
   });
@@ -375,6 +403,54 @@ function makeBarClock(ctx) {
   return button;
 }
 
+/* Today + tomorrow forecast for Manila from Open-Meteo (free, no key). */
+const WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=14.5995&longitude=120.9842&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FManila&forecast_days=2";
+function weatherLook(code) {
+  if (code === 0) return ["\u2600\ufe0f", "Clear"];
+  if (code === 1) return ["\ud83c\udf24\ufe0f", "Mostly clear"];
+  if (code === 2) return ["\u26c5", "Partly cloudy"];
+  if (code === 3) return ["\u2601\ufe0f", "Cloudy"];
+  if (code === 45 || code === 48) return ["\ud83c\udf2b\ufe0f", "Foggy"];
+  if (code >= 51 && code <= 57) return ["\ud83c\udf26\ufe0f", "Drizzle"];
+  if (code >= 61 && code <= 67) return ["\ud83c\udf27\ufe0f", "Rain"];
+  if (code >= 80 && code <= 82) return ["\ud83c\udf26\ufe0f", "Rain showers"];
+  if (code >= 95) return ["\u26c8\ufe0f", "Thunderstorm"];
+  return ["\ud83c\udf21\ufe0f", "Weather"];
+}
+
+function makeBarWeather() {
+  const box = el("div", "bar-weather");
+  box.setAttribute("aria-label", "Weather forecast for Manila");
+  const paint = daily => {
+    box.replaceChildren();
+    ["Today", "Tomorrow"].forEach((label, i) => {
+      const [icon, words] = weatherLook(daily.weather_code[i]);
+      const day = el("div", "bar-weather-day");
+      day.title = label + " in Manila: " + words;
+      const text = el("div");
+      text.append(
+        el("span", "bar-weather-label", label),
+        el("span", "bar-weather-temp", Math.round(daily.temperature_2m_max[i]) + "\u00b0 / " + Math.round(daily.temperature_2m_min[i]) + "\u00b0"),
+        el("span", "bar-weather-rain", daily.precipitation_probability_max[i] + "% rain")
+      );
+      day.append(el("span", "bar-weather-icon", icon), text);
+      box.appendChild(day);
+    });
+  };
+  const load = async () => {
+    try {
+      const response = await fetch(WEATHER_URL);
+      if (!response.ok) throw new Error("Weather service returned " + response.status);
+      paint((await response.json()).daily);
+    } catch (e) {
+      box.replaceChildren(el("span", "bar-weather-msg", "Weather unavailable"));
+    }
+  };
+  load();
+  const timer = setInterval(() => { if (box.isConnected) load(); else clearInterval(timer); }, 30 * 60 * 1000);
+  return box;
+}
+
 function renderBar(ctx, active) {
   const bar = document.getElementById("bar");
   installBarMenuStyles();
@@ -396,10 +472,12 @@ function renderBar(ctx, active) {
     identity.appendChild(el("span", "bar-avatar bar-avatar-fallback", initials));
   }
   const who = el("span", "bar-who");
-  who.append(
-    el("span", "bar-name", ctx.profile.full_name || "Student"),
-    el("span", "bar-student-number", ctx.profile.student_number || "Student number not set")
+  const meta = el("span", "bar-meta");
+  meta.append(
+    el("span", "bar-student-number", ctx.profile.student_number || "Student number not set"),
+    el("span", "badge profile-role", profileTitle(ctx.profile))
   );
+  who.append(el("span", "bar-name", ctx.profile.full_name || "Student"), meta);
   identity.appendChild(who);
   bar.appendChild(identity);
   if (ctx.mustChangePassword) {
@@ -420,45 +498,30 @@ function renderBar(ctx, active) {
   nav.id = "barNav";
   bar.appendChild(makeMenuToggle(bar, nav));
   bar.appendChild(makeBarClock(ctx));
+  bar.appendChild(makeBarWeather());
   const makeLink = l => {
     const a = el("a", "nav-link" + (active === l[2] ? " on" : ""), l[1]);
     if (active === l[2]) a.setAttribute("aria-current", "page");
     a.href = l[0];
     return a;
   };
-  const makeGroup = (label, items) => {
-    const group = el("div", "nav-group");
-    group.setAttribute("role", "group");
-    group.setAttribute("aria-label", label);
-    items.forEach(item => group.appendChild(item));
-    return group;
-  };
-  const makeDivider = () => {
-    const divider = el("span", "nav-divider");
-    divider.setAttribute("aria-hidden", "true");
-    return divider;
-  };
   const studyLinks = [["dashboard.html", "Notes", "notes"], ["reviewer.html", "Reviewers", "reviewers"], ["java-compiler.html", "Java compiler", "java-compiler"]];
   const classLinks = [["schedule.html", "Schedule", "schedule"], ["events.html", "Calendar", "events"], ["funds.html", "Class funds", "funds"], ["attendance.html", "Attendance", "attendance"], ["memories.html", "Memories", "memories"], ["confessions.html", "Confessions", "confessions"]];
-  const adminLinks = [];
-  if (ctx.role === "admin") adminLinks.push(["admin.html", "Admin", "admin"]);
-  if (ctx.role === "officer") adminLinks.push(["officer.html", "Officer", "officer"]);
-  if (ctx.isAdmin) adminLinks.push(["manage.html", "Manage reviewers", "manage"]);
-  const accountItems = [makeLink(["profile.html", "Profile", "profile"])];
-  if (adminLinks.length === 1) accountItems.push(makeLink(adminLinks[0]));
-  else if (adminLinks.length > 1) accountItems.push(makeAdminMenu(adminLinks.map(makeLink), adminLinks.some(l => l[2] === active), ctx.role === "officer" ? "Officer" : "Admin"));
-  nav.appendChild(makeGroup("Study", studyLinks.map(makeLink)));
-  nav.appendChild(makeDivider());
-  nav.appendChild(makeGroup("Class", classLinks.map(makeLink)));
-  nav.appendChild(makeDivider());
-  nav.appendChild(makeGroup("Account", accountItems));
+  const accountLinks = [["profile.html", "Profile", "profile"]];
+  if (ctx.role === "admin") accountLinks.push(["admin.html", "Admin", "admin"]);
+  if (ctx.role === "officer") accountLinks.push(["officer.html", "Officer", "officer"]);
+  if (ctx.isAdmin) accountLinks.push(["manage.html", "Manage reviewers", "manage"]);
+  const makeDropdownFor = (label, links, extras) => makeDropdown(label, links.map(makeLink).concat(extras || []), links.some(l => l[2] === active));
+  const logout = el("button", "nav-link nav-logout", "Log out");
+  logout.type = "button";
+  logout.onclick = () => confirmLogout();
+  nav.append(
+    makeDropdownFor("Study", studyLinks),
+    makeDropdownFor("Class", classLinks),
+    makeLink(["tools.html", "Tools", "tools"]),
+    makeDropdownFor("Account", accountLinks, [logout])
+  );
   bar.appendChild(nav);
-  const right = el("div", "right profile-controls");
-  right.appendChild(el("span", "badge profile-role", profileTitle(ctx.profile)));
-  const out = el("button", "ghost", "Log out");
-  out.onclick = () => confirmLogout();
-  right.appendChild(out);
-  bar.appendChild(right);
 
   document.querySelectorAll(".suggestion-circle").forEach(button => button.remove());
   const suggestion = el("button", "suggestion-circle", "?");
