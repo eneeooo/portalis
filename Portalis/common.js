@@ -2012,7 +2012,10 @@ function parseBulk(text) {
 
 /* Splits "Term - definition" or "Term: definition". The colon in ==g:green== is not a separator. */
 function splitTermDef(line) {
-  const probe = line.replace(/==([gbpory]):/g, "==$1\u0001");
+  // Blank out math ($..$ and $$..$$) so a "-" or ":" inside a formula is not read as "Term - definition".
+  const probe = line
+    .replace(/\$\$[^$]*\$\$|\$[^$\n]+\$/g, math => "\u0002".repeat(math.length))
+    .replace(/==([gbpory]):/g, "==$1\u0001");
   const m = probe.match(/^(.{2,60}?)\s*(?::|\s[-\u2013\u2014]\s)\s*(.{5,})$/);
   if (!m) return null;
   return { term: line.slice(0, m[1].length).trim(), def: line.slice(line.length - m[2].length).trim() };

@@ -7069,10 +7069,13 @@ button.ev-bday-chip.is-today { background: #ff9ecf; font-weight: bold; }
   content: none;
 }
 .rich-definition:not(.rich-definition-example) .rich-term {
-  display: block;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 0 8px;
+  display: inline;
+  margin: 0;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.rich-definition:not(.rich-definition-example) .rich-term + .rich-description {
+  margin-top: 8px !important;
 }
 /* ==========================================================================
    Rough bond paper for the reviewer + faded colours
@@ -7353,4 +7356,54 @@ button.cal-nav[aria-label="Next month"]::before {
     transform: translate(-50%, -50%) translateX(3px) rotate(45deg);
   }
   #nextDate > span[aria-hidden]::before { transform: translate(-50%, -50%) translateX(-3px) rotate(-135deg); }
+}
+
+/* ==========================================================================
+   Washed-out reviewer colours: soft pastels so the letters stand out
+   ========================================================================== */
+.reviewer-card .rich {
+  --rv-hl-y: rgba(255, 233, 80, 0.3);
+  --rv-hl-g: rgba(150, 225, 140, 0.28);
+  --rv-hl-b: rgba(150, 205, 250, 0.28);
+  --rv-hl-p: rgba(245, 160, 210, 0.28);
+  --rv-hl-o: rgba(255, 175, 90, 0.28);
+  --rv-hl-r: rgba(255, 130, 130, 0.26);
+}
+.reviewer-card .rich h2 {
+  background: linear-gradient(100deg, rgba(246, 184, 220, 0.4) 0%, rgba(246, 184, 220, 0.14) 70%, rgba(246, 184, 220, 0) 100%);
+}
+.reviewer-card .rich > h3 {
+  background: linear-gradient(100deg, rgba(150, 205, 250, 0.38) 0%, rgba(150, 205, 250, 0.12) 75%, rgba(150, 205, 250, 0) 100%);
+}
+.reviewer-card .rich > h4 {
+  background: linear-gradient(100deg, rgba(255, 233, 80, 0.38) 0%, rgba(255, 233, 80, 0.12) 75%, rgba(255, 233, 80, 0) 100%);
+}
+.reviewer-card .rich-emphasis {
+  background: linear-gradient(transparent 62%, rgba(245, 160, 210, 0.28) 62%);
+}
+.reviewer-card .rich-definition .rich-term {
+  background: linear-gradient(transparent 55%, rgba(255, 233, 80, 0.3) 55%);
+}
+.reviewer-card .rich-definition {
+  --definition-bg: rgba(246, 184, 220, 0.28);
+  border-color: rgba(0, 0, 0, 0.4);
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.2);
+}
+.reviewer-card .rich-grid > .rich-definition:nth-child(5n + 2) { --definition-bg: rgba(150, 205, 250, 0.28); }
+.reviewer-card .rich-grid > .rich-definition:nth-child(5n + 3) { --definition-bg: rgba(150, 225, 140, 0.26); }
+.reviewer-card .rich-grid > .rich-definition:nth-child(5n + 4) { --definition-bg: rgba(255, 190, 110, 0.26); }
+.reviewer-card .rich-grid > .rich-definition:nth-child(5n + 5) { --definition-bg: rgba(190, 170, 250, 0.26); }
+.reviewer-card .rich-example,
+.reviewer-card .rich-definition-example {
+  background: linear-gradient(170deg, rgba(255, 238, 120, 0.4) 0%, rgba(255, 243, 160, 0.14) 100%), var(--sheet);
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.15);
+}
+.reviewer-card .rich-callout { --cbg: rgba(206, 117, 164, 0.12); }
+.reviewer-card .callout-note { --cbg: rgba(74, 151, 224, 0.12); }
+.reviewer-card .callout-tip { --cbg: rgba(63, 174, 104, 0.12); }
+.reviewer-card .callout-warn { --cbg: rgba(217, 74, 74, 0.1); }
+.reviewer-card .callout-remember { --cbg: rgba(139, 104, 224, 0.11); }
+.reviewer-card .callout-formula { --cbg: rgba(47, 168, 154, 0.12); }
+.reviewer-card .rich-table th {
+  background: linear-gradient(180deg, rgba(255, 220, 110, 0.4), rgba(255, 220, 110, 0.15));
 }
