@@ -36,6 +36,12 @@
       <div id="subjectManager" style="margin-top:12px"></div>
     </section>
 
+    <section class="section" aria-labelledby="semTitle">
+      <h2 id="semTitle">🗓️ Semester</h2>
+      <p class="hint">Choose the current semester and set when each semester starts. Schedule and Attendance follow these.</p>
+      <div id="semesterManager" style="margin-top:12px"></div>
+    </section>
+
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
@@ -43,6 +49,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script src="config.js"></script>
   <script src="common.js"></script>
+  <script src="semester.js"></script>
   <script>
     let ctx, notes = [], filter = "all";
     const msg = document.getElementById("msg");
@@ -56,6 +63,7 @@
       renderBar(ctx, "officer");
       await loadNotes();
       await renderSubjectManager(document.getElementById("subjectManager"), (text, isError) => { if (isError) err(text); else ok(text); });
+      await renderSemesterManager(document.getElementById("semesterManager"), (text, isError) => { if (isError) err(text); else ok(text); });
     }
 
     async function loadNotes() {

@@ -61,6 +61,8 @@
       <div class="sched-controls">
         <label for="secSelect" class="sched-sec-label">Section</label>
         <select id="secSelect"></select>
+        <label for="termSelect" class="sched-sec-label">Semester</label>
+        <select id="termSelect"></select>
         <button id="editBtn" type="button" class="compose-btn" hidden>Edit schedule</button>
         <div id="wpMenu" class="wp-menu" hidden>
           <button id="wpToggle" type="button" class="wp-circle" title="Download wallpaper" aria-label="Download wallpaper" aria-haspopup="true" aria-expanded="false">
@@ -76,6 +78,7 @@
     <p id="msg" class="msg" role="status"></p>
 
     <section id="staffBar" class="sched-staff" hidden>
+      <button id="makeCurrentBtn" type="button" class="small">Make this the current semester</button>
       <button id="addSecBtn" type="button" class="ghost small">+ New section</button>
       <button id="delSecBtn" type="button" class="ghost small">Delete this section</button>
     </section>
@@ -87,7 +90,7 @@
       </div>
       <details class="ev-guide">
         <summary>Format guide (how to write a class)</summary>
-        <p>Start each class with <b>Subject:</b> and leave a blank line between classes. This box always holds the <b>whole</b> schedule of the section: saving replaces what is there now.</p>
+        <p>Start each class with <b>Subject:</b> and leave a blank line between classes. This box always holds the <b>whole</b> schedule of the section for the chosen semester: saving replaces what is there now.</p>
         <table class="ev-guide-table">
           <thead><tr><th>Line</th><th>What to write</th><th>Examples</th></tr></thead>
           <tbody>
@@ -121,6 +124,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
   <script src="common.js"></script>
+  <script src="semester.js"></script>
   <script>
     // PARSER START
     const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -242,6 +246,8 @@
 
       let sections = [];
       let section = "";
+      let semesters = [];
+      let term = "";
       let rows = [];
       let checked = null;   // rows from the last successful "Check schedule"
 
@@ -269,10 +275,26 @@
         sections.forEach(name => { const o = el("option", "", name); o.value = name; select.appendChild(o); });
         select.value = section;
       }
+      function updateTermUi() {
+        const now = currentTerm(semesters);
+        const select = $("termSelect");
+        select.replaceChildren();
+        TERMS.forEach(t => { const o = el("option", "", termLabel(t) + (t === now ? " (current)" : "")); o.value = t; select.appendChild(o); });
+        select.value = term;
+        if (staff) {
+          $("makeCurrentBtn").disabled = term === now;
+          $("makeCurrentBtn").textContent = term === now ? "This is the current semester" : "Make this the current semester";
+        }
+      }
+      async function loadTerms() {
+        semesters = await loadSemesters();
+        if (!term) term = currentTerm(semesters);
+        updateTermUi();
+      }
       async function loadRows() {
         rows = [];
         if (!section) return;
-        const { data, error } = await sb.from("class_schedule").select("day_of_week,start_time,end_time,subject,room,instructor").eq("section", section);
+        const { data, error } = await sb.from("class_schedule").select("day_of_week,start_time,end_time,subject,room,instructor").eq("section", section).eq("term", term);
         if (error) throw error;
         rows = data.map(r => ({ day: r.day_of_week, start: r.start_time ? hhmm(r.start_time) : null, end: r.end_time ? hhmm(r.end_time) : null, subject: r.subject, room: r.room || "", instructor: r.instructor || "" })).sort(rowOrder);
       }
@@ -291,6 +313,7 @@
         board.replaceChildren();
         $("wpMenu").hidden = !rows.length;
         if (!section) { board.appendChild(el("p", "hint", staff ? "No section yet. Use + New section." : "No schedule yet.")); return; }
+        if (!rows.length) board.appendChild(el("p", "hint", "No schedule for " + termLabel(term) + " yet." + (staff ? " Press Edit schedule to add it." : "")));
         const grid = el("div", "sched-grid");
         const today = todayDow();
         const nowMin = nowManilaMinutes();
@@ -469,7 +492,7 @@
       function resetCheck() { checked = null; $("saveRow").hidden = true; }
       function openEditor() {
         say("");
-        $("editorTitle").textContent = "Edit schedule: " + section;
+        $("editorTitle").textContent = "Edit schedule: " + section + ", " + termLabel(term);
         $("schedText").value = serialize(rows);
         $("exampleBox").textContent = EXAMPLE;
         $("preview").replaceChildren();
@@ -477,19 +500,23 @@
         $("editor").hidden = false;
         $("editBtn").hidden = true;
         $("secSelect").disabled = true;
+        $("termSelect").disabled = true;
         $("staffBar").hidden = true;
       }
       function closeEditor() {
         $("editor").hidden = true;
         $("editBtn").hidden = !section;
         $("secSelect").disabled = false;
+        $("termSelect").disabled = false;
         $("staffBar").hidden = false;
       }
 
       async function run(fn) {
         try { await fn(); } catch (e) {
           const text = String((e && e.message) || e);
-          say(/schedule_sections|class_schedule|does not exist|schema cache|relation/i.test(text)
+          say(/semesters|class_schedule\.term|save_class_schedule/i.test(text)
+            ? (staff ? "Semesters aren't set up yet. Run migration_semesters.sql in the Supabase SQL editor, then reload this page." : "The schedule isn't available yet.")
+            : /schedule_sections|class_schedule|does not exist|schema cache|relation/i.test(text)
             ? (staff ? "The schedule isn't set up yet. Run migration_class_schedule.sql in the Supabase SQL editor, then reload this page." : "The schedule isn't available yet.")
             : text, true);
         }
@@ -503,7 +530,21 @@
         await refresh();
       });
 
+      $("termSelect").onchange = () => run(async () => {
+        term = $("termSelect").value;
+        updateTermUi();
+        say("");
+        await refresh();
+      });
+
       if (staff) {
+        $("makeCurrentBtn").onclick = () => run(async () => {
+          const { error } = await sb.rpc("set_current_semester", { p_term: term });
+          if (error) throw error;
+          semesters = await loadSemesters();
+          updateTermUi();
+          say(termLabel(term) + " is now the current semester.");
+        });
         $("editBtn").onclick = openEditor;
         $("editorClose").onclick = closeEditor;
         $("schedText").oninput = resetCheck;
@@ -523,13 +564,13 @@
           say("");
           if (bad) { resetCheck(); say("Fix the " + bad + " class" + (bad > 1 ? "es" : "") + " marked in red, then check again.", true); return; }
           checked = items.flatMap(i => i.rows);
-          $("saveHint").textContent = count + " class slot" + (count > 1 ? "s" : "") + " ready. Saving replaces the whole schedule of " + section + ".";
+          $("saveHint").textContent = count + " class slot" + (count > 1 ? "s" : "") + " ready. Saving replaces the whole " + termLabel(term) + " schedule of " + section + ".";
           $("saveRow").hidden = false;
         };
         $("saveBtn").onclick = () => run(async () => {
           if (!checked) throw new Error("Check the schedule first.");
           const payload = checked.map(r => ({ day: r.day, start: r.start, end: r.end, subject: r.subject, room: r.room, instructor: r.instructor }));
-          const { error } = await sb.rpc("save_class_schedule", { p_section: section, p_rows: payload });
+          const { error } = await sb.rpc("save_class_schedule", { p_section: section, p_term: term, p_rows: payload });
           if (error) throw error;
           rows = checked.slice().sort(rowOrder);
           closeEditor();
@@ -562,7 +603,7 @@
         $("editBtn").remove(); $("staffBar").remove(); $("editor").remove();
       }
 
-      await run(async () => { await loadSections(); await refresh(); });
+      await run(async () => { await loadTerms(); await loadSections(); await refresh(); });
       setInterval(renderView, 60000);
     })();
   </script>

@@ -120,14 +120,14 @@
 
     chunks.forEach(function (dateIdxs, ci) {
       if (ci > 0) doc.addPage();
-      var note = model.rangeLabel + (chunks.length + (totalsOwnPage ? 1 : 0) > 1 ? "  \u00b7  dates " + (dateIdxs.length ? (dateIdxs[0] + 1) + "-" + (dateIdxs[dateIdxs.length - 1] + 1) + " of " + model.dates.length : "") : "");
-      var y = header(note.replace(/\u00b7/g, "-"));
+      var pageInfo = chunks.length + (totalsOwnPage ? 1 : 0) > 1 ? "dates " + (dateIdxs.length ? (dateIdxs[0] + 1) + "-" + (dateIdxs[dateIdxs.length - 1] + 1) + " of " + model.dates.length : "") : "";
+      var y = header([model.rangeLabel, pageInfo].filter(Boolean).join("  -  "));
       var isLast = ci === chunks.length - 1;
       drawTable(dateIdxs, isLast && !totalsOwnPage, y);
     });
     if (totalsOwnPage) {
       doc.addPage();
-      var y2 = header(model.rangeLabel + "  -  totals");
+      var y2 = header(model.rangeLabel ? model.rangeLabel + "  -  totals" : "Totals");
       drawTable([], true, y2);
     }
 
@@ -138,7 +138,7 @@
       doc.setFontSize(8);
       doc.setTextColor(90);
       doc.text("Legend: check mark = Present, X = Absent, L = Late, E = Excused, blank = not recorded", margin, 910);
-      doc.text("Generated " + model.generated.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) + "  -  Page " + p + " of " + pages, 612 - margin, 910, { align: "right" });
+      doc.text("Page " + p + " of " + pages, 612 - margin, 910, { align: "right" });
     }
     return doc;
   }
@@ -298,7 +298,7 @@
     tbody.appendChild(fr);
     table.appendChild(tbody);
     box.appendChild(table);
-    box.appendChild(mk("p", "att-print-legend", "Legend: \u2713 Present \u00b7 X Absent \u00b7 L Late \u00b7 E Excused \u00b7 blank = not recorded. Generated " + model.generated.toLocaleString()));
+    box.appendChild(mk("p", "att-print-legend", "Legend: \u2713 Present \u00b7 X Absent \u00b7 L Late \u00b7 E Excused \u00b7 blank = not recorded."));
     return box;
   }
 

@@ -42,6 +42,9 @@
       <button type="button" role="tab" id="tab-subjects" class="admin-tab tone-purple" data-pane="subjects" aria-selected="false" aria-controls="pane-subjects">
         <span class="admin-tab-icon" aria-hidden="true">📚</span><span class="admin-tab-label">Subjects</span><strong id="subjCount" class="admin-tab-count"></strong>
       </button>
+      <button type="button" role="tab" id="tab-semester" class="admin-tab tone-green" data-pane="semester" aria-selected="false" aria-controls="pane-semester">
+        <span class="admin-tab-icon" aria-hidden="true">🗓️</span><span class="admin-tab-label">Semester</span>
+      </button>
       <button type="button" role="tab" id="tab-resets" class="admin-tab tone-blue" data-pane="resets" aria-selected="false" aria-controls="pane-resets">
         <span class="admin-tab-icon" aria-hidden="true">🔑</span><span class="admin-tab-label">Reset requests</span><strong id="resetCount" class="admin-tab-count"></strong>
       </button>
@@ -116,6 +119,11 @@
       <div id="resetRequests" class="admin-suggestions"></div>
     </section>
 
+    <section id="pane-semester" class="admin-pane" role="tabpanel" aria-labelledby="tab-semester" hidden>
+      <p class="hint">Choose the current semester and set when each semester starts. Schedule and Attendance follow these.</p>
+      <div id="semesterManager"></div>
+    </section>
+
     <section id="pane-subjects" class="admin-pane" role="tabpanel" aria-labelledby="tab-subjects" hidden>
       <p class="hint">Group the Reviewers subjects by year and semester, set their order, and choose which ones students can see.</p>
       <div id="subjectManager"></div>
@@ -127,11 +135,12 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script src="config.js"></script>
   <script src="common.js"></script>
+  <script src="semester.js"></script>
   <script>
     let ctx, notes = [], filter = "all";
     const msg = document.getElementById("msg");
     function err(t) { msg.className = "msg err"; msg.textContent = t; }
-    const PANES = ["queue", "notes", "users", "confessions", "suggestions", "subjects", "resets"];
+    const PANES = ["queue", "notes", "users", "confessions", "suggestions", "subjects", "semester", "resets"];
     function showPane(name) {
       if (!PANES.includes(name)) name = "queue";
       PANES.forEach(p => {
@@ -178,6 +187,7 @@
       await loadResetRequests();
       await loadNotes();
       await loadSubjects();
+      await renderSemesterManager(document.getElementById("semesterManager"), (text, isError) => { if (isError) err(text); else ok(text); });
     }
 
     async function loadSubjects() {

@@ -4869,6 +4869,29 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
   .fund-roster-scroll tbody td:nth-child(6)::before { content: "Outstanding"; }
   .fund-roster-scroll tbody td:nth-child(7)::before { content: "Status"; }
 
+  /* Funds card fixes.
+     1) The desktop table gives its first cell width 135px and a sticky, z-index 2 left column.
+        In the card that made the student-number cell wider than its column and paint over the avatar. */
+  .fund-roster-scroll table tbody td.fund-student-number {
+    position: static;
+    z-index: auto;
+    width: auto;
+    box-shadow: none;
+  }
+  /* 2) Number cells: label on the left, value on the right, both centred in the row.
+        (The desktop "td.num { text-align: right }" was also right-aligning the labels.) */
+  .fund-roster-scroll tbody td.num {
+    align-items: center;
+    text-align: right;
+  }
+  .fund-roster-scroll tbody td.num::before {
+    text-align: left;
+  }
+  /* 3) Status row: label on the left, badge and Edit button together on the right. */
+  .fund-roster-scroll tbody td.fund-status-cell::before {
+    margin-right: auto;
+  }
+
   #expensePanel .fund-expense-table tbody td:nth-child(1)::before { content: "Date"; }
   #expensePanel .fund-expense-table tbody td:nth-child(2)::before { content: "Description"; }
   #expensePanel .fund-expense-table tbody td:nth-child(3)::before { content: "Quantity"; }
