@@ -324,8 +324,18 @@ Answer: True</pre></div>
       "|---|---|",
       "| A | first |",
       "| B | second |",
+      "",
+      "## Flowchart",
+      "```flow",
+      "(Start)",
+      "[Do the first step]",
+      "<Is it done?>",
+      "  yes: (End)",
+      "  no: back to Do the first step",
+      "```",
       ""
     ].join("\n");
+    const FLOW_STARTER = "```flow\n(Start)\n/Read a number/\n<Is it even?>\n  yes: [Print even]\n  no: [Print odd]\n(End)\n```";
     const GUIDE = [
       ["Headings", "# Big heading\n## Section\n### Sub-section"],
       ["Text styles", "**bold** *italic* ++underline++ ~~strike~~ `code`"],
@@ -337,6 +347,7 @@ Answer: True</pre></div>
       ["Example", "Example: 2 + 2 = 4"],
       ["Callouts", "> plain note\n> Note: extra information\n> Tip: a shortcut\n> Warning: a common mistake\n> Remember: must memorize\n> Formula: $a^2+b^2=c^2$"],
       ["Table", "| Term | Meaning |\n|---|---|\n| CPU | the brain |"],
+      ["Flowchart", FLOW_STARTER],
       ["Code block", "```java\nint x = 5;\n```"],
       ["Divider", "---"],
       ["Plain line", "~ Note: stays a normal line, not a card"],
@@ -448,6 +459,7 @@ Answer: True</pre></div>
       };
       g.appendChild(callouts);
       tool(g, "Table", "Table", block("| Column 1 | Column 2 |\n|---|---|\n| cell | cell |", 2, 8));
+      tool(g, "Flow", "Flowchart (one step per line)", block(FLOW_STARTER, 9, 5));
       tool(g, "Code", "Code block", block("```java\ncode here\n```", 8, 9));
       tool(g, "\u2015", "Divider line", block("---"));
       tool(g, "\u03a3", "Math (KaTeX)", wrap("$", "$", "x^2"));
@@ -499,6 +511,7 @@ Answer: True</pre></div>
         wrapEl.appendChild(table);
         help.appendChild(wrapEl);
         help.appendChild(el("p", "hint", "Tip: lines like \"Word: meaning\" or \"Word - meaning\" turn into term cards and can also generate quiz questions. Start a line with ~ to stop that."));
+        help.appendChild(el("p", "hint", "Flowchart shapes: (Start) = rounded end, [Step] = box, <Question?> = diamond, /Input/ = parallelogram, {int x = 1;} = hexagon (initialization), ((A)) = on-page connector (circle), [[A]] = off-page connector (pentagon). Under a diamond, indent one line per answer (yes: ... / no: ...). Write back to Step name to loop back."));
       });
 
       mount.append(tabs, bar, split, stats, help);

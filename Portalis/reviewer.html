@@ -90,35 +90,37 @@
     .rvx-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px 26px; align-items: start; }
     @media (min-width: 860px) { .rvx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-    /* subject = one spiral notebook that opens up */
-    .rvx-book {
-      position: relative; margin-top: 10px;
-      border: 3px solid #000; background: var(--paper, #fff3a0); box-shadow: 5px 6px 0 #000;
+    /* subject = a manila folder on the shelf; click and it opens */
+    .rvx-grid { gap: 44px 26px; padding-top: 36px; }
+    button.rvx-folder {
+      position: relative; display: block; width: 100%; margin: 0; padding: 0;
+      border: 0; background: none; color: #000; text-align: left; box-shadow: none;
     }
-    /* spiral holes down the left edge */
-    .rvx-book::after {
-      content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 28px; pointer-events: none;
-      border-right: 2px solid #000;
-      background:
-        radial-gradient(circle 6px at 50% 50%, #fff 0 4.5px, #000 5px 6px, transparent 6.5px) 0 0 / 100% 30px repeat-y,
-        rgba(0, 0, 0, 0.07);
+    button.rvx-folder:hover { background: none; color: #000; box-shadow: none; }
+    button.rvx-folder[hidden] { display: none; }
+    button.rvx-folder:focus-visible { outline: 3px solid #000; outline-offset: 8px; }
+    .fld-tab {
+      position: absolute; z-index: 3; top: -25px; left: 18px; padding: 2px 16px 0;
+      border: 3px solid #000; border-bottom: 0; border-radius: 10px 10px 0 0;
+      background: var(--paper); font-size: 17px; line-height: 1.3;
+      transition: transform 0.25s ease;
     }
-    .rvx-book::before {
-      content: ""; position: absolute; top: -13px; left: 56%; width: 78px; height: 22px; z-index: 1;
-      border: 1px solid rgba(0, 0, 0, 0.15); background: rgba(255, 255, 255, 0.75);
-      transform: translateX(-50%) rotate(-2deg); pointer-events: none;
+    .fld-sheet {
+      position: absolute; z-index: 1; left: 12px; right: 12px; top: -10px; height: 40px;
+      border: 2px solid #000; background: #fff;
+      transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1);
     }
-    .rvx-book.is-hidden { border-style: dashed; }
-    .rvx-book > summary {
-      display: flex; align-items: center; gap: 12px; padding: 24px 16px 18px 44px;
-      cursor: pointer; list-style: none;
+    .fld-sheet.s2 { left: 24px; right: 24px; top: -16px; background: var(--sheet); }
+    .fld-front {
+      position: relative; z-index: 2; display: flex; align-items: center; gap: 12px;
+      padding: 20px 16px 16px 18px; border: 3px solid #000; background: var(--paper);
+      box-shadow: 5px 6px 0 #000; transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .rvx-book > summary::-webkit-details-marker { display: none; }
-    .rvx-book > summary::marker { content: ""; }
-    .rvx-book > summary:focus-visible { outline: 3px solid #000; outline-offset: -6px; }
-    .rvx-code {
-      flex: none; align-self: flex-start; padding: 1px 10px; background: #000; color: #fff; font-size: 16px;
-    }
+    .rvx-folder:hover .fld-sheet.s1 { transform: translateY(-6px); }
+    .rvx-folder:hover .fld-sheet.s2 { transform: translateY(-9px) rotate(-1deg); }
+    .rvx-folder.open .fld-sheet.s1 { transform: translateY(-16px) rotate(1deg); }
+    .rvx-folder.open .fld-sheet.s2 { transform: translateY(-26px) rotate(-2deg); }
+    .rvx-folder.open .fld-front { transform: translate(3px, 3px); box-shadow: 2px 3px 0 #000; }
     .rvx-info { flex: 1; min-width: 0; }
     .rvx-info h3 { margin: 0 0 3px; font-size: clamp(18px, 2.4vw, 22px); line-height: 1.2; }
     .rvx-meta { font-size: 16px; }
@@ -129,37 +131,81 @@
     .rvx-chev {
       flex: none; display: grid; place-items: center; width: 30px; height: 30px;
       border: 2px solid #000; border-radius: 50%; background: #fff; font-size: 13px;
-      transition: transform 0.15s ease;
+      transition: transform 0.2s ease;
     }
-    .rvx-book[open] .rvx-chev { transform: rotate(180deg); }
-    .rvx-hidden-pill { flex: none; align-self: flex-start; background: var(--orange); font-size: 14px; white-space: normal; text-align: center; max-width: 96px; line-height: 1.2; }
+    .rvx-folder.open .rvx-chev { transform: rotate(180deg); }
 
-    /* topics = lined notebook page */
-    .rvx-body { margin: 0 14px 16px 42px; }
-    .rvx-body > .hint { margin: 0; padding: 6px 2px; }
-    .rvx-topics {
-      margin: 0; padding: 4px 10px; list-style: none;
-      border: 2px solid #000; background: var(--sheet);
+    /* previous semesters: still reachable, tucked away under the current semester */
+    .rvx-past { max-width: 1000px; margin: 0 auto 40px; }
+    .rvx-past > summary {
+      display: flex; align-items: center; gap: 12px; padding: 12px 18px; cursor: pointer; list-style: none;
+      border: 3px solid #000; background: var(--lav); box-shadow: 4px 5px 0 #000;
+      font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 20px;
     }
-    .rvx-topics li + li { border-top: 2px dashed rgba(0, 0, 0, 0.3); }
+    .rvx-past > summary::-webkit-details-marker { display: none; }
+    .rvx-past > summary::marker { content: ""; }
+    .rvx-past > summary:focus-visible { outline: 3px solid #000; outline-offset: 4px; }
+    .rvx-past > summary small { flex: 1; font-family: "Patrick Hand", "Comic Sans MS", cursive; font-size: 17px; }
+    .rvx-past[open] > summary .rvx-chev { transform: rotate(180deg); }
+    .rvx-past-body { padding-top: 34px; }
+    .rvx-past-body .rvx-group:last-child { margin-bottom: 0; }
+
+    /* opened folder = pop-up: folder back + bond paper sliding out + front pocket */
+    .rvx-modal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; }
+    .rvx-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); animation: rvx-fade 0.2s ease both; }
+    .rvx-open { position: relative; width: min(680px, 100%); padding-top: 30px; animation: rvx-pop 0.35s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+    .of-tab {
+      position: absolute; top: 0; left: 22px; z-index: 0; padding: 3px 18px 0;
+      border: 3px solid #000; border-bottom: 0; border-radius: 10px 10px 0 0;
+      background: var(--paper); font-size: 18px; line-height: 1.3;
+    }
+    .of-back {
+      position: relative; overflow: hidden; padding: 16px 16px 0;
+      border: 3px solid #000; background: var(--paper); box-shadow: 6px 7px 0 #000;
+    }
+    .rvx-sheet {
+      position: relative; min-height: 200px; max-height: min(56vh, 460px); overflow-y: auto; padding: 8px 14px 84px 66px;
+      border: 2px solid #000; border-bottom: 0; background-color: #fff;
+      background-image:
+        linear-gradient(#ff8f8f, #ff8f8f),
+        radial-gradient(circle 7px at 50% 50%, #fff 0 5px, #000 5.5px 7px, transparent 7.5px);
+      background-repeat: no-repeat, repeat-y;
+      background-position: 50px 0, 0 0;
+      background-size: 2px 100%, 36px 120px;
+      background-attachment: local, local;
+      animation: rvx-rise 0.5s 0.15s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    }
+    .of-front {
+      position: relative; z-index: 3; display: flex; align-items: center; gap: 12px;
+      margin: -66px -16px 0; padding: 14px 16px 14px 18px;
+      border-top: 3px solid #000; background: var(--paper);
+    }
+    .of-front .rvx-info h3 { font-size: clamp(19px, 3vw, 24px); }
+    button.rvx-close {
+      flex: none; margin: 0; padding: 2px 12px; border: 2px solid #000; background: #fff; color: #000; font-size: 16px;
+    }
+    button.rvx-close:hover { background: #fff; color: #000; box-shadow: 2px 2px 0 #000; }
+    .rvx-topics { margin: 0; padding: 0; list-style: none; }
+    .rvx-topics li { border-bottom: 2px solid #b9d6f2; animation: rvx-in 0.3s ease both; animation-delay: calc(var(--i, 0) * 45ms + 450ms); }
     a.rvx-topic {
-      display: flex; align-items: center; gap: 12px; padding: 10px 4px;
+      display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 6px;
       color: #000; text-decoration: none; transition: background 0.12s ease;
     }
     .rvx-page a.rvx-topic { background: transparent; } /* style.css still has an older ruled-paper rule for this link */
     .rvx-page a.rvx-topic:hover, .rvx-page a.rvx-topic:focus-visible { background: var(--yellow); }
     a.rvx-topic:focus-visible { outline: 3px solid #000; outline-offset: -3px; }
-    .rvx-state {
-      flex: none; display: grid; place-items: center; width: 28px; height: 28px;
-      border: 2px solid #000; border-radius: 4px; background: #fff; font-weight: bold; font-size: 17px;
-    }
-    .rvx-topic.done .rvx-state { background: #000; color: #fff; }
-    .rvx-topic.draft .rvx-state { border-style: dashed; background: var(--yellow); }
-    .rvx-ttl { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+    .rvx-num { flex: none; width: 44px; white-space: nowrap; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 20px; }
+    .rvx-topic.done .rvx-num::after { content: " \2713"; font-size: 14px; }
+    .rvx-ttl { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
     .rvx-ttl strong { font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
     .rvx-ttl .pill { white-space: normal; line-height: 1.25; }
     .rvx-go { flex: none; font-size: 24px; font-weight: bold; transition: transform 0.12s ease; }
     a.rvx-topic:hover .rvx-go, a.rvx-topic:focus-visible .rvx-go { transform: translateX(4px); }
+    .rvx-sheet .hint { margin: 0; padding: 14px 2px 6px; }
+    @keyframes rvx-fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes rvx-pop { from { opacity: 0; transform: translateY(40px) scale(0.9); } to { opacity: 1; transform: none; } }
+    @keyframes rvx-rise { from { transform: translateY(70%); } to { transform: none; } }
+    @keyframes rvx-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 
     /* admin note, empty and no-match states */
     .rvx-admin {
@@ -175,15 +221,15 @@
 
     @media (max-width: 560px) {
       .rvx-overview { gap: 22px; }
-      .rvx-book > summary { gap: 9px; padding: 22px 12px 16px 40px; }
-      .rvx-body { margin: 0 10px 14px 38px; }
-      .rvx-topics { padding: 2px 8px; }
-      a.rvx-topic { gap: 9px; }
-      .rvx-hidden-pill { max-width: 80px; font-size: 13px; }
+      .fld-front { gap: 9px; padding: 20px 12px 14px 14px; }
+      .rvx-sheet { padding: 6px 10px 84px 50px; background-position: 38px 0, 0 0; background-size: 2px 100%, 26px 120px; }
+      .rvx-num { width: 38px; font-size: 17px; }
+      a.rvx-topic { gap: 8px; }
       .rvx-group-title { padding: 4px 14px 5px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .rvx-book, .rvx-chev, .rvx-resume, .rvx-go { transition: none; }
+      .fld-tab, .fld-sheet, .fld-front, .rvx-chev, .rvx-resume, .rvx-go { transition: none; }
+      .rvx-sheet, .rvx-topics li, .rvx-open, .rvx-backdrop { animation: none; }
     }
   </style>
 </head>
@@ -193,7 +239,7 @@
 
     <header class="rvx-hero">
       <h2 class="rvx-title">Reviewers</h2>
-      <p class="rvx-sub">Pick a topic to read its reviewer, then take the quiz. Unfinished quizzes are saved so you can continue later.</p>
+      <p class="rvx-sub">Your current semester's subjects come first. Open a folder, pick a topic to read its reviewer, then take the quiz. Unfinished quizzes are saved so you can continue later.</p>
       <div id="manageLink" class="rvx-manage" style="display:none"></div>
     </header>
 
@@ -205,10 +251,8 @@
       <div class="rvx-search">
         <input id="search" type="search" placeholder="Search subjects or topics" aria-label="Search subjects or topics" autocomplete="off">
       </div>
-      <div id="groupChips" class="rvx-chips" role="group" aria-label="Filter by year and semester" style="display:none"></div>
     </div>
 
-    <p id="adminHint" class="rvx-admin" style="display:none"></p>
     <div id="subjects"></div>
 
     <div id="nomatch" class="rvx-nomatch" hidden>
@@ -224,7 +268,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
   <script src="common.js"></script>
+  <script src="semester.js"></script>
   <script>
+    const CLASS_LABEL = "BSIT-12";
     const PAPERS = ["#fff3a0", "#f6b8dc", "#cde8ff", "#cdeec7"];
     const $ = id => document.getElementById(id);
 
@@ -234,31 +280,29 @@
       renderBar(ctx, "reviewers");
       const msg = $("msg");
 
-      const [t, a] = await Promise.all([
+      const [t, a, sr, gr, sem] = await Promise.all([
         sb.from("topics").select("id,subject_id,title").order("created_at"),
-        sb.from("attempts").select("topic_id,status,score,total").eq("user_id", ctx.user.id)
+        sb.from("attempts").select("topic_id,status,score,total").eq("user_id", ctx.user.id),
+        sb.from("subjects").select("id,code,title,group_id").order("position").order("code"),
+        sb.from("subject_groups").select("id,name").order("position").order("id"),
+        sb.from("semesters").select("term,is_current")
       ]);
-      // Subjects and groups. Falls back to the old layout if migration_subject_groups.sql has not been run yet.
-      let sr = await sb.from("subjects").select("*").order("position").order("code");
-      let gr = await sb.from("subject_groups").select("*").order("position").order("id");
-      if (sr.error || gr.error) {
-        sr = await sb.from("subjects").select("*").order("code");
-        gr = { data: [], error: null };
-      }
-      const failed = sr.error || t.error || a.error;
+      const failed = t.error || a.error || sr.error || gr.error || sem.error;
       if (failed) { msg.className = "msg err"; msg.textContent = failed.message; return; }
 
-      const topics = t.data, attempts = a.data, groups = gr.data || [];
-      // students never get hidden subjects from the database; this also keeps them out if the policy is not updated yet
-      const subjects = sr.data.filter(x => ctx.isAdmin || x.visible !== false);
+      // The current semester is the one an admin or officer set in the Semester tab (see semester.js).
+      let term;
+      try { term = currentTerm(sem.data); } catch (e) { msg.className = "msg err"; msg.textContent = e.message; return; }
+      // Its subjects are the ones in the class schedule for that semester. Schedule lines look like "ITE113, Intermediate Programming".
+      const sc = await sb.from("class_schedule").select("subject").eq("section", CLASS_LABEL).eq("term", term);
+      if (sc.error) { msg.className = "msg err"; msg.textContent = sc.error.message; return; }
+      const codeOf = text => text.split(",")[0].replace(/\s+/g, "").toUpperCase();
+      const currentCodes = new Set(sc.data.map(r => codeOf(r.subject)));
+
+      const topics = t.data, attempts = a.data, groups = gr.data, subjects = sr.data;
       $("empty").style.display = topics.length ? "none" : "block";
 
       if (ctx.isAdmin) {
-        const hint = $("adminHint");
-        const hiddenCount = sr.data.filter(x => x.visible === false).length;
-        hint.style.display = "";
-        hint.textContent = "You can choose which subjects students see in " + (ctx.role === "officer" ? "Officer, under Reviewer subjects" : "Admin, under Subjects") + "." +
-          (hiddenCount ? " " + hiddenCount + " hidden subject" + (hiddenCount === 1 ? " is" : "s are") + " marked below; only you can see " + (hiddenCount === 1 ? "it" : "them") + "." : "");
         const link = el("a", "btn ghost", "Manage reviewers");
         link.href = "manage.html";
         $("manageLink").style.display = "";
@@ -278,18 +322,23 @@
       };
 
       /* ---------- overview: progress note, plus a note to continue a saved draft ---------- */
-      const shownSubjectIds = new Set(subjects.map(s => s.id));
-      const shownTopics = topics.filter(x => shownSubjectIds.has(x.subject_id));
+      const currentSubs = subjects.filter(x => currentCodes.has(codeOf(x.code)));
+      const pastSubs = subjects.filter(x => !currentCodes.has(codeOf(x.code)));
+      const currentIds = new Set(currentSubs.map(x => x.id));
+      const shownTopics = topics.filter(x => currentIds.has(x.subject_id));
+      const allSubjectIds = new Set(subjects.map(x => x.id));
+      const draftTopic = shownTopics.find(x => statusOf(x.id).kind === "draft")
+        || topics.find(x => allSubjectIds.has(x.subject_id) && statusOf(x.id).kind === "draft");
+      if (shownTopics.length || draftTopic) $("overview").style.display = "";
       if (shownTopics.length) {
         const states = shownTopics.map(x => statusOf(x.id).kind);
         const doneN = states.filter(s => s === "done").length;
         const draftN = states.filter(s => s === "draft").length;
         const overview = $("overview");
-        overview.style.display = "";
 
         const progress = el("div", "rvx-progress");
         const big = el("div", "rvx-big", String(doneN));
-        big.appendChild(el("small", "", "of " + shownTopics.length + " topics finished"));
+        big.appendChild(el("small", "", "of " + shownTopics.length + " topics finished \u00b7 " + termLabel(term)));
         const track = el("div", "rvx-track");
         const fill = document.createElement("i");
         fill.style.width = Math.round(doneN / shownTopics.length * 100) + "%";
@@ -297,8 +346,9 @@
         progress.append(big, track, el("div", "rvx-legend",
           draftN + (draftN === 1 ? " draft saved" : " drafts saved") + " \u00b7 " + (shownTopics.length - doneN - draftN) + " not started"));
         overview.appendChild(progress);
-
-        const draftTopic = shownTopics.find(x => statusOf(x.id).kind === "draft");
+      }
+      if (topics.some(x => allSubjectIds.has(x.subject_id))) {
+        const overview = $("overview");
         if (draftTopic) {
           const subject = subjects.find(s => s.id === draftTopic.subject_id);
           const resume = el("a", "rvx-resume");
@@ -309,31 +359,113 @@
             el("span", "", (subject ? subject.code + " \u00b7 " : "") + "pick up where you left off \u2192")
           );
           overview.appendChild(resume);
-          overview.classList.add("has-resume");
+          if (shownTopics.length) overview.classList.add("has-resume");
         }
         $("tools").style.display = "";
       }
 
-      /* ---------- sections: each group in order, then subjects without a group ---------- */
-      const sections = groups.map(g => ({ id: g.id, name: g.name, subs: subjects.filter(x => x.group_id === g.id) }));
-      const loose = subjects.filter(x => !x.group_id || !groups.some(g => g.id === x.group_id));
-      if (loose.length) sections.push({ id: 0, name: groups.length ? "Other subjects" : "", subs: loose });
+      /* ---------- sections: the current semester first, older semesters tucked into a drawer ---------- */
+      const sections = [{ name: "Current semester \u00b7 " + termLabel(term), subs: currentSubs, past: false }];
+      groups.slice().reverse().forEach(g => sections.push({ name: g.name, subs: pastSubs.filter(x => x.group_id === g.id), past: true }));
+      const loose = pastSubs.filter(x => !groups.some(g => g.id === x.group_id));
+      if (loose.length) sections.push({ name: "Other subjects", subs: loose, past: true });
 
       let subjectIndex = 0;
       const container = $("subjects");
       const sectionEls = [];
       const entries = [];
+      const pastDrawer = el("details", "rvx-past");
+      const pastBody = el("div", "rvx-past-body");
+      let active = null;
+
+      /* ---------- opened folder: pop-up with the bond paper inside ---------- */
+      let modal = null;
+      function buildModal(e) {
+        const root = el("div", "rvx-modal");
+        root.style.setProperty("--paper", e.paper);
+        const backdrop = el("div", "rvx-backdrop");
+        backdrop.onclick = closeActive;
+        const dialog = el("div", "rvx-open");
+        dialog.setAttribute("role", "dialog");
+        dialog.setAttribute("aria-modal", "true");
+        dialog.setAttribute("aria-label", e.sub.title + " topics");
+
+        const sheet = el("div", "rvx-sheet");
+        if (!e.mine.length) sheet.appendChild(el("p", "hint", "No topics yet."));
+        else {
+          const ol = el("ol", "rvx-topics");
+          e.mine.forEach((tp, i) => {
+            const st = e.states[i];
+            const li = el("li");
+            li.style.setProperty("--i", i);
+            const link = el("a", "rvx-topic " + st.kind);
+            link.href = "topic.html?id=" + tp.id;
+            const text = el("span", "rvx-ttl");
+            text.appendChild(el("strong", "", tp.title));
+            if (st.kind === "done") text.appendChild(el("span", "pill done", "Best " + st.best.score + "/" + st.best.total + " \u00b7 " + st.count + (st.count === 1 ? " try" : " tries")));
+            else if (st.kind === "draft") text.appendChild(el("span", "pill draft", "Draft saved"));
+            else text.appendChild(el("span", "pill", "Not started"));
+            link.append(el("span", "rvx-num", String(i + 1).padStart(2, "0")), text, el("span", "rvx-go", "\u2192"));
+            li.appendChild(link);
+            ol.appendChild(li);
+          });
+          sheet.appendChild(ol);
+        }
+
+        const info = el("div", "rvx-info");
+        info.append(el("h3", "", e.sub.title), el("span", "rvx-meta", e.mine.length
+          ? e.mine.length + (e.mine.length === 1 ? " topic" : " topics") + ", " + e.doneCount + " finished"
+          : "No topics yet"));
+        const close = el("button", "rvx-close", "\u2715 Close");
+        close.type = "button";
+        close.onclick = closeActive;
+        const front = el("div", "of-front");
+        front.append(info, close);
+
+        const back = el("div", "of-back");
+        back.append(sheet, front);
+        dialog.append(el("span", "of-tab", e.sub.code), back);
+        root.append(backdrop, dialog);
+        root.close = close;
+        return root;
+      }
+      function closeActive() {
+        if (!active) return;
+        const f = active.folder;
+        f.classList.remove("open");
+        f.setAttribute("aria-expanded", "false");
+        modal.remove();
+        modal = null;
+        active = null;
+        document.body.style.overflow = "";
+        f.focus();
+      }
+      function openEntry(e) {
+        active = e;
+        e.folder.classList.add("open");
+        e.folder.setAttribute("aria-expanded", "true");
+        modal = buildModal(e);
+        document.body.appendChild(modal);
+        document.body.style.overflow = "hidden";
+        modal.close.focus();
+      }
+      document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeActive(); });
+
       sections.forEach(sec => {
-        const cards = [];
+        const folders = [];
         sec.subs.forEach(sub => {
           const mine = topics.filter(x => x.subject_id === sub.id);
           if (!mine.length && !ctx.isAdmin) return;
           const n = subjectIndex++;
-          const card = el("details", "rvx-book" + (sub.visible === false ? " is-hidden" : ""));
-          card.style.setProperty("--paper", PAPERS[n % 4]);
-
           const states = mine.map(tp => statusOf(tp.id));
           const doneCount = states.filter(s => s.kind === "done").length;
+
+          const folder = el("button", "rvx-folder");
+          folder.type = "button";
+          folder.style.setProperty("--paper", PAPERS[n % 4]);
+          folder.setAttribute("aria-expanded", "false");
+          folder.setAttribute("aria-haspopup", "dialog");
+
           const info = el("span", "rvx-info");
           info.appendChild(el("h3", "", sub.title));
           info.appendChild(el("span", "rvx-meta", mine.length
@@ -345,41 +477,13 @@
             states.forEach(s => pips.appendChild(el("i", s.kind === "new" ? "" : s.kind)));
             info.appendChild(pips);
           }
-          const head = el("summary");
-          head.append(el("span", "rvx-code", sub.code), info);
-          if (sub.visible === false) head.appendChild(el("span", "pill rvx-hidden-pill", "Hidden from students"));
-          head.appendChild(el("span", "rvx-chev", "\u25BE"));
-          card.appendChild(head);
-
-          const body = el("div", "rvx-body");
-          if (!mine.length) body.appendChild(el("p", "hint", "No topics yet."));
-          const ul = el("ul", "rvx-topics");
-          const rows = [];
-          mine.forEach((tp, i) => {
-            const st = states[i];
-            const li = el("li");
-            const link = el("a", "rvx-topic " + st.kind);
-            link.href = "topic.html?id=" + tp.id;
-            const icon = el("span", "rvx-state", st.kind === "done" ? "\u2713" : st.kind === "draft" ? "\u270E" : "");
-            icon.setAttribute("aria-hidden", "true");
-            const text = el("span", "rvx-ttl");
-            text.appendChild(el("strong", "", tp.title));
-            if (st.kind === "done") text.appendChild(el("span", "pill done", "Best " + st.best.score + "/" + st.best.total + " \u00b7 " + st.count + (st.count === 1 ? " try" : " tries")));
-            else if (st.kind === "draft") text.appendChild(el("span", "pill draft", "Draft saved"));
-            else text.appendChild(el("span", "pill", "Not started"));
-            link.append(icon, text, el("span", "rvx-go", "\u2192"));
-            li.appendChild(link);
-            ul.appendChild(li);
-            rows.push({ li: li, title: tp.title.toLowerCase() });
-          });
-          if (mine.length) body.appendChild(ul);
-          card.appendChild(body);
-          // open the subjects that have a draft waiting, so students see where to continue
-          if (states.some(s => s.kind === "draft")) card.open = true;
-          cards.push(card);
-          entries.push({ card: card, rows: rows, hay: (sub.code + " " + sub.title).toLowerCase(), groupName: sec.name, wrap: null });
+          const front = el("span", "fld-front");
+          front.appendChild(info);
+          front.appendChild(el("span", "rvx-chev", "\u25BE"));
+          folder.append(el("span", "fld-sheet s2"), el("span", "fld-sheet s1"), el("span", "fld-tab", sub.code), front);
+          folders.push({ folder: folder, sub: sub, mine: mine, states: states, doneCount: doneCount, paper: PAPERS[n % 4] });
         });
-        if (!cards.length) return;
+        if (!folders.length) return;
         const wrap = el("section", "rvx-group");
         if (sec.name) {
           const headRow = el("div", "rvx-group-head");
@@ -387,56 +491,54 @@
           wrap.appendChild(headRow);
         }
         const grid = el("div", "rvx-grid");
-        cards.forEach(c => grid.appendChild(c));
+        const secObj = { name: sec.name, node: wrap, past: sec.past };
+        folders.forEach(f => {
+          grid.appendChild(f.folder);
+          const entry = Object.assign(f, { sec: secObj, hay: (f.sub.code + " " + f.sub.title).toLowerCase(), groupName: sec.name });
+          f.folder.onclick = () => openEntry(entry);
+          entries.push(entry);
+        });
         wrap.appendChild(grid);
-        container.appendChild(wrap);
-        sectionEls.push({ name: sec.name, node: wrap });
-        entries.forEach(e => { if (!e.wrap && cards.includes(e.card)) e.wrap = wrap; });
+        (sec.past ? pastBody : container).appendChild(wrap);
+        sectionEls.push(secObj);
       });
+      if (!entries.some(e => !e.sec.past)) {
+        const note = el("div", "rvx-empty");
+        note.style.display = "block";
+        note.append(el("b", "", "Nothing for this semester yet"), currentCodes.size
+          ? "No reviewer topics for " + termLabel(term) + " yet."
+          : "No schedule is set for " + termLabel(term) + ". An admin or officer can add it in Schedule.");
+        container.prepend(note);
+      }
+      if (entries.some(e => e.sec.past)) {
+        const n = entries.filter(e => e.sec.past).length;
+        const sum = el("summary", "");
+        sum.append("Previous semesters", el("small", "", n + (n === 1 ? " subject" : " subjects") + ", still open to study"), el("span", "rvx-chev", "\u25BE"));
+        pastDrawer.append(sum, pastBody);
+        container.appendChild(pastDrawer);
+      }
 
-      /* ---------- search + year/semester filter ---------- */
-      let activeGroup = "";
+      /* ---------- search ---------- */
       const search = $("search");
       function applyFilter() {
-        const q = search.value.trim().toLowerCase();
+        const query = search.value.trim().toLowerCase();
         let shown = 0;
         entries.forEach(e => {
-          const inGroup = !activeGroup || e.groupName === activeGroup;
-          const subjectHit = !q || e.hay.includes(q);
-          let rowHits = 0;
-          e.rows.forEach(r => {
-            const hit = !q || subjectHit || r.title.includes(q);
-            r.li.hidden = !hit;
-            if (hit) rowHits++;
-          });
-          const visible = inGroup && (subjectHit || rowHits > 0);
-          e.card.hidden = !visible;
-          if (visible) shown++;
-          if (q && visible && !e.card.open) { e.card.open = true; e.card.dataset.auto = "1"; }
-          if (!q && e.card.dataset.auto) { e.card.open = false; delete e.card.dataset.auto; }
+          const hit = !query || e.hay.includes(query) || e.mine.some(tp => tp.title.toLowerCase().includes(query));
+          e.folder.hidden = !hit;
+          if (hit) shown++;
         });
-        sectionEls.forEach(s => {
-          s.node.hidden = !entries.some(e => e.wrap === s.node && !e.card.hidden);
+        sectionEls.forEach(x => {
+          x.node.hidden = !entries.some(e => e.sec === x && !e.folder.hidden);
         });
+        // a search opens the previous-semesters drawer when it finds something there, and puts it back afterwards
+        const pastHit = entries.some(e => e.sec.past && !e.folder.hidden);
+        pastDrawer.hidden = !!query && !pastHit;
+        if (query && pastHit && !pastDrawer.open) { pastDrawer.open = true; pastDrawer.dataset.auto = "1"; }
+        if (!query && pastDrawer.dataset.auto) { pastDrawer.open = false; delete pastDrawer.dataset.auto; }
         $("nomatch").hidden = shown > 0 || !entries.length;
       }
       search.addEventListener("input", applyFilter);
-
-      const named = sectionEls.filter(x => x.name);
-      if (named.length > 1) {
-        const chips = $("groupChips");
-        chips.style.display = "";
-        [["", "All"]].concat(named.map(x => [x.name, x.name])).forEach(([name, label]) => {
-          const b = el("button", "rvx-chip" + (name ? "" : " on"), label);
-          b.type = "button"; b.dataset.name = name;
-          b.onclick = () => {
-            activeGroup = name;
-            Array.from(chips.children).forEach(c => c.classList.toggle("on", (c.dataset.name || "") === name));
-            applyFilter();
-          };
-          chips.appendChild(b);
-        });
-      }
     }
     init();
   </script>

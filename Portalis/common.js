@@ -1108,6 +1108,7 @@ function renderContent(n) {
      | a | b |                    table (second row |---|---| makes the first row a header)
      ``` ... ```                  code block (put a language after the first ```)
      ~ text                       plain paragraph (stops "Word: text" turning into a card)
+     ```flow ... ```             flowchart, one step per line (see renderFlow)
    INLINE
      **bold**  *italic*  ++underline++  ~~strike~~  `code`
      ==yellow==  ==g:green==  ==b:blue==  ==p:pink==  ==o:orange==  ==r:red==
@@ -1119,6 +1120,7 @@ const RICH_CALLOUTS = {
 };
 
 function renderRich(text) {
+  installRichStyles();
   const box = el("div", "rich");
   const lines = (text || "").replace(/\r/g, "").replace(/\t/g, "  ").split("\n");
   let listStack = [], definitions = null, lastCallout = null;
@@ -1150,6 +1152,7 @@ function renderRich(text) {
       closeList(); closeDefinitions(); lastCallout = null;
       const code = [];
       while (++i < lines.length && !/^\s*```\s*$/.test(lines[i])) code.push(lines[i]);
+      if (/^(?:flow|flowchart)$/i.test(m[1])) { box.appendChild(renderFlow(code)); continue; }
       const pre = el("pre", "rich-code");
       if (m[1]) pre.setAttribute("data-lang", m[1]);
       pre.appendChild(el("code", "", code.join("\n")));
@@ -1169,8 +1172,8 @@ function renderRich(text) {
         aligns = splitRow(rows[1]).map(c => /^:-+:$/.test(c) ? "center" : /-:$/.test(c) ? "right" : "left");
         body = rows.slice(2);
       }
-      const wrap = el("div", "rich-table-wrap");
-      const table = el("table", "rich-table");
+      const wrap = el("div", "rx-table-wrap");
+      const table = el("table", "rx-table");
       const addRow = (cells, tag, parent) => {
         const tr = document.createElement("tr");
         cells.forEach((c, ci) => {
@@ -1197,16 +1200,17 @@ function renderRich(text) {
       continue;
     }
 
-    /* headings */
+    /* headings: # big tab, ## section band, ### small label */
     if ((m = line.match(/^(#{1,3})\s+(.+)$/))) {
       closeList(); closeDefinitions(); lastCallout = null;
-      const level = Math.min(m[1].length + 1, 4);
-      const heading = el("h" + level);
-      if (/^examples?(?:\s+\d+)?$/i.test(m[2].trim())) {
-        heading.classList.add("rich-example-heading");
-        heading.appendChild(el("span", "rich-example-badge", "Example"));
-        if (/^examples? \d+$/i.test(m[2].trim())) heading.appendChild(el("span", "rich-example-number", m[2].match(/\d+/)[0]));
-      } else appendRichText(heading, m[2]);
+      const level = m[1].length;
+      const heading = el("div", "rx-h rx-h" + level);
+      heading.setAttribute("role", "heading");
+      heading.setAttribute("aria-level", String(level + 1));
+      const label = el("span", "rx-h-text");
+      if (/^examples?(?:\s+\d+)?$/i.test(m[2].trim())) heading.classList.add("is-example");
+      appendRichText(label, m[2]);
+      heading.appendChild(label);
       box.appendChild(heading);
       continue;
     }
@@ -1221,11 +1225,16 @@ function renderRich(text) {
         continue;
       }
       const info = typed ? RICH_CALLOUTS[typed[1].toLowerCase()] : null;
-      const callout = el("blockquote", "rich-callout" + (info ? " callout-" + info[0] : ""));
-      if (info) callout.appendChild(el("span", "rich-callout-label", info[1]));
-      const p = el("p"); appendRichText(p, typed ? typed[2] : body); callout.appendChild(p);
+      const callout = el("div", "rx-callout is-" + (info ? info[0] : "plain"));
+      callout.setAttribute("role", "note");
+      const mark = el("span", "rx-callout-mark", info ? RX_MARKS[info[0]] : "\u201C");
+      mark.setAttribute("aria-hidden", "true");
+      const content = el("div", "rx-callout-body");
+      if (info) content.appendChild(el("span", "rx-callout-label", info[1]));
+      const p = el("p"); appendRichText(p, typed ? typed[2] : body); content.appendChild(p);
+      callout.append(mark, content);
       box.appendChild(callout);
-      lastCallout = callout;
+      lastCallout = content;
       continue;
     }
     lastCallout = null;
@@ -1265,29 +1274,27 @@ function renderRich(text) {
     /* example sticky note */
     if ((m = line.match(/^examples?(?:\s+(\d+))?\s*:\s*(.+)$/i))) {
       closeDefinitions();
-      const example = el("aside", "rich-example");
-      example.appendChild(el("span", "rich-example-badge", "Example" + (m[1] ? " " + m[1] : "")));
-      const content = el("p", "rich-example-content");
-      appendRichText(content, m[2]);
-      example.appendChild(content);
-      box.appendChild(example);
+      box.appendChild(richExample("Example" + (m[1] ? " " + m[1] : ""), m[2]));
       continue;
     }
 
     /* Term - definition  /  Term: definition */
     if ((m = splitTermDef(line))) {
-      if (!definitions) { definitions = el("div", "rich-grid"); box.appendChild(definitions); }
-      const item = el("article", "rich-definition");
       if (/^examples?(?:\s+\d+)?$/i.test(m.term)) {
-        item.classList.add("rich-definition-example");
-        item.appendChild(el("span", "rich-example-badge", m.term));
+        closeDefinitions();
+        box.appendChild(richExample(m.term, m.def));
+        continue;
       }
-      const term = el("h3", "rich-term");
-      if (!item.classList.contains("rich-definition-example")) appendRichText(term, m.term);
-      const definition = el("p", "rich-description");
-      appendRichText(definition, m.def);
-      item.append(term, definition);
-      definitions.appendChild(item);
+      if (!definitions) { definitions = el("div", "rx-terms"); box.appendChild(definitions); }
+      const card = el("article", "rx-term");
+      card.style.setProperty("--tone", RX_TONES[definitions.children.length % RX_TONES.length]);
+      const head = el("div", "rx-term-head");
+      head.setAttribute("role", "heading");
+      head.setAttribute("aria-level", "4");
+      const name = el("span"); appendRichText(name, m.term); head.appendChild(name);
+      const body = el("div", "rx-term-body"); appendRichText(body, m.def);
+      card.append(head, body);
+      definitions.appendChild(card);
       continue;
     }
     closeDefinitions();
@@ -1296,6 +1303,224 @@ function renderRich(text) {
     box.appendChild(paragraph);
   }
   return renderMath(box);
+}
+
+const RX_TONES = ["#f6b8dc", "#cde8ff", "#cdeec7", "#fff3a0", "#ffc17a", "#e3d6ff"];
+const RX_MARKS = { note: "i", tip: "\u2726", warn: "!", remember: "\u2605", formula: "\u03A3" };
+
+function richExample(label, text) {
+  const example = el("aside", "rx-example");
+  example.appendChild(el("span", "rx-badge", label));
+  const content = el("div", "rx-example-body");
+  appendRichText(content, text);
+  example.appendChild(content);
+  return example;
+}
+
+/* ---------- flowchart ----------
+   Put one step per line inside a ```flow block. The arrows between steps are drawn for you.
+     (Start)            rounded end   (a bare Start / End line is one too)
+     [Do something]     box           (a plain line is a box too)
+     <Is it ready?>     diamond       (a plain line ending in ? is one too)
+     /Read a number/    input / output
+     {int x = 1;}       hexagon, for initialization
+     ((A))              on-page connector (circle); the two circles with the same letter are the same point
+     [[A]]              off-page connector (pentagon); the two pentagons with the same letter are the same point
+   Under a diamond, indent one line per answer: "yes: step" and "no: step".
+   More indented lines under an answer add more steps to that branch.
+   "back to <step>" draws a loop-back note instead of a step. Branches meet again below. */
+function flowSpec(text) {
+  const t = text.trim();
+  let m;
+  if ((m = t.match(/^\(\((.+)\)\)$/))) return { kind: "oncon", text: m[1].trim() };
+  if ((m = t.match(/^\[\[(.+)\]\]$/))) return { kind: "offcon", text: m[1].trim() };
+  if ((m = t.match(/^\{(.+)\}$/))) return { kind: "init", text: m[1].trim() };
+  if ((m = t.match(/^\((.+)\)$/))) return { kind: "end", text: m[1].trim() };
+  if ((m = t.match(/^\[(.+)\]$/))) return { kind: "step", text: m[1].trim() };
+  if ((m = t.match(/^<(.+)>$/))) return { kind: "decision", text: m[1].trim() };
+  if ((m = t.match(/^\/(.+)\/$/))) return { kind: "io", text: m[1].trim() };
+  if ((m = t.match(/^(?:back to|go to|goto|loop to|repeat from)\s+(.+)$/i))) return { kind: "loop", text: "back to " + m[1].trim() };
+  if (/^(?:start|begin|end|stop)$/i.test(t)) return { kind: "end", text: t };
+  return { kind: /\?$/.test(t) ? "decision" : "step", text: t };
+}
+
+const FLOW_SHAPES = {
+  decision: "50,0 100,50 50,100 0,50",
+  io: "9,0 100,0 91,100 0,100",
+  init: "14,0 86,0 100,50 86,100 14,100 0,50",
+  offcon: "0,0 100,0 100,62 50,100 0,62"
+};
+
+function flowNodeEl(spec) {
+  const node = el("div", "rx-node is-" + spec.kind);
+  if (FLOW_SHAPES[spec.kind]) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "rx-shape");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    const poly = document.createElementNS(ns, "polygon");
+    poly.setAttribute("points", FLOW_SHAPES[spec.kind]);
+    poly.setAttribute("vector-effect", "non-scaling-stroke");
+    svg.appendChild(poly);
+    node.appendChild(svg);
+  }
+  const label = el("span", "rx-node-text");
+  if (spec.kind === "loop") label.appendChild(document.createTextNode("\u21BA "));
+  appendRichText(label, spec.text);
+  node.appendChild(label);
+  return node;
+}
+
+function flowBranchesEl(branches, isLast) {
+  const wrap = el("div", "rx-branches" + (isLast ? " is-last" : ""));
+  const specs = branches.map(b => b.steps.map(flowSpec));
+  const joins = specs.map(list => !isLast && !(list.length && list[list.length - 1].kind === "loop"));
+  const joined = joins.map((j, i) => (j ? i : -1)).filter(i => i >= 0);
+  branches.forEach((b, bi) => {
+    const col = el("div", "rx-branch");
+    col.append(el("span", "rx-tip"), el("span", "rx-branch-label", b.label));
+    specs[bi].forEach((spec, si) => {
+      if (si && specs[bi][si - 1].kind !== "loop") col.appendChild(el("span", "rx-arrow"));
+      col.appendChild(flowNodeEl(spec));
+    });
+    if (joins[bi]) {
+      const pos = joined.length === 1 ? "only" : bi === joined[0] ? "first" : bi === joined[joined.length - 1] ? "last" : "mid";
+      col.appendChild(el("span", "rx-join j-" + pos));
+    }
+    wrap.appendChild(col);
+  });
+  return wrap;
+}
+
+function renderFlow(lines) {
+  const items = [];
+  let fork = null;
+  lines.forEach(raw => {
+    if (!raw.trim()) return;
+    const indent = raw.match(/^ */)[0].length, line = raw.trim();
+    if (fork && indent > 0) {
+      const answer = line.match(/^([^:()\[\]<>\/]{1,24}):\s*(.*)$/);
+      if (answer && (fork.indent === undefined || indent <= fork.indent)) {
+        fork.indent = indent;
+        fork.branches.push({ label: answer[1].trim(), steps: answer[2] ? [answer[2]] : [] });
+      } else if (fork.branches.length) fork.branches[fork.branches.length - 1].steps.push(line);
+      else items.push({ spec: flowSpec(line), branches: [] });
+      return;
+    }
+    const item = { spec: flowSpec(line), branches: [] };
+    items.push(item);
+    fork = item.spec.kind === "decision" ? item : null;
+  });
+
+  const flow = el("div", "rx-flow");
+  items.forEach((item, i) => {
+    if (i && items[i - 1].spec.kind !== "loop") flow.appendChild(el("span", "rx-arrow"));
+    flow.appendChild(flowNodeEl(item.spec));
+    if (item.branches.length) flow.appendChild(flowBranchesEl(item.branches, i === items.length - 1));
+  });
+  const scroll = el("div", "rx-flow-scroll");
+  scroll.appendChild(flow);
+  const box = el("div", "rx-flowbox");
+  box.append(el("span", "rx-flow-tag", "Flowchart"), scroll);
+  return box;
+}
+
+/* styles for the reviewer blocks above; added once, with their own class names so the older rich-* rules never touch them */
+function installRichStyles() {
+  if (document.getElementById("richStyle")) return;
+  const style = document.createElement("style");
+  style.id = "richStyle";
+  style.textContent = `
+    .rich .rx-h { position: relative; margin: 0; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-weight: normal; line-height: 1.2; color: #000; overflow-wrap: anywhere; }
+    .rich .rx-h1 { display: flex; margin: 38px 0 18px; border-bottom: 3px solid #000; }
+    .rich .rx-h1 .rx-h-text { margin: 0 0 -3px 4px; padding: 6px 22px 7px; border: 3px solid #000; border-bottom: 0; border-radius: 12px 12px 0 0; background: #000; color: #fff; font-size: clamp(21px, 3.4vw, 30px); }
+    .rich .rx-h2 { margin: 30px 0 12px; font-size: clamp(19px, 2.8vw, 25px); }
+    .rich .rx-h2 .rx-h-text { display: block; padding: 4px 14px 5px 16px; border-left: 9px solid #000; background: linear-gradient(90deg, #cde8ff 0, #cde8ff 55%, rgba(205, 232, 255, 0) 100%); }
+    .rich .rx-h3 { display: flex; align-items: center; gap: 10px; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 3px dashed #000; font-size: clamp(17px, 2.3vw, 20px); }
+    .rich .rx-h3::before { content: ""; flex: none; width: 11px; height: 11px; border: 2px solid #000; background: #fff3a0; transform: rotate(45deg); }
+    .rich .rx-h1.is-example .rx-h-text { background: #fff3a0; color: #000; }
+    .rich .rx-h2.is-example .rx-h-text { background: linear-gradient(90deg, #fff3a0 0, #fff3a0 55%, rgba(255, 243, 160, 0) 100%); }
+    .rich > .rx-h:first-child { margin-top: 0; }
+
+    .rich .rx-terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 18px; margin: 14px 0 22px; }
+    .rich .rx-term { min-width: 0; border: 3px solid #000; background: #fffdf5; box-shadow: 4px 5px 0 #000; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .rich .rx-term:hover { transform: translate(-1px, -2px); box-shadow: 6px 7px 0 #000; }
+    .rich .rx-term-head { display: flex; align-items: center; gap: 9px; padding: 7px 12px; border-bottom: 3px solid #000; background: var(--tone, #fff3a0); font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 18px; line-height: 1.2; overflow-wrap: anywhere; }
+    .rich .rx-term-head::before { content: ""; flex: none; width: 12px; height: 12px; border: 2px solid #000; border-radius: 50%; background: #fff; }
+    .rich .rx-term-body { padding: 4px 12px 6px; background: repeating-linear-gradient(transparent 0 25px, #cfe0f3 25px 26px); background-position: 0 4px; font-size: 18px; line-height: 26px; overflow-wrap: anywhere; }
+
+    .rich .rx-example { position: relative; margin: 22px 0; padding: 16px 18px 14px; border: 3px solid #000; background: #fff3a0; box-shadow: 4px 5px 0 #000; transform: rotate(-0.4deg); }
+    .rich .rx-example::before { content: ""; position: absolute; top: -12px; left: 50%; width: 64px; height: 20px; border: 1px solid rgba(0, 0, 0, 0.15); background: rgba(255, 255, 255, 0.75); transform: translateX(-50%) rotate(-2deg); }
+    .rich .rx-badge { display: inline-block; margin-bottom: 6px; padding: 1px 10px; background: #000; color: #fff; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 15px; }
+    .rich .rx-example-body { font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
+
+    .rich .rx-callout { display: flex; margin: 16px 0; border: 3px solid #000; background: var(--cbg, #fff); box-shadow: 4px 4px 0 #000; }
+    .rich .rx-callout-mark { flex: none; display: grid; place-items: center; width: 46px; border-right: 3px solid #000; background: var(--cmark, #fff3a0); font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 22px; }
+    .rich .rx-callout-body { flex: 1; min-width: 0; padding: 9px 14px 10px; font-size: 18px; line-height: 1.5; }
+    .rich .rx-callout-label { display: block; margin-bottom: 2px; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 14px; letter-spacing: 0.05em; text-transform: uppercase; }
+    .rich .rx-callout-body p { margin: 0 0 6px; }
+    .rich .rx-callout-body p:last-child { margin-bottom: 0; }
+    .rich .rx-callout.is-note { --cbg: #f3f9ff; --cmark: #cde8ff; }
+    .rich .rx-callout.is-tip { --cbg: #f4fff2; --cmark: #b9f0b0; }
+    .rich .rx-callout.is-warn { --cbg: #fff6ea; --cmark: #ffc17a; }
+    .rich .rx-callout.is-remember { --cbg: #fff3fa; --cmark: #f6b8dc; }
+    .rich .rx-callout.is-formula { --cbg: #f7f3ff; --cmark: #e3d6ff; }
+
+    .rich .rx-table-wrap { margin: 16px 0 22px; overflow-x: auto; border: 3px solid #000; background: #fff; box-shadow: 4px 5px 0 #000; }
+    .rich .rx-table { width: 100%; min-width: 320px; border-collapse: collapse; }
+    .rich .rx-table th, .rich .rx-table td { padding: 9px 14px; border: 2px solid #000; text-align: left; vertical-align: top; }
+    .rich .rx-table th { border-bottom-width: 3px; background: #cde8ff; color: #000; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-weight: normal; font-size: 17px; }
+    .rich .rx-table td { background: #fff; font-size: 18px; }
+    .rich .rx-table tbody tr:nth-child(even) td { background: #fffbe0; }
+    .rich .rx-table td:first-child { font-weight: bold; }
+    .rich .rx-table tr > :first-child { border-left: 0; }
+    .rich .rx-table tr > :last-child { border-right: 0; }
+    .rich .rx-table thead tr:first-child th, .rich .rx-table tbody:first-child tr:first-child td { border-top: 0; }
+    .rich .rx-table tbody tr:last-child td { border-bottom: 0; }
+
+    .rich .rx-flowbox { position: relative; margin: 34px 0 22px; border: 3px solid #000; background: #fff radial-gradient(rgba(0, 0, 0, 0.18) 1px, transparent 1px) 0 0 / 18px 18px; box-shadow: 5px 6px 0 #000; }
+    .rich .rx-flow-tag { position: absolute; top: -29px; left: 18px; padding: 2px 14px 0; border: 3px solid #000; border-bottom: 0; border-radius: 10px 10px 0 0; background: #fff3a0; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 15px; line-height: 1.5; }
+    .rich .rx-flow-scroll { overflow-x: auto; padding: 24px 16px 28px; }
+    .rich .rx-flow { display: flex; flex-direction: column; align-items: center; width: max-content; min-width: 100%; margin: 0 auto; }
+    .rich .rx-node { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 130px; max-width: 300px; padding: 12px 20px; text-align: center; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+    .rich .rx-node-text { position: relative; }
+    .rich .rx-node.is-step { border: 3px solid #000; background: #cde8ff; box-shadow: 4px 4px 0 #000; }
+    .rich .rx-node.is-end { padding: 9px 30px; border: 3px solid #000; border-radius: 999px; background: #000; color: #fff; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 17px; }
+    .rich .rx-node.is-decision { min-width: 170px; padding: 30px 58px; }
+    .rich .rx-node.is-io { padding: 13px 40px; }
+    .rich .rx-node.is-init { min-width: 170px; padding: 17px 42px; }
+    .rich .rx-node.is-oncon { box-sizing: border-box; min-width: 0; width: 48px; height: 48px; padding: 0; border: 3px solid #000; border-radius: 50%; background: #fff; box-shadow: 3px 3px 0 #000; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 19px; }
+    .rich .rx-node.is-offcon { min-width: 60px; padding: 12px 14px 28px; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 19px; }
+    .rich .rx-node.is-loop { min-width: 0; padding: 4px 14px; border: 2px dashed #000; border-radius: 999px; background: #ffc17a; font-size: 16px; }
+    .rich .rx-shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(4px 4px 0 #000); }
+    .rich .rx-shape polygon { stroke: #000; stroke-width: 3; stroke-linejoin: round; }
+    .rich .rx-node.is-decision polygon { fill: #fff3a0; }
+    .rich .rx-node.is-io polygon { fill: #cdeec7; }
+    .rich .rx-node.is-init polygon { fill: #e3d6ff; }
+    .rich .rx-node.is-offcon polygon { fill: #f6b8dc; }
+    .rich .rx-arrow { position: relative; display: block; flex: none; width: 0; height: 32px; border-left: 3px solid #000; }
+    .rich .rx-arrow::after { content: ""; position: absolute; left: -8.5px; bottom: -1px; border: 7px solid transparent; border-top: 11px solid #000; border-bottom: 0; }
+    .rich .rx-branches { display: flex; justify-content: center; align-items: stretch; }
+    .rich .rx-branch { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 38px 16px 0; }
+    .rich .rx-branch::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: 3px solid #000; }
+    .rich .rx-branch:first-child::before { left: 50%; }
+    .rich .rx-branch:last-child::before { right: 50%; }
+    .rich .rx-branch:only-child::before { display: none; }
+    .rich .rx-branch::after { content: ""; position: absolute; top: 0; left: 50%; height: 38px; border-left: 3px solid #000; transform: translateX(-1.5px); }
+    .rich .rx-tip { position: absolute; top: 27px; left: 50%; transform: translateX(-50%); border: 7px solid transparent; border-top: 11px solid #000; border-bottom: 0; }
+    .rich .rx-branch-label { position: absolute; top: 5px; left: 50%; z-index: 2; padding: 0 9px; border: 2px solid #000; border-radius: 999px; background: #fff; font-size: 15px; line-height: 1.35; white-space: nowrap; transform: translateX(-50%); }
+    .rich .rx-join { position: relative; flex: 1 0 40px; align-self: stretch; margin: 0 -16px; pointer-events: none; }
+    .rich .rx-branches.is-last .rx-branch { padding-bottom: 8px; }
+    .rich .rx-join::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 3px solid #000; transform: translateX(-1.5px); }
+    .rich .rx-join::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; border-bottom: 3px solid #000; }
+    .rich .rx-join.j-first::after { left: 50%; }
+    .rich .rx-join.j-last::after { right: 50%; }
+    .rich .rx-join.j-only::after { display: none; }
+    @media (prefers-reduced-motion: reduce) { .rich .rx-term { transition: none; } .rich .rx-term:hover { transform: none; } }
+  `;
+  document.head.appendChild(style);
 }
 
 /* inline formatting. Math spans are matched first and left untouched, so *, == and ++ inside $...$ are safe */
@@ -1322,8 +1547,8 @@ function appendRichText(parent, text) {
 }
 
 /* ---------- subject manager (Admin and Officer) ----------
-   Groups subjects by year / semester, sets their order, and chooses which subjects
-   students see on the Reviewers page. Needs sql/migration_subject_groups.sql. */
+   Groups subjects by year / semester and sets their order. The Reviewers page picks the
+   current semester's subjects from the class schedule by itself. Needs sql/migration_subject_groups.sql. */
 const GROUP_SUGGESTIONS = [
   "First Year - First Semester", "First Year - Second Semester",
   "Second Year - First Semester", "Second Year - Second Semester",
@@ -1332,7 +1557,7 @@ const GROUP_SUGGESTIONS = [
 ];
 const SM_TONES = ["#e3d6ff", "#cfe6ff", "#c9f2d3", "#fff3a0", "#ffdcb3", "#f9cfe3"];
 /* remembered between refreshes so searching, filtering and folding survive an edit */
-const SM_STATE = { q: "", vis: "all", collapsed: new Set(), compose: "" };
+const SM_STATE = { q: "", collapsed: new Set(), compose: "" };
 
 async function renderSubjectManager(root, notify) {
   notify = notify || function () {};
@@ -1346,7 +1571,7 @@ async function renderSubjectManager(root, notify) {
   root.classList.add("sm");
   const failed = g.error || s.error || t.error;
   if (failed) {
-    root.appendChild(el("p", "msg err", /subject_groups|group_id|visible|position|schema cache|does not exist|could not find/i.test(failed.message)
+    root.appendChild(el("p", "msg err", /subject_groups|group_id|position|schema cache|does not exist|could not find/i.test(failed.message)
       ? "Subject groups are not set up yet. Run migration_subject_groups.sql in the Supabase SQL Editor."
       : failed.message));
     return;
@@ -1397,14 +1622,6 @@ async function renderSubjectManager(root, notify) {
     sel.value = value ? String(value) : "";
     return sel;
   };
-  const makeSwitch = (checked, textOn, textOff) => {
-    const label = el("label", "sm-switch");
-    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!checked;
-    const track = el("span", "sm-track"); track.appendChild(el("span", "sm-knob"));
-    const state = el("span", "sm-state", checked ? textOn : textOff);
-    label.append(cb, track, state);
-    return { label, cb, state };
-  };
   const updaters = [];
   const refresh = () => updaters.forEach(f => f());
 
@@ -1419,31 +1636,19 @@ async function renderSubjectManager(root, notify) {
   };
   const stGroups = stat("#cfe6ff", "\uD83D\uDDC2\uFE0F", "Groups");
   const stSubs = stat("#fff3a0", "\uD83D\uDCDA", "Subjects");
-  const stShown = stat("#c9f2d3", "\uD83D\uDC40", "Shown to students");
-  const meter = el("div", "sm-meter"), meterFill = el("span");
-  meter.appendChild(meterFill); stShown.box.appendChild(meter);
-  root.append(stats, el("p", "hint sm-legend", "Switch a subject on to show it on the Reviewers page. Hidden subjects stay visible to admins and officers."));
+  root.appendChild(stats);
 
   /* ---- toolbar: search, filter, add ---- */
   const toolbar = el("div", "sm-toolbar");
   const search = document.createElement("input");
   search.type = "search"; search.placeholder = "Search code or title"; search.value = SM_STATE.q;
   search.setAttribute("aria-label", "Search subjects"); search.autocomplete = "off";
-  const chipBox = el("div", "sm-chips"); chipBox.setAttribute("role", "group"); chipBox.setAttribute("aria-label", "Filter subjects");
-  const chips = {};
-  [["all", "All"], ["shown", "Shown"], ["hidden", "Hidden"]].forEach(([key, text]) => {
-    const b = el("button", "sm-chip"); b.type = "button";
-    const n = el("b", "", "0"); b.append(text + " ", n);
-    b.onclick = () => { SM_STATE.vis = key; drawList(); refresh(); };
-    chips[key] = { b, n };
-    chipBox.appendChild(b);
-  });
   const end = el("div", "sm-toolbar-end");
   const foldAll = el("button", "sm-ghost", "Collapse all"); foldAll.type = "button";
   const addSubBtn = el("button", "sm-primary", "+ Subject"), addGrpBtn = el("button", "sm-primary", "+ Group");
   [addSubBtn, addGrpBtn].forEach(b => { b.type = "button"; });
   end.append(foldAll, addSubBtn, addGrpBtn);
-  toolbar.append(search, chipBox, end);
+  toolbar.append(search, end);
   root.appendChild(toolbar);
 
   /* ---- add panel (one form at a time) ---- */
@@ -1455,18 +1660,16 @@ async function renderSubjectManager(root, notify) {
   const newTitle = el("input"); newTitle.placeholder = "Title, e.g. Data Structures"; newTitle.maxLength = 120; newTitle.setAttribute("aria-label", "New subject title");
   const newGroup = groupSelect(groups.length ? groups[0].id : "");
   a1.append(newCode, newTitle, newGroup);
-  const newShown = makeSwitch(true, "Show to students right away", "Keep hidden for now");
-  newShown.cb.onchange = () => { newShown.state.textContent = newShown.cb.checked ? "Show to students right away" : "Keep hidden for now"; };
   const addBtn = el("button", "sm-primary", "Add subject"); addBtn.type = "button";
   addBtn.onclick = async () => {
     const c = newCode.value.trim(), ti = newTitle.value.trim();
     if (!c || !ti) return notify("Enter a code and a title.", true);
     const gid = newGroup.value ? Number(newGroup.value) : null;
     const pos = inGroup(gid).length;
-    await run(sb.from("subjects").insert({ code: c, title: ti, group_id: gid, visible: newShown.cb.checked, position: pos }), c + " added.", true);
+    await run(sb.from("subjects").insert({ code: c, title: ti, group_id: gid, position: pos }), c + " added.", true);
   };
   [newCode, newTitle].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") addBtn.click(); }));
-  const addFoot = el("div", "sm-add-foot"); addFoot.append(newShown.label, addBtn);
+  const addFoot = el("div", "sm-add-foot"); addFoot.appendChild(addBtn);
   addSubject.append(a1, addFoot);
 
   const addGroup = el("section", "card sm-add");
@@ -1510,14 +1713,12 @@ async function renderSubjectManager(root, notify) {
   const drawList = () => {
     list.innerHTML = "";
     const q = SM_STATE.q.trim().toLowerCase();
-    const filtering = !!q || SM_STATE.vis !== "all";
+    const filtering = !!q;
     let drawn = 0;
 
     sections.forEach(sec => {
       const nameHit = !!(q && sec.group && sec.group.name.toLowerCase().includes(q));
-      const matches = sub =>
-        (SM_STATE.vis === "all" || (SM_STATE.vis === "shown") === !!sub.visible) &&
-        (!q || nameHit || (sub.code + " " + sub.title).toLowerCase().includes(q));
+      const matches = sub => !q || nameHit || (sub.code + " " + sub.title).toLowerCase().includes(q);
       const rows = sec.subs.map((sub, i) => ({ sub, i })).filter(x => matches(x.sub));
       if (filtering && !rows.length) return;
       drawn++;
@@ -1554,37 +1755,27 @@ async function renderSubjectManager(root, notify) {
         head.appendChild(el("h3", "sm-group-name sm-nogroup", "No group yet"));
       }
 
-      const pill = el("span", "sm-pill");
-      const paintPill = () => { pill.textContent = sec.subs.filter(x => x.visible).length + "/" + sec.subs.length + " shown"; };
-      paintPill(); updaters.push(paintPill);
-      head.appendChild(pill);
       if (sec.group) head.appendChild(arrows(groups, sec.gi, "subject_groups", "group"));
 
-      const menu = document.createElement("details"); menu.className = "sm-menu";
-      const sum = el("summary", "", "\u22EF"); sum.title = "Group actions"; sum.setAttribute("aria-label", "Group actions");
-      const pop = el("div", "sm-menu-pop");
-      const scope = q => sec.group ? q.eq("group_id", sec.group.id) : q.is("group_id", null);
-      const mShow = el("button", "", "Show all to students"), mHide = el("button", "", "Hide all from students");
-      [mShow, mHide].forEach(b => { b.type = "button"; });
-      mShow.onclick = () => run(scope(sb.from("subjects").update({ visible: true })), "All subjects in this group are shown.", true);
-      mHide.onclick = () => run(scope(sb.from("subjects").update({ visible: false })), "All subjects in this group are hidden from students.", true);
-      pop.append(mShow, mHide);
       if (sec.group) {
+        const menu = document.createElement("details"); menu.className = "sm-menu";
+        const sum = el("summary", "", "\u22EF"); sum.title = "Group actions"; sum.setAttribute("aria-label", "Group actions");
+        const pop = el("div", "sm-menu-pop");
         const mDel = el("button", "danger-text", "Delete group"); mDel.type = "button";
         mDel.onclick = () => {
           if (!confirm("Delete the group \"" + sec.group.name + "\"? Its subjects are NOT deleted; they move to \"No group yet\".")) return;
           run(sb.from("subject_groups").delete().eq("id", sec.group.id), "Group deleted.", true);
         };
         pop.appendChild(mDel);
+        menu.append(sum, pop);
+        head.appendChild(menu);
       }
-      menu.append(sum, pop);
-      head.appendChild(menu);
       card.appendChild(head);
 
       const body = el("div", "sm-group-body");
       if (!sec.subs.length) body.appendChild(el("p", "hint sm-none", "No subjects here yet. Use \"+ Subject\" above, or move one in with its Group menu."));
       rows.forEach(({ sub, i }) => {
-        const row = el("div", "sm-row" + (sub.visible ? "" : " is-off"));
+        const row = el("div", "sm-row");
         row.appendChild(arrows(sec.subs, i, "subjects", sub.code));
 
         const code = el("input", "sm-code"); code.value = sub.code; code.maxLength = 20; code.setAttribute("aria-label", "Subject code");
@@ -1602,18 +1793,6 @@ async function renderSubjectManager(root, notify) {
         const n = topicCount[sub.id] || 0;
         row.appendChild(el("span", "sm-count", n + (n === 1 ? " topic" : " topics")));
 
-        const sw = makeSwitch(sub.visible, "Shown", "Hidden");
-        sw.cb.setAttribute("aria-label", "Show " + sub.code + " to students");
-        sw.cb.onchange = async () => {
-          const want = sw.cb.checked;
-          if (await run(sb.from("subjects").update({ visible: want }).eq("id", sub.id), sub.code + (want ? " is now shown to students." : " is now hidden from students."))) {
-            sub.visible = want; sw.state.textContent = want ? "Shown" : "Hidden"; row.classList.toggle("is-off", !want);
-            refresh();
-            if (SM_STATE.vis !== "all") drawList();
-          } else sw.cb.checked = !want;
-        };
-        row.appendChild(sw.label);
-
         const gsel = groupSelect(sub.group_id);
         gsel.setAttribute("aria-label", "Move " + sub.code + " to group");
         gsel.onchange = () => run(sb.from("subjects").update({ group_id: gsel.value ? Number(gsel.value) : null, position: 9999 }).eq("id", sub.id), sub.code + " moved.", true);
@@ -1622,7 +1801,7 @@ async function renderSubjectManager(root, notify) {
         const del = el("button", "sm-del", "\uD83D\uDDD1"); del.type = "button";
         del.title = "Delete " + sub.code; del.setAttribute("aria-label", "Delete " + sub.code);
         del.onclick = () => {
-          if (!confirm("Delete " + sub.code + "? This also deletes its " + n + " topic(s), their questions and every student's quiz tries. To only remove it from students' view, switch it to Hidden instead.")) return;
+          if (!confirm("Delete " + sub.code + "? This also deletes its " + n + " topic(s), their questions and every student's quiz tries.")) return;
           run(sb.from("subjects").delete().eq("id", sub.id), sub.code + " deleted.", true);
         };
         row.appendChild(del);
@@ -1651,17 +1830,10 @@ async function renderSubjectManager(root, notify) {
   };
   search.oninput = () => { SM_STATE.q = search.value; drawList(); refresh(); };
 
-  /* counts that must follow every toggle */
+  /* counts that must follow every change */
   updaters.push(() => {
-    const shown = subjects.filter(x => x.visible).length;
     stGroups.n.textContent = groups.length;
     stSubs.n.textContent = subjects.length;
-    stShown.n.textContent = shown + " / " + subjects.length;
-    meterFill.style.width = (subjects.length ? Math.round(shown / subjects.length * 100) : 0) + "%";
-    chips.all.n.textContent = subjects.length;
-    chips.shown.n.textContent = shown;
-    chips.hidden.n.textContent = subjects.length - shown;
-    Object.keys(chips).forEach(k => { chips[k].b.classList.toggle("on", SM_STATE.vis === k); chips[k].b.setAttribute("aria-pressed", SM_STATE.vis === k); });
   });
 
   /* close an open group menu when clicking elsewhere (bound once per page) */
