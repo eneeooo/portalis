@@ -7,8 +7,8 @@
 (function (root) {
   "use strict";
 
-  var GLYPH = { present: "\u2713", absent: "X", late: "L", excused: "E" };
-  var NAMES = { present: "Present", absent: "Absent", late: "Late", excused: "Excused" };
+  var GLYPH = { present: "\u2713", absent: "X", late: "L", excused: "E", noprof: "-" };
+  var NAMES = { present: "Present", absent: "Absent", late: "Late", excused: "Excused", noprof: "No prof" };
   var TOTAL_HEADS = ["Present", "Late", "Absent", "Excused"];
 
   function fileStem(model) {
@@ -17,10 +17,12 @@
   }
 
   /* ---------------- PDF (8.5 x 13 in long bond, portrait) ---------------- */
-  function toPdf(model, JsPDF) {
+  function toPdf(models, JsPDF) {
     var doc = new JsPDF({ orientation: "portrait", unit: "pt", format: [612, 936] });
     if (typeof doc.autoTable !== "function") throw new Error("The PDF table plugin did not load.");
     var margin = 36, perPage = 8, totalsFit = 6;
+    models.forEach(function (model, mi) {
+    if (mi > 0) doc.addPage();
     var idx = model.dates.map(function (_, i) { return i; });
     var chunks = [];
     for (var i = 0; i < idx.length; i += perPage) chunks.push(idx.slice(i, i + perPage));
@@ -28,7 +30,7 @@
     var last = chunks[chunks.length - 1];
     var totalsOwnPage = last.length > totalsFit;
 
-    var fills = { absent: [253, 232, 232], late: [255, 244, 209], excused: [228, 238, 252] };
+    var fills = { absent: [253, 232, 232], late: [255, 244, 209], excused: [228, 238, 252], noprof: [230, 230, 230] };
 
     function header(startNote) {
       if (model.logos) {
@@ -52,7 +54,12 @@
       doc.setDrawColor(20);
       doc.setLineWidth(1);
       doc.line(margin, 106, 612 - margin, 106);
-      return 116;
+      if (!model.subjectTitle) return 116;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.text(model.subjectTitle, margin, 124);
+      doc.setFont("helvetica", "normal");
+      return 134;
     }
 
     function drawTable(dateIdxs, withTotals, firstOnPage) {
@@ -69,7 +76,7 @@
           var status = row.marks[d] || "";
           var cell = { content: status === "present" || status === "absent" ? "" : (GLYPH[status] || ""), _mark: status };
           if (fills[status]) cell.styles = { fillColor: fills[status] };
-          if (status === "late" || status === "excused") cell.styles = Object.assign({ fontStyle: "bold" }, cell.styles);
+          if (status === "late" || status === "excused" || status === "noprof") cell.styles = Object.assign({ fontStyle: "bold" }, cell.styles);
           cells.push(cell);
         });
         if (withTotals) {
@@ -130,6 +137,7 @@
       var y2 = header(model.rangeLabel ? model.rangeLabel + "  -  totals" : "Totals");
       drawTable([], true, y2);
     }
+    });
 
     var pages = doc.getNumberOfPages();
     for (var p = 1; p <= pages; p++) {
@@ -144,11 +152,16 @@
   }
 
   /* ---------------- XLSX (ExcelJS, supports logos) ---------------- */
-  function toXlsxBuffer(model, ExcelJS) {
+  function toXlsxBuffer(models, ExcelJS) {
     var wb = new ExcelJS.Workbook();
     wb.creator = "Portalis";
     wb.created = new Date();
-    var ws = wb.addWorksheet("Attendance", { views: [] });
+    models.forEach(function (model) { addSheet(wb, model); });
+    return wb.xlsx.writeBuffer();
+  }
+
+  function addSheet(wb, model) {
+    var ws = wb.addWorksheet(model.sheetName || "Attendance", { views: [] });
     var nDates = model.dates.length;
     var cols = 1 + nDates + 4;
     var thin = { style: "thin", color: { argb: "FF666666" } };
@@ -161,7 +174,9 @@
       [model.school, { bold: true, size: 14 }],
       ["A.Y " + model.academicYear, { bold: true, size: 11 }],
       [model.className + " CLASS ATTENDANCE", { bold: true, size: 11 }],
-      [model.rangeLabel, { italic: true, size: 9, color: { argb: "FF555555" } }]
+      model.subjectTitle
+        ? [model.subjectTitle + (model.rangeLabel ? " - " + model.rangeLabel : ""), { bold: true, size: 11 }]
+        : [model.rangeLabel, { italic: true, size: 9, color: { argb: "FF555555" } }]
     ];
     titles.forEach(function (t, i) {
       var row = ws.getRow(i + 1);
@@ -186,7 +201,7 @@
     });
     head.height = 28;
 
-    var fills = { absent: "FFFDE8E8", late: "FFFFF4D1", excused: "FFE4EEFC" };
+    var fills = { absent: "FFFDE8E8", late: "FFFFF4D1", excused: "FFE4EEFC", noprof: "FFE6E6E6" };
     var colors = { present: "FF167838", absent: "FFBE1E2D" };
     model.rows.forEach(function (rowData, i) {
       var row = ws.getRow(headerRowNo + 1 + i);
@@ -241,7 +256,6 @@
       if (model.logos.left) place(model.logos.left, 0.04, 0.08);
       if (model.logos.right) place(model.logos.right, Math.max(cols - 2, 1) + 0.2, 0.08);
     }
-    return wb.xlsx.writeBuffer();
   }
 
   /* ---------------- print preview table ---------------- */
@@ -268,6 +282,7 @@
     head.appendChild(mk("h1", "", model.school));
     head.appendChild(mk("p", "att-print-ay", "A.Y " + model.academicYear));
     head.appendChild(mk("p", "att-print-title", model.className + " CLASS ATTENDANCE"));
+    if (model.subjectTitle) head.appendChild(mk("p", "att-print-title", model.subjectTitle));
     head.appendChild(mk("p", "att-print-range", model.rangeLabel));
     box.appendChild(head);
 

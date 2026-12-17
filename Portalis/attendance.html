@@ -33,7 +33,7 @@
         <button id="addDate" type="button">Add date</button>
       </div>
       <p class="hint" id="newTermNote"></p>
-      <p class="hint">Click a cell to cycle: &#10003; Present &rarr; X Absent &rarr; L Late &rarr; E Excused &rarr; blank. Use <b>Mark all present</b> to mark everyone who is still blank as present, then click only the absentees. Use Previous / Next to move between dates. Under the date, switch between <b>Main attendance</b> and each subject scheduled that day; every subject has its own marks.</p>
+      <p class="hint">Click a cell to cycle: &#10003; Present &rarr; X Absent &rarr; L Late &rarr; E Excused &rarr; blank. Use <b>Mark all present</b> to mark everyone who is still blank as present, then click only the absentees. Use Previous / Next to move between dates. Under the date, pick the subject scheduled that day; every subject has its own marks.</p>
     </section>
 
     <section class="card att-card" aria-label="Attendance sheet">
@@ -52,7 +52,7 @@
       </div>
       <div class="att-termbar" id="subjectBar" style="display:none">
         <label>Attendance for</label>
-        <div class="att-chips" id="subjectChips" role="group" aria-label="Main attendance or a subject"></div>
+        <div class="att-chips" id="subjectChips" role="group" aria-label="Subject"></div>
       </div>
       <div class="att-subbar">
         <div id="dateTools" class="att-date-tools-row"></div>
@@ -61,6 +61,7 @@
           <li><span class="att-key st-absent">X</span> Absent</li>
           <li><span class="att-key st-late">L</span> Late</li>
           <li><span class="att-key st-excused">E</span> Excused</li>
+          <li><span class="att-key st-noprof">-</span> No prof</li>
         </ul>
       </div>
       <div class="att-filterbar" id="filterBar" style="display:none">
@@ -95,8 +96,8 @@
     const CLASS_LABEL = "BSIT-12";
 
     const CYCLE = ["", "present", "absent", "late", "excused"];
-    const GLYPH = { present: "\u2713", absent: "X", late: "L", excused: "E" };
-    const NAME = { present: "Present", absent: "Absent", late: "Late", excused: "Excused" };
+    const GLYPH = { present: "\u2713", absent: "X", late: "L", excused: "E", noprof: "-" };
+    const NAME = { present: "Present", absent: "Absent", late: "Late", excused: "Excused", noprof: "No prof" };
     const $ = id => document.getElementById(id);
 
     /* Every class date belongs to one term: "<year>-<semester>", e.g. "2-1" = 2nd Year, 1st Sem.
@@ -110,7 +111,7 @@
     let pendingWrites = 0, reloadTimer = 0;
 
     function message(text, bad) { $("msg").className = "msg" + (bad ? " err" : " ok"); $("msg").textContent = text; }
-    const keyOf = (s, u, subject) => s + ":" + subject + ":" + u;   // subject "" = main attendance
+    const keyOf = (s, u, subject) => s + ":" + subject + ":" + u;
     const subjectName = name => name.replace(/\s*\([^)]*\)/g, "").trim();   // drops anything in parentheses
     const subjectCode = name => name.split(",")[0].trim();           // "MST101, Living in the IT Era" -> "MST101"
     const dayOfWeek = iso => dateObj(iso).getDay() || 7;             // 1 = Monday ... 7 = Sunday, same as class_schedule
@@ -125,7 +126,14 @@
         ? "This date goes to " + termLabel(term) + "."
         : "No semester starts on or before this date yet. An admin or officer can set the start dates in the Semester tab.";
     }
-    const allSubjects = () => [...new Set(schedule.filter(r => r.day_of_week).map(r => r.subject))].sort();
+    const subjectsOfTerms = terms => [...new Set(schedule.filter(r => r.day_of_week && terms.includes(r.term)).map(r => r.subject))].sort();
+    /* Export subject list follows the chosen dates: the current semester for "all dates", otherwise the semester(s) those dates belong to. */
+    function subjectsForRange(v) {
+      if (v === "all") return subjectsOfTerms([currentTerm(semesters)]);
+      if (v === "current") return subjectsOfTerms(currentSession() ? [currentSession().term] : []);
+      if (v[0] === "t") return subjectsOfTerms([v.slice(2)]);
+      return subjectsOfTerms([...new Set(sessions.filter(x => x.session_date.startsWith(v.slice(2))).map(x => x.term))]);
+    }
     function manilaToday() {
       return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     }
@@ -168,7 +176,7 @@
     }
     function markedOn(session) {
       let n = 0;
-      students.forEach(st => { if (marks.get(keyOf(session.id, st.user_id, ""))) n++; });
+      subjectsOn(session).forEach(subject => students.forEach(st => { if (marks.get(keyOf(session.id, st.user_id, subject))) n++; }));
       return n;
     }
     let attFilter = "all";
@@ -293,7 +301,7 @@
     }
 
     function countsFor(userId, list, subject) {
-      const c = { present: 0, late: 0, absent: 0, excused: 0 };
+      const c = { present: 0, late: 0, absent: 0, excused: 0, noprof: 0 };
       list.forEach(s => { const m = marks.get(keyOf(s.id, userId, subject)); if (m) c[m]++; });
       return c;
     }
@@ -333,9 +341,9 @@
           el("span", "att-day-num", String(dateObj(s.session_date).getDate())),
           el("span", "att-day-mon", dateObj(s.session_date).toLocaleDateString("en-US", { month: "short" }))
         );
-        const marked = markedOn(s);
-        chip.appendChild(el("i", "att-day-dot" + (students.length && marked >= students.length ? " dot-full" : marked ? " dot-part" : "")));
-        chip.title = longDate(s.session_date) + " \u00b7 " + termLabel(s.term) + (s.label ? " \u00b7 " + s.label : "") + " \u2014 " + marked + " of " + students.length + " marked";
+        const marked = markedOn(s), slots = students.length * subjectsOn(s).length;
+        chip.appendChild(el("i", "att-day-dot" + (slots && marked >= slots ? " dot-full" : marked ? " dot-part" : "")));
+        chip.title = longDate(s.session_date) + " \u00b7 " + termLabel(s.term) + (s.label ? " \u00b7 " + s.label : "") + " \u2014 " + marked + " of " + slots + " marked";
         chip.setAttribute("aria-label", chip.title);
         chip.setAttribute("aria-pressed", isCurrent ? "true" : "false");
         chip.onclick = () => { currentId = s.id; render(); };
@@ -348,14 +356,21 @@
       tools.replaceChildren();
       const s = currentSession();
       if (canEdit && s) {
-        const allBtn = el("button", "att-mini", "\u2713 Mark all present");
-        allBtn.type = "button";
-        allBtn.title = "Mark everyone who is still blank as present on this date";
-        allBtn.onclick = () => markAllPresent(s);
+        if (currentSubject) {
+          const allBtn = el("button", "att-mini", "\u2713 Mark all present");
+          allBtn.type = "button";
+          allBtn.title = "Mark everyone who is still blank as present on this date";
+          allBtn.onclick = () => markAllPresent(s);
+          const noProf = el("button", "att-mini", "- No prof");
+          noProf.type = "button";
+          noProf.title = "There was no professor: mark everyone - on this date";
+          noProf.onclick = () => markNoProf(s);
+          tools.append(allBtn, noProf);
+        }
         const del = el("button", "att-mini att-mini-danger", "\u2715 Remove this date");
         del.type = "button";
         del.onclick = () => removeDate(s);
-        tools.append(allBtn, del);
+        tools.appendChild(del);
       }
     }
 
@@ -371,10 +386,10 @@
       chips.replaceChildren();
       const subjects = session ? subjectsOn(session) : [];
       $("subjectBar").style.display = subjects.length ? "" : "none";
-      [["", "Main attendance"]].concat(subjects.map(x => [x, subjectCode(x)])).forEach(([value, text]) => {
+      subjects.map(x => [x, subjectCode(x)]).forEach(([value, text]) => {
         const chip = el("button", "att-chip" + (value === currentSubject ? " on" : ""), text);
         chip.type = "button";
-        chip.title = value ? subjectName(value) : "Main attendance";
+        chip.title = subjectName(value);
         chip.setAttribute("aria-pressed", String(value === currentSubject));
         chip.onclick = () => { currentSubject = value; render(); };
         chips.appendChild(chip);
@@ -383,7 +398,8 @@
 
     function render() {
       const session = currentSession();
-      if (currentSubject && !(session && subjectsOn(session).includes(currentSubject))) currentSubject = "";
+      const todays = session ? subjectsOn(session) : [];
+      if (!todays.includes(currentSubject)) currentSubject = todays[0] || "";
       renderPager();
       renderSubjectBar(session);
       renderStats(session);
@@ -396,6 +412,7 @@
         : "No attendance has been recorded yet.";
       if (!students.length) { $("empty").style.display = "block"; $("empty").textContent = "No students found for this class."; return; }
       if (!session) return;
+      if (!currentSubject) { $("empty").style.display = "block"; $("empty").textContent = "No subjects are scheduled on this day, so there is no attendance to record."; return; }
 
       const today = manilaToday();
       const thead = document.createElement("thead");
@@ -523,7 +540,7 @@
     function renderStats(session) {
       const box = $("stats");
       box.replaceChildren();
-      if (!students.length) return;
+      if (!students.length || !currentSubject) return;
       const list = shown();
       const me = countsFor(ctx.user.id, list, currentSubject);
       const attended = me.present + me.late;
@@ -549,8 +566,8 @@
         box.appendChild(c);
       };
       card("Current semester", termLabel(currentTerm(semesters)), "set by an admin or officer", "pink", "\ud83c\udf93");
-      const meetings = currentSubject ? list.filter(x => subjectsOn(x).includes(currentSubject)) : list;
-      card("Class dates", String(meetings.length), (currentSubject ? subjectCode(currentSubject) + " \u00b7 " : "") + (termFilter === "all" ? "recorded so far" : termLabel(termFilter)), "blue", "\ud83d\udcc5");
+      const meetings = list.filter(x => subjectsOn(x).includes(currentSubject));
+      card("Class dates", String(meetings.length), subjectCode(currentSubject) + " \u00b7 " + (termFilter === "all" ? "recorded so far" : termLabel(termFilter)), "blue", "\ud83d\udcc5");
       if (session) card("Present on " + shortDate(session.session_date), presentOn(session, currentSubject) + " / " + students.length, "present or late", "green", "\u2705");
       card("Class attendance rate", classMarked ? Math.round(classAttended / classMarked * 100) + "%" : "\u2014", (termFilter === "all" ? "all dates" : termLabel(termFilter)) + ", excused not counted", "yellow", "", classMarked ? Math.round(classAttended / classMarked * 100) : 0);
       if (students.some(s => s.user_id === ctx.user.id)) {
@@ -573,6 +590,21 @@
       missing.forEach(st => marks.set(keyOf(session.id, st.user_id, subject), "present"));
       render();
       message(missing.length + " student(s) marked present for " + shortDate(session.session_date) + ". Click the absentees to mark them.", false);
+    }
+
+    async function markNoProf(session) {
+      const subject = currentSubject;
+      if (students.some(st => marks.get(keyOf(session.id, st.user_id, subject))) && !confirm("Replace the existing marks for " + shortDate(session.session_date) + " with - (no prof)?")) return;
+      pendingWrites++;
+      const { error } = await sb.from("attendance_records").upsert(
+        students.map(st => ({ session_id: session.id, user_id: st.user_id, subject: subject, status: "noprof" })),
+        { onConflict: "session_id,user_id,subject" }
+      );
+      pendingWrites--;
+      if (error) { message("Could not save: " + friendly(error), true); return; }
+      students.forEach(st => marks.set(keyOf(session.id, st.user_id, subject), "noprof"));
+      render();
+      message("No prof recorded for " + shortDate(session.session_date) + ".", false);
     }
 
     async function removeDate(session) {
@@ -687,10 +719,10 @@
       });
       box.appendChild(formats);
 
-      box.appendChild(el("p", "export-label", "Attendance"));
+      box.appendChild(el("p", "export-label", "Subject"));
       const what = document.createElement("select");
-      [["", "Main attendance"]].concat(allSubjects().map(x => [x, subjectName(x)])).forEach(([v, t]) => { const o = el("option", "", t); o.value = v; what.appendChild(o); });
-      what.value = currentSubject;
+      const ALL = "*all*";
+      const allOption = el("option", "", "All subjects (detailed record)"); allOption.value = ALL; what.appendChild(allOption);
       box.appendChild(what);
 
       box.appendChild(el("p", "export-label", "Dates to include"));
@@ -701,6 +733,14 @@
       opts.forEach(([v, t]) => { const o = el("option", "", t); o.value = v; range.appendChild(o); });
       range.value = termFilter === "all" ? "all" : "t:" + termFilter;
       box.appendChild(range);
+      function fillSubjects() {
+        const keep = what.value || currentSubject;
+        what.replaceChildren(allOption);
+        subjectsForRange(range.value).forEach(x => { const o = el("option", "", subjectName(x)); o.value = x; what.appendChild(o); });
+        what.value = [...what.options].some(o => o.value === keep) ? keep : ALL;
+      }
+      range.onchange = fillSubjects;
+      fillSubjects();
 
       const logoLabel = el("label", "export-check");
       const logoBox = document.createElement("input");
@@ -725,35 +765,44 @@
         event.preventDefault();
         const v = range.value, key = v.slice(2);
         const subject = what.value;
-        let list = v === "all" ? sessions
+        const base = v === "all" ? sessions
           : v === "current" ? sessions.filter(x => x.id === currentId)
           : v[0] === "t" ? sessions.filter(x => x.term === key)
           : sessions.filter(x => x.session_date.startsWith(key));
-        if (subject) list = list.filter(x => subjectsOn(x).includes(subject));
-        if (!list.length) { status.className = "msg err"; status.textContent = subject ? subjectName(subject) + " has no class dates in that range." : "There are no class dates in that range."; return; }
-        const rangeText = v === "all" ? "" : v === "current" ? longDate(list[0].session_date) : v[0] === "t" ? termLabel(key) : monthLabel(key);
-        const model = buildModel(list, [subject ? subjectName(subject) : "", rangeText].filter(Boolean).join(" - "), subject);
+        const detailed = subject === ALL;
+        const rangeText = v === "all" ? "" : v === "current" ? (base.length ? longDate(base[0].session_date) : "") : v[0] === "t" ? termLabel(key) : monthLabel(key);
+        const models = (detailed ? subjectsForRange(v) : [subject])
+          .map(sub => ({ sub, list: base.filter(x => subjectsOn(x).includes(sub)) }))
+          .filter(x => x.list.length)
+          .map(x => {
+            const m = buildModel(x.list, detailed ? rangeText : [subjectName(x.sub), rangeText].filter(Boolean).join(" - "), x.sub);
+            if (detailed) { m.subjectTitle = subjectName(x.sub); m.sheetName = subjectCode(x.sub); }
+            return m;
+          });
+        if (!models.length) { status.className = "msg err"; status.textContent = detailed ? "There are no class dates in that range." : subjectName(subject) + " has no class dates in that range."; return; }
+        const stem = detailed ? { className: CLASS_LABEL, rangeLabel: ["All subjects", rangeText].filter(Boolean).join(" ") } : models[0];
         go.disabled = true;
         try {
           if (logoBox.checked) {
-            model.logos = await loadLogos();
-            if (!model.logos) { status.className = "msg"; status.textContent = "Logos were not found, exporting without them..."; }
+            const logos = await loadLogos();
+            models.forEach(m => { m.logos = logos; });
+            if (!logos) { status.className = "msg"; status.textContent = "Logos were not found, exporting without them..."; }
           }
           if (chosen === "pdf") {
             if (!window.jspdf) throw new Error("The PDF library could not be loaded. Check your internet connection.");
-            AttendanceExport.toPdf(model, window.jspdf.jsPDF).save(AttendanceExport.fileStem(model) + ".pdf");
+            AttendanceExport.toPdf(models, window.jspdf.jsPDF).save(AttendanceExport.fileStem(stem) + ".pdf");
           } else if (chosen === "xlsx") {
             if (!window.ExcelJS) throw new Error("The XLSX library could not be loaded. Check your internet connection.");
-            const buffer = await AttendanceExport.toXlsxBuffer(model, window.ExcelJS);
+            const buffer = await AttendanceExport.toXlsxBuffer(models, window.ExcelJS);
             const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
-            a.href = url; a.download = AttendanceExport.fileStem(model) + ".xlsx";
+            a.href = url; a.download = AttendanceExport.fileStem(stem) + ".xlsx";
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 2000);
           } else {
             const target = $("attPrint");
-            target.replaceChildren(AttendanceExport.toPrintNode(model, document));
+            target.replaceChildren(...models.map(m => AttendanceExport.toPrintNode(m, document)));
             document.body.classList.add("att-printing");
             window.addEventListener("afterprint", () => document.body.classList.remove("att-printing"), { once: true });
             close();

@@ -3945,10 +3945,12 @@ button.att-cell:focus-visible { outline: 3px solid #000; outline-offset: -3px; }
 .att-table .st-absent { color: #be1e2d; background-color: #fde8e8; }
 .att-table .st-late { background-color: #fff4d1; }
 .att-table .st-excused { background-color: #e4eefc; }
+.att-table .st-noprof { background-color: #e6e6e6; }
 .att-key.st-present { color: #167838; }
 .att-key.st-absent { color: #be1e2d; background: #fde8e8; }
 .att-key.st-late { background: #fff4d1; }
 .att-key.st-excused { background: #e4eefc; }
+.att-key.st-noprof { background: #e6e6e6; }
 .att-total { min-width: 44px; font-size: 14px; background: #f4f5f7 !important; }
 .att-total-bad { color: #be1e2d; font-weight: bold; }
 .att-table tfoot th, .att-table tfoot td { position: sticky; bottom: 0; z-index: 3; background: #eceef2; font-weight: bold; padding: 8px 6px; border-top: 2px solid #000; }
@@ -4108,6 +4110,7 @@ button.online-row:hover { background: #fff3a0; color: #000; box-shadow: none; }
   body.att-printing #attPrint { display: block !important; }
   body.att-printing .att-print-sheet { page: att-portrait; }
   body.att-printing .att-print-sheet.att-print-wide { page: att-landscape; }
+  body.att-printing .att-print-sheet + .att-print-sheet { break-before: page; }
   body.att-printing .att-print-head { text-align: center; margin-bottom: 10px; }
   body.att-printing .att-print-head h1 { font: 700 18px Arial, Helvetica, sans-serif; margin: 0 0 2px; }
   body.att-printing .att-print-head p { margin: 1px 0; font: 700 12px Arial, Helvetica, sans-serif; }
@@ -4121,7 +4124,7 @@ button.online-row:hover { background: #fff3a0; color: #000; box-shadow: none; }
   body.att-printing .att-print-foot td { font-weight: 700; background: #f0f0f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body.att-printing .att-mark-present { color: #167838; font-weight: 700; }
   body.att-printing .att-mark-absent { color: #be1e2d; font-weight: 700; background: #fde8e8 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body.att-printing .att-mark-late, body.att-printing .att-mark-excused { font-weight: 700; }
+  body.att-printing .att-mark-late, body.att-printing .att-mark-excused, body.att-printing .att-mark-noprof { font-weight: 700; }
   body.att-printing .att-print-legend { margin-top: 8px; font-size: 9px; color: #555; }
 }
 
@@ -4218,10 +4221,12 @@ button.att-cell, td.att-cell { min-width: 120px; }
   button.att-cell.st-absent::after { content: "Absent"; }
   button.att-cell.st-late::after { content: "Late"; }
   button.att-cell.st-excused::after { content: "Excused"; }
+  button.att-cell.st-noprof::after { content: "No prof"; }
   td.att-cell.st-present::after { content: "Present"; }
   td.att-cell.st-absent::after { content: "Absent"; }
   td.att-cell.st-late::after { content: "Late"; }
   td.att-cell.st-excused::after { content: "Excused"; }
+  td.att-cell.st-noprof::after { content: "No prof"; }
   td.att-cell:not([class*="st-"])::after { content: "Blank"; }
   .att-table tfoot { display: none; }
   .att-who { min-height: 56px; gap: 5px; padding: 7px 8px; font-size: 15px; }
@@ -5478,10 +5483,12 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
 .att-page .att-table .st-absent { background-color: #d64545; color: #fff; }
 .att-page .att-table .st-late { background-color: #f0a30a; color: #1b1b1b; }
 .att-page .att-table .st-excused { background-color: #4a8fe7; color: #fff; }
+.att-page .att-table .st-noprof { background-color: #8d8d8d; color: #fff; }
 .att-page .att-key.st-present { background: #2e9d57; color: #fff; }
 .att-page .att-key.st-absent { background: #d64545; color: #fff; }
 .att-page .att-key.st-late { background: #f0a30a; color: #1b1b1b; }
 .att-page .att-key.st-excused { background: #4a8fe7; color: #fff; }
+.att-page .att-key.st-noprof { background: #8d8d8d; color: #fff; }
 .att-page .att-key { border-radius: 50%; }
 @media (min-width: 601px) {
   .att-page .att-table td.att-cell-td { padding: 3px 0; }
