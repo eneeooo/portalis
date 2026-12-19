@@ -98,15 +98,15 @@ button.qz-dot:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
 .mc-scroll::-webkit-scrollbar { display: none; }
 
 /* card color: the whole popup takes the personality color (yellow when there is no result) */
-.modal-card.member-card { background: radial-gradient(rgba(0,0,0,.07) 1.4px, transparent 1.4px) 0 0 / 18px 18px, var(--mc-bg, #fff8cf); }
+.modal-card.member-card { background: radial-gradient(rgba(0,0,0,.07) 1.4px, transparent 1.4px) 0 0 / 18px 18px, var(--mc-page, var(--mc-bg, #fff8cf)); }
 
 /* banner: centered photo, small avatar in the bottom-left corner */
-.mc-banner { position: relative; overflow: hidden; min-height: 250px; margin: 0 0 20px; padding: 40px 16px 20px; text-align: center; border: 3px solid #000; box-shadow: 6px 6px 0 #000;
+.mc-banner { position: relative; overflow: hidden; margin: 0 0 14px; padding: 40px 16px 20px; text-align: center; border: 3px solid #000; box-shadow: 6px 6px 0 #000;
   background: radial-gradient(rgba(255,255,255,.45) 1.6px, transparent 1.6px) 0 0 / 16px 16px, var(--mc-accent, #ffd23f); }
 .mc-banner::before { content: attr(data-code); position: absolute; right: -6px; bottom: -22px; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 128px; line-height: 1; letter-spacing: .04em; color: #000; opacity: .09; transform: rotate(-6deg); pointer-events: none; }
 .mc-banner::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 16px; background: repeating-linear-gradient(135deg, var(--mc-bg, #fff8cf) 0 12px, #fff 12px 24px); border-bottom: 3px solid #000; }
 .mc-banner > * { position: relative; z-index: 1; }
-.mc-banner .mbti-avatar { position: absolute; left: -10px; bottom: 6px; width: 124px; height: 124px; }
+.mc-banner .mbti-avatar { position: absolute; top: 46px; left: 14px; width: 92px; height: 92px; }
 .mc-banner .mbti-avatar img { filter: drop-shadow(3px 4px 0 rgba(0,0,0,.28)); }
 .mc-photos { display: flex; justify-content: center; margin-bottom: 14px; }
 .mc-photos .mc-photo { width: 124px; height: 124px; border: 4px solid #000; box-shadow: 5px 5px 0 #000; background: #fff; font-size: 40px; }
@@ -116,7 +116,7 @@ button.qz-dot:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
 
 /* sections */
 .member-card .member-personality { margin: 0 0 18px; padding: 14px 16px 16px; border-top: 8px solid var(--mc-accent, #000); }
-.member-card .member-label { display: inline-block; margin-bottom: 8px; padding-bottom: 2px; border-bottom: 3px solid #000; }
+.member-card .member-label { display: inline-block; margin-bottom: 8px; padding: 0 6px 2px; color: #000; background: linear-gradient(transparent 30%, #fff3a8 30%); border-bottom: 3px solid #000; }
 .member-card .member-personality .member-label { border-bottom-color: #000; }
 .member-card .member-section { margin: 0 0 14px; padding: 12px 16px; background: #fff; border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
 .member-card .member-note { text-align: left; }
@@ -126,8 +126,8 @@ button.qz-dot:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
 
 @media (max-width: 600px) {
   .mbti-avatar.lg { width: 110px; height: 110px; }
-  .mc-banner { min-height: 0; padding: 36px 10px 16px; }
-  .mc-banner .mbti-avatar { width: 60px; height: 60px; left: -5px; bottom: 4px; }
+  .mc-banner { padding: 36px 10px 16px; }
+  .mc-banner .mbti-avatar { width: 58px; height: 58px; top: 40px; left: 6px; }
   .mc-photos .mc-photo { width: 96px; height: 96px; }
   .mc-name { font-size: 25px; }
   .mc-banner::before { font-size: 88px; }

@@ -5,11 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Portalis - Profile</title>
     <meta name="description" content="Edit your Portalis profile: picture, about me, contacts, birthday, and password." />
-<<<<<<< HEAD
-    <link rel="icon" href="icons/portalis-192.png" type="image/png" />
-=======
     <link rel="icon" href="icons/icon-192.png" type="image/png" />
->>>>>>> bed389578be1ec26dcdd78d60e8b47557e7354b8
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/portalis-apple-touch.png" />
@@ -91,6 +87,22 @@
     .pf-summary-title { font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 22px; }
     .pf-details-body { padding: 0 22px 22px; border-top: 2px dashed #000; }
     .pf-details-body button { margin-top: 16px; }
+
+    .pf-color { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 18px; padding: 10px 12px; border: 2px dashed #000; background: #fafafa; }
+    .pf-color-title { font-size: 15px; font-weight: bold; }
+    .pf-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pf-swatch { position: relative; display: block; width: 34px; height: 34px; margin: 0; padding: 0; border: 2px solid #000; box-shadow: 2px 2px 0 #000; cursor: pointer; }
+    .pf-swatch:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #000; }
+    .pf-swatch.on { outline: 3px solid #000; outline-offset: 2px; }
+    .pf-swatch.on::after { content: "\2713"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: #000; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+    .pf-custom { background: conic-gradient(#f66, #fc4, #6d6, #4cf, #86f, #f6c, #f66); }
+    .pf-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .pf-color-row { display: flex; align-items: center; gap: 8px; }
+    .pf-color-row input { width: 104px; margin: 0; font-family: monospace; }
+    .pf-color-row button { margin: 0; padding: 6px 10px; }
+
+    .pf-bg-preview { display: flex; align-items: flex-end; min-height: 70px; margin: 8px 0 4px; padding: 8px 10px; border: 2px solid #000; box-shadow: 3px 3px 0 #000; background-image: radial-gradient(rgba(0,0,0,.07) 1.4px, transparent 1.4px); background-size: 18px 18px; font-size: 15px; }
+    .pf-bg-preview span { padding: 1px 6px; background: #fff; border: 1.5px solid #000; }
 
     .pf-savebar { position: sticky; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 90px 12px 16px; background: #fff; border: 3px solid #000; box-shadow: 5px 5px 0 #000; }
     .pf-savebar button { margin: 0; }
@@ -199,6 +211,12 @@
           <textarea id="funFacts" class="short" maxlength="400" placeholder="Something people might not know"></textarea>
         </section>
 
+        <section class="pf-card" id="bgCard" aria-labelledby="bgTitle">
+          <div class="pf-card-head"><h3 id="bgTitle">Profile background</h3><span class="pf-tag public">Seen by classmates</span></div>
+          <p class="hint">The color behind your profile popup. Leave it on Automatic to match the card color you use most.</p>
+          <div id="bgPreview" class="pf-bg-preview"><span id="bgPreviewLabel"></span></div>
+        </section>
+
         <section class="pf-card" aria-labelledby="contactTitle">
           <div class="pf-card-head"><h3 id="contactTitle">Contact</h3><span class="pf-tag private">Only you</span></div>
           <div class="pf-grid">
@@ -254,6 +272,85 @@
       update();
     });
     const refreshCounters = () => counters.forEach(update => update());
+
+    /* Color pickers: preset swatches, a color wheel and a hex box. The hex box is what gets saved.
+       One under each profile card text box (which previews the color) and one for the popup background. */
+    const COLOR_PRESETS = ["#fff3a0", "#d9f3ff", "#ffd6e7", "#d8f5d0", "#ffe0b8", "#e6dcff", "#ffffff", "#222222"];
+    const colorBoxes = { about: "about", favorites: "favorites", hobbies: "hobbies", fun_facts: "funFacts" };
+    const colorKeys = [...Object.keys(colorBoxes), "card_bg"];
+    const colorInputs = {};
+    function buildColorPicker(key, anchor, startColor, resetLabel, paint) {
+      const wrap = document.createElement("div");
+      wrap.className = "pf-color";
+      wrap.id = "color-" + key;
+      wrap.innerHTML = '<span class="pf-color-title">Card color</span><div class="pf-swatches"></div><div class="pf-color-row"><input type="text" maxlength="7" placeholder="#rrggbb" aria-label="Color hex code"><button type="button" class="btn ghost"></button></div>';
+      wrap.querySelector(".pf-color-title").textContent = key === "card_bg" ? "Background" : "Card color";
+      wrap.querySelector("button.btn").textContent = resetLabel;
+      anchor.insertAdjacentElement("afterend", wrap);
+      const swatches = wrap.querySelector(".pf-swatches");
+      const hex = wrap.querySelector('input[type="text"]');
+      const buttons = COLOR_PRESETS.map(color => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "pf-swatch";
+        button.style.background = color;
+        button.title = color;
+        button.setAttribute("aria-label", "Use " + color);
+        button.onclick = () => { hex.value = color; refresh(); };
+        swatches.appendChild(button);
+        return button;
+      });
+      const custom = document.createElement("label");
+      custom.className = "pf-swatch pf-custom";
+      custom.title = "Pick any color";
+      const wheel = document.createElement("input");
+      wheel.type = "color";
+      wheel.value = startColor;
+      wheel.setAttribute("aria-label", "Custom color wheel");
+      custom.appendChild(wheel);
+      swatches.appendChild(custom);
+      const refresh = () => {
+        const typed = hex.value.trim().toLowerCase();
+        const valid = HEX_COLOR.test(typed);
+        if (valid) wheel.value = typed;
+        buttons.forEach(button => button.classList.toggle("on", valid && button.title === typed));
+        const isCustom = valid && !COLOR_PRESETS.includes(typed);
+        custom.classList.toggle("on", isCustom);
+        custom.style.background = isCustom ? typed : "";
+        paint(valid ? typed : null);
+      };
+      wheel.oninput = () => { hex.value = wheel.value; refresh(); };
+      hex.oninput = refresh;
+      wrap.querySelector("button.btn").onclick = () => { hex.value = ""; refresh(); };
+      colorInputs[key] = { hex, refresh };
+      refresh();
+    }
+
+    /* the background preview shows the color classmates will see, including the automatic one */
+    function refreshBackground() {
+      const chosen = colorInputs.card_bg.hex.value.trim();
+      const cardColors = {};
+      Object.keys(colorBoxes).forEach(key => { cardColors[key] = colorInputs[key].hex.value.trim(); });
+      const effective = profileBackground(cardColors, chosen);
+      $("bgPreview").style.backgroundColor = effective || "#fff8cf";
+      $("bgPreviewLabel").textContent = HEX_COLOR.test(chosen) ? "Your chosen background"
+        : effective ? "Automatic: matches your most-used card color"
+        : "Automatic: follows your personality color";
+    }
+
+    Object.entries(colorBoxes).forEach(([key, boxId]) => {
+      const area = $(boxId);
+      buildColorPicker(key, area.nextElementSibling, CARD_DEFAULTS[key], "Use default", color => {
+        paintCard(area, color || CARD_DEFAULTS[key]);
+        if (colorInputs.card_bg) refreshBackground();
+      });
+    });
+    buildColorPicker("card_bg", $("bgPreview"), "#e6dcff", "Automatic", refreshBackground);
+
+    const setColor = (key, value) => {
+      colorInputs[key].hex.value = value || "";
+      colorInputs[key].refresh();
+    };
 
     /* profile card follows the name, nickname and about fields */
     function refreshHero() {
@@ -337,20 +434,23 @@
       renderPersonality();
 
       const base = "email,full_name,birth_date,contacts,about,avatar_url";
-      let { data, error } = await sb.from("profiles").select(base + ",nickname,favorites,hobbies,fun_facts").eq("id", ctx.user.id).single();
+      let { data, error } = await sb.from("profiles").select(base + ",nickname,favorites,hobbies,fun_facts,about_color,favorites_color,hobbies_color,fun_facts_color,card_bg_color").eq("id", ctx.user.id).single();
       if (error && /nickname|favorites|hobbies|fun_facts|column/i.test(error.message)) {
         // Database not upgraded yet: keep the old profile page working and hide the new fields.
         hasNewFields = false;
         $("nicknameField").style.display = "none";
         $("getToKnow").style.display = "none";
+        $("bgCard").style.display = "none";
+        colorKeys.forEach(key => { $("color-" + key).style.display = "none"; });
         ({ data, error } = await sb.from("profiles").select(base).eq("id", ctx.user.id).single());
-        if (!error) show("Run migration_profile_nickname_online.sql in the Supabase SQL Editor to turn on nicknames and the Get to know me notes.", true);
+        if (!error) show("Run migration_profile_nickname_online.sql and then migration_card_colors.sql in the Supabase SQL Editor to turn on nicknames, the Get to know me notes and card colors.", true);
       }
       if (error) { show(error.message, true); return; }
       $("nickname").value = data.nickname || "";
       $("favorites").value = data.favorites || "";
       $("hobbies").value = data.hobbies || "";
       $("funFacts").value = data.fun_facts || "";
+      if (hasNewFields) colorKeys.forEach(key => setColor(key, data[key + "_color"]));
       $("fullName").value = data.full_name || "";
       $("birthDate").value = data.birth_date || "";
       currentEmail = (data.email && !data.email.endsWith("@login.portalis.invalid")) ? data.email : "";
@@ -402,6 +502,14 @@
         if (!enteredEmail && currentEmail) {
           show("A confirmed email cannot be removed here. Ask an admin, or enter a different email.", true); return;
         }
+        const cardColors = {};
+        if (hasNewFields) {
+          for (const key of colorKeys) {
+            const typed = colorInputs[key].hex.value.trim();
+            if (typed && !HEX_COLOR.test(typed)) { show("Colors must be hex codes like #ffcc00 (include the #).", true); return; }
+            cardColors[key + "_color"] = typed ? typed.toLowerCase() : null;
+          }
+        }
         $("save").disabled = true;
         show("Saving...", false);
 
@@ -419,6 +527,7 @@
           changes.favorites = $("favorites").value.trim() || null;
           changes.hobbies = $("hobbies").value.trim() || null;
           changes.fun_facts = $("funFacts").value.trim() || null;
+          Object.assign(changes, cardColors);
         }
         const { data: saved, error } = await sb.from("profiles").update(changes).eq("id", ctx.user.id).select("id,birth_date");
         if (error) { show("Could not save your profile: " + error.message, true); return; }

@@ -4141,8 +4141,9 @@ button.online-row:hover { background: #fff3a0; color: #000; box-shadow: none; }
 .profile-pop button { display: block; width: 100%; margin: 0; padding: 6px 8px; text-align: left; background: #fff; color: #000; border: 0; font-size: 16px; }
 .profile-pop button:hover { background: #fff3a0; color: #000; box-shadow: none; }
 .member-nick { font-weight: normal; opacity: .75; font-size: .75em; }
-.member-note { margin: 8px 0; padding: 10px 14px; background: #fff3a0; border: 2px solid #000; box-shadow: 3px 3px 0 #000; transform: rotate(-.4deg); }
-.member-note:nth-of-type(even) { background: #d9f3ff; transform: rotate(.5deg); }
+.member-note { margin: 8px 0; padding: 10px 14px; background: #fff3a0; border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
+.member-horoscope { background: #f0e6ff; }
+.member-horoscope .member-sign { margin-bottom: 4px; font-weight: bold; }
 .member-note .member-label { margin-bottom: 2px; }
 .member-note p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
 .profile-field-wide textarea.short { min-height: 70px; }
@@ -7437,3 +7438,69 @@ button.cal-nav[aria-label="Next month"]::before {
 .reviewer-card .rich-table th {
   background: linear-gradient(180deg, rgba(255, 220, 110, 0.4), rgba(255, 220, 110, 0.15));
 }
+/* profile card: badges, shout-outs */
+.member-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.member-badge { padding: 3px 10px; font-weight: bold; font-size: 15px; border: 2px solid #000; box-shadow: 2px 2px 0 #000; }
+.member-shoutout { padding: 8px 0; border-top: 1.5px dashed #000; }
+.member-shoutout:first-child { border-top: 0; padding-top: 0; }
+.member-shoutout-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.member-shoutout p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
+button.member-shoutout-x { margin: 0; padding: 2px 8px; font-size: 14px; }
+.member-shoutout-form { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 10px; }
+.member-shoutout-form textarea { width: 100%; box-sizing: border-box; min-height: 60px; }
+.member-shoutout-form button { margin: 0; }
+
+/* admin: badge manager */
+.badge-layout { display: grid; grid-template-columns: minmax(250px, 310px) minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 10px; }
+.badge-panel { position: sticky; top: 12px; padding: 16px; border: 3px solid #000; box-shadow: 5px 5px 0 #000; background: #fff; }
+.badge-panel-title { margin: 0 0 10px; font-size: 20px; }
+.badge-preview-box { display: grid; place-items: center; min-height: 74px; margin-bottom: 14px; border: 2px dashed #000; background: radial-gradient(rgba(0,0,0,.08) 1.2px, transparent 1.2px) 0 0 / 14px 14px, #fafafa; }
+.badge-preview { font-size: 20px; padding: 6px 16px; }
+.badge-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 14px; font-weight: bold; }
+.badge-field input { margin: 0; font-weight: normal; }
+.badge-field-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: bold; }
+.badge-emoji-input { width: 80px; text-align: center; font-size: 22px; }
+.badge-emoji-picks { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px 0 12px; }
+button.badge-emoji-pick { width: 34px; height: 34px; margin: 0; padding: 0; font-size: 19px; background: #fff; border: 1.5px solid #000; box-shadow: none; }
+button.badge-emoji-pick:hover { background: #fff3a0; transform: none; box-shadow: none; }
+.badge-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.badge-swatch { position: relative; display: block; width: 32px; height: 32px; margin: 0; padding: 0; border: 2px solid #000; box-shadow: 2px 2px 0 #000; cursor: pointer; }
+.badge-swatch.on { outline: 3px solid #000; outline-offset: 2px; }
+.badge-swatch.on::after { content: "\2713"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: bold; color: #000; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.badge-swatch-custom { background: conic-gradient(#f66, #fc4, #6d6, #4cf, #86f, #f6c, #f66); }
+.badge-swatch-custom input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.badge-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge-panel-actions button { margin: 0; }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; align-items: start; }
+.badge-card { border: 3px solid #000; box-shadow: 5px 5px 0 #000; background: #fff; }
+.badge-card-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px; border-bottom: 3px solid #000; }
+.badge-card-emoji { font-size: 34px; line-height: 1; }
+.badge-card-name { flex: 1 1 80px; font-size: 20px; overflow-wrap: anywhere; }
+.badge-card-tools { display: flex; gap: 6px; width: 100%; }
+.badge-card-tools button { margin: 0; padding: 3px 10px; font-size: 14px; }
+.badge-card-body { padding: 12px 14px 14px; }
+.badge-card-desc { margin: 0 0 8px; }
+.badge-count { margin: 0 0 8px; font-size: 14px; font-weight: bold; }
+.badge-holders { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
+.badge-holder { display: flex; align-items: center; gap: 8px; padding: 3px 4px 3px 4px; border: 1.5px solid #000; background: #f6f6f6; font-size: 15px; }
+.badge-holder > span:not(.admin-avatar) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.badge-holder button { margin: 0; padding: 0 8px; font-size: 17px; line-height: 1.3; }
+.badge-give { display: flex; gap: 8px; }
+.badge-give select { flex: 1; min-width: 0; margin: 0; }
+.badge-give button { margin: 0; padding: 5px 14px; }
+@media (max-width: 800px) {
+  .badge-layout { grid-template-columns: 1fr; }
+  .badge-panel { position: static; }
+}
+
+/* profile card: stat tiles and tabs */
+.mc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.mc-stat { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: #fff; border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
+.mc-stat-label { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; opacity: .65; }
+.mc-stat-value { font-size: 18px; line-height: 1.15; overflow-wrap: anywhere; }
+.mc-stat-sub { font-size: 14px; opacity: .75; }
+.mc-tabs { display: flex; gap: 8px; margin: 0 0 16px; }
+button.mc-tab { flex: 1; margin: 0; padding: 8px 6px; font-size: 17px; background: #fff; color: #000; border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
+button.mc-tab:hover { background: #fff3a0; color: #000; }
+button.mc-tab.on, button.mc-tab.on:hover { background: var(--mc-accent, #ffd23f); color: #000; transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+.mc-panel[hidden] { display: none; }

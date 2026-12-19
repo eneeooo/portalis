@@ -668,6 +668,155 @@ function showToast(text, kind) {
 /* ---------- view a classmate's profile ---------- */
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
+/* ---------- profile card colors + horoscope ---------- */
+const CARD_DEFAULTS = { about: "#ffffff", favorites: "#d9f3ff", hobbies: "#fff3a0", fun_facts: "#d9f3ff" };
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+// Paints one profile card with the owner's color. Text turns white on dark colors so it stays readable.
+function paintCard(node, hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const ink = (r * 299 + g * 587 + b * 114) / 1000 < 140 ? "#fff" : "#000";
+  node.style.background = hex;
+  node.style.color = ink;
+}
+
+/* Popup background: the color the member chose, else their most-used card color (lightened), else null. */
+function profileBackground(cardColors, chosen) {
+  if (HEX_COLOR.test(chosen || "")) return chosen.toLowerCase();
+  const counts = {};
+  Object.keys(CARD_DEFAULTS).forEach(key => {
+    const color = cardColors[key];
+    if (HEX_COLOR.test(color || "")) counts[color.toLowerCase()] = (counts[color.toLowerCase()] || 0) + 1;
+  });
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  if (!top) return null;
+  const mixed = [1, 3, 5].map(i => Math.round(parseInt(top[0].slice(i, i + 2), 16) * 0.45 + 255 * 0.55));
+  return "#" + mixed.map(v => v.toString(16).padStart(2, "0")).join("");
+}
+
+const CAPRICORN = { name: "Capricorn", symbol: "\u2651", range: "Dec 22 - Jan 19", reading: "Disciplined and patient, you climb steadily toward what you want. People lean on your dependability, so remember to rest too." };
+// Each sign starts on month*100+day. The last sign whose start is on or before the birthday wins.
+const ZODIAC = [
+  [101, CAPRICORN],
+  [120, { name: "Aquarius", symbol: "\u2652", range: "Jan 20 - Feb 18", reading: "Original and independent, you see ideas other people miss. You care about your friends in your own quiet, loyal way." }],
+  [219, { name: "Pisces", symbol: "\u2653", range: "Feb 19 - Mar 20", reading: "Gentle and imaginative, you feel things deeply and notice what others overlook. Your kindness makes you easy to confide in." }],
+  [321, { name: "Aries", symbol: "\u2648", range: "Mar 21 - Apr 19", reading: "Bold and energetic, you jump in first and figure it out along the way. Your drive pulls the whole group forward." }],
+  [420, { name: "Taurus", symbol: "\u2649", range: "Apr 20 - May 20", reading: "Steady and loyal, you value comfort, good food and people you can trust. Once you make up your mind, nobody moves you." }],
+  [521, { name: "Gemini", symbol: "\u264A", range: "May 21 - Jun 20", reading: "Curious and quick-witted, you can talk to anyone about anything. Your mind is always already on the next idea." }],
+  [621, { name: "Cancer", symbol: "\u264B", range: "Jun 21 - Jul 22", reading: "Caring and intuitive, you look after the people you love. Home and close friends are where you recharge." }],
+  [723, { name: "Leo", symbol: "\u264C", range: "Jul 23 - Aug 22", reading: "Warm and confident, you light up a room without trying. You are generous with praise and love seeing your friends shine." }],
+  [823, { name: "Virgo", symbol: "\u264D", range: "Aug 23 - Sep 22", reading: "Thoughtful and detail-minded, you quietly make everything run better. You hold yourself to high standards, so go easy on yourself." }],
+  [923, { name: "Libra", symbol: "\u264E", range: "Sep 23 - Oct 22", reading: "Fair-minded and charming, you keep the peace and hate leaving anyone out. Choosing can take a while, but you usually land on what is balanced." }],
+  [1023, { name: "Scorpio", symbol: "\u264F", range: "Oct 23 - Nov 21", reading: "Intense and determined, you go deep instead of staying on the surface. You are fiercely loyal to the few people you let in." }],
+  [1122, { name: "Sagittarius", symbol: "\u2650", range: "Nov 22 - Dec 21", reading: "Adventurous and honest, you chase new places and big questions. Your humor keeps the group laughing on any trip." }],
+  [1222, CAPRICORN]
+];
+function zodiacFor(month, day) {
+  const key = month * 100 + day;
+  return ZODIAC.filter(([start]) => start <= key).pop()[1];
+}
+
+/* Days until the next birthday, counted from today's date in Manila. */
+function birthdayCountdown(month, day) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Manila", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date());
+  const part = type => Number(parts.find(p => p.type === type).value);
+  const year = part("year");
+  const today = Date.UTC(year, part("month") - 1, part("day"));
+  let next = Date.UTC(year, month - 1, day);
+  if (next < today) next = Date.UTC(year + 1, month - 1, day);
+  const days = Math.round((next - today) / 86400000);
+  if (days === 0) return "Today!";
+  if (days === 1) return "Tomorrow";
+  return "in " + days + " days";
+}
+
+function lastSeenText(timestamp) {
+  if (!timestamp) return "Offline";
+  const minutes = Math.floor((Date.now() - new Date(timestamp).getTime()) / 60000);
+  if (minutes < 1) return "Last seen just now";
+  if (minutes < 60) return "Last seen " + minutes + "m ago";
+  if (minutes < 1440) return "Last seen " + Math.floor(minutes / 60) + "h ago";
+  if (minutes < 10080) return "Last seen " + Math.floor(minutes / 1440) + "d ago";
+  return "Last seen " + new Date(timestamp).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+/* Badges an officer or admin gave this member. Fills itself in and removes itself when there are none. */
+function memberBadgesNode(userId) {
+  const box = el("div", "member-badges");
+  sb.from("member_badges").select("badges(name,emoji,color,description)").eq("user_id", userId).then(({ data, error }) => {
+    if (error) { box.appendChild(el("p", "msg err", error.message + " (Run migration_profile_extras.sql in the Supabase SQL Editor.)")); return; }
+    (data || []).map(row => row.badges).filter(Boolean).forEach(badge => {
+      const chip = el("span", "member-badge", badge.emoji + " " + badge.name);
+      chip.title = badge.description || badge.name;
+      paintCard(chip, badge.color);
+      box.appendChild(chip);
+    });
+    if (!box.children.length) box.remove();
+  });
+  return box;
+}
+
+/* Short notes from classmates. Each classmate has one per profile; posting again replaces it. */
+function memberShoutoutsNode(userId, onCount) {
+  const meId = presence.me && presence.me.user_id;
+  const box = el("div", "member-section member-shoutouts");
+  box.appendChild(el("h3", "member-label", "Shout-outs"));
+  const list = el("div", "");
+  const formBox = el("div", "member-shoutout-form");
+  const status = el("p", "msg", "");
+  box.append(list, formBox, status);
+
+  const fail = text => { status.className = "msg err"; status.textContent = text; };
+  async function load() {
+    const { data, error } = await sb.rpc("get_member_shoutouts", { p_user_id: userId });
+    list.replaceChildren();
+    formBox.replaceChildren();
+    if (error) { fail(error.message + " (Run migration_profile_extras.sql in the Supabase SQL Editor.)"); return; }
+    status.textContent = "";
+    const rows = data || [];
+    if (onCount) onCount(rows.length);
+    if (!rows.length) list.appendChild(el("p", "hint", userId === meId ? "No shout-outs yet." : "No shout-outs yet. Be the first!"));
+    rows.forEach(row => {
+      const item = el("div", "member-shoutout");
+      const head = el("div", "member-shoutout-head");
+      head.appendChild(el("strong", "", row.author_name));
+      if (row.can_delete) {
+        const del = el("button", "ghost member-shoutout-x", "Delete");
+        del.type = "button";
+        del.onclick = async () => {
+          if (!confirm("Delete this shout-out?")) return;
+          const { error: deleteError } = await sb.rpc("delete_shoutout", { p_id: row.id });
+          if (deleteError) { fail(deleteError.message); return; }
+          await load();
+        };
+        head.appendChild(del);
+      }
+      item.append(head, el("p", "", row.body));
+      list.appendChild(item);
+    });
+    if (userId === meId) return;
+    const mine = rows.find(row => row.author_id === meId);
+    const input = el("textarea", "short");
+    input.maxLength = 200;
+    input.rows = 2;
+    input.placeholder = "Say something nice (200 characters max)";
+    input.setAttribute("aria-label", "Your shout-out");
+    input.value = mine ? mine.body : "";
+    const post = el("button", "", mine ? "Update my shout-out" : "Post shout-out");
+    post.type = "button";
+    post.onclick = async () => {
+      post.disabled = true;
+      const { error: postError } = await sb.rpc("post_shoutout", { p_user_id: userId, p_body: input.value });
+      post.disabled = false;
+      if (postError) { fail(postError.message); return; }
+      await load();
+    };
+    formBox.append(input, post);
+  }
+  load();
+  return box;
+}
+
 /* Round X button in the top-right corner of the profile card. */
 function memberCloseButton(onClose) {
   if (!document.getElementById("memberCloseStyle")) {
@@ -745,6 +894,11 @@ function openMemberProfile(userId, hint) {
     }
     const body = el("div", "mc-scroll");
     card.appendChild(body);
+    // Only the popup background follows the card colors; the banner keeps the personality colors.
+    const cardColors = {};
+    Object.keys(CARD_DEFAULTS).forEach(key => { cardColors[key] = row[key + "_color"]; });
+    const pageColor = profileBackground(cardColors, row.card_bg_color);
+    if (pageColor) card.style.setProperty("--mc-page", pageColor);
     const title = profileTitle({ student_number: row.student_number, role: row.role });
     const personalityRow = personalityResult.error ? null : (Array.isArray(personalityResult.data) ? personalityResult.data[0] : personalityResult.data);
     const typeInfo = personalityRow ? Mbti.TYPES[personalityRow.mbti] : null;
@@ -768,11 +922,60 @@ function openMemberProfile(userId, hint) {
     chips.appendChild(el("span", "staff-title-card member-title", title));
     if (row.student_number) chips.appendChild(el("span", "member-number", row.student_number));
     const online = presence.users.some(u => u.user_id === row.user_id);
-    chips.appendChild(el("span", "online-pill" + (online ? " on" : ""), online ? "Online now" : "Offline"));
+    chips.appendChild(el("span", "online-pill" + (online ? " on" : ""), online ? "Online now" : lastSeenText(row.last_seen)));
     banner.appendChild(chips);
     if (personalityRow) banner.appendChild(Mbti.chipNode(personalityRow.mbti));
     body.appendChild(banner);
 
+    // Quick facts as tiles under the banner.
+    const stats = el("div", "mc-stats");
+    const stat = (label, value, sub) => {
+      const tile = el("div", "mc-stat");
+      tile.append(el("span", "mc-stat-label", label), el("strong", "mc-stat-value", value));
+      if (sub) tile.appendChild(el("span", "mc-stat-sub", sub));
+      stats.appendChild(tile);
+    };
+    const hasBirthday = row.birth_month && row.birth_day;
+    const sign = hasBirthday ? zodiacFor(row.birth_month, row.birth_day) : null;
+    if (hasBirthday) {
+      stat("Birthday", MONTHS[row.birth_month - 1] + " " + row.birth_day, birthdayCountdown(row.birth_month, row.birth_day));
+      stat("Sign", sign.symbol + " " + sign.name, sign.range);
+    }
+    if (stats.children.length) body.appendChild(stats);
+
+    body.appendChild(memberBadgesNode(userId));
+
+    // Profile tab: about, get-to-know notes, horoscope.
+    const profilePanel = el("div", "mc-panel");
+    const cardColor = key => HEX_COLOR.test(row[key + "_color"] || "") ? row[key + "_color"] : CARD_DEFAULTS[key];
+
+    const about = el("div", "member-section");
+    about.appendChild(el("h3", "member-label", "About"));
+    about.appendChild(el("p", row.about ? "member-about" : "hint", row.about || "This member has not written anything yet."));
+    profilePanel.appendChild(about);
+    paintCard(about, cardColor("about"));
+
+    [["favorites", "Favorite things", row.favorites], ["hobbies", "Hobbies", row.hobbies], ["fun_facts", "Fun facts", row.fun_facts]].forEach(([key, label, text]) => {
+      if (!text) return;
+      const note = el("div", "member-note");
+      note.append(el("h3", "member-label", label), el("p", "", text));
+      profilePanel.appendChild(note);
+      paintCard(note, cardColor(key));
+    });
+
+    if (sign) {
+      const horoscope = el("div", "member-note member-horoscope");
+      horoscope.append(
+        el("h3", "member-label", "Horoscope"),
+        el("p", "member-sign", sign.symbol + " " + sign.name + " (" + sign.range + ")"),
+        el("p", "", sign.reading),
+        el("p", "hint", "Just for fun, not a real prediction.")
+      );
+      profilePanel.appendChild(horoscope);
+    }
+
+    // Personality tab.
+    const personalityPanel = el("div", "mc-panel");
     const personalityBox = el("div", "member-personality");
     personalityBox.appendChild(el("h3", "member-label", "Personality"));
     if (personalityResult.error) {
@@ -784,26 +987,30 @@ function openMemberProfile(userId, hint) {
         ? "You have not taken the personality quiz yet."
         : "Has not taken the personality quiz yet."));
     }
-    body.appendChild(personalityBox);
+    personalityPanel.appendChild(personalityBox);
 
-    const about = el("div", "member-section");
-    about.appendChild(el("h3", "member-label", "About"));
-    about.appendChild(el("p", row.about ? "member-about" : "hint", row.about || "This member has not written anything yet."));
-    body.appendChild(about);
-
-    [["Favorite things", row.favorites], ["Hobbies", row.hobbies], ["Fun facts", row.fun_facts]].forEach(([label, text]) => {
-      if (!text) return;
-      const note = el("div", "member-note");
-      note.append(el("h3", "member-label", label), el("p", "", text));
-      body.appendChild(note);
+    // Shout-outs tab; its label shows how many there are.
+    const shoutPanel = el("div", "mc-panel");
+    const tabs = [["Profile", profilePanel], ["Personality", personalityPanel], ["Shout-outs", shoutPanel]];
+    const tabBar = el("div", "mc-tabs");
+    tabBar.setAttribute("role", "tablist");
+    const tabButtons = tabs.map(([label], index) => {
+      const button = el("button", "mc-tab", label);
+      button.type = "button";
+      button.setAttribute("role", "tab");
+      button.onclick = () => selectTab(index);
+      tabBar.appendChild(button);
+      return button;
     });
-
-    const facts = el("dl", "member-facts");
-    const fact = (label, value) => { facts.append(el("dt", "", label), el("dd", "", value)); };
-    if (row.birth_month && row.birth_day) fact("Birthday", MONTHS[row.birth_month - 1] + " " + row.birth_day);
-    if (row.member_since) fact("Joined Portalis", new Date(row.member_since).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }));
-    fact("Class", "BSIT-12");
-    body.appendChild(facts);
+    const selectTab = index => tabs.forEach(([, panel], i) => {
+      panel.hidden = i !== index;
+      tabButtons[i].classList.toggle("on", i === index);
+      tabButtons[i].setAttribute("aria-selected", i === index ? "true" : "false");
+    });
+    shoutPanel.appendChild(memberShoutoutsNode(userId, count => { tabButtons[2].textContent = "Shout-outs" + (count ? " (" + count + ")" : ""); }));
+    body.appendChild(tabBar);
+    tabs.forEach(([, panel]) => body.appendChild(panel));
+    selectTab(0);
 
     const actions = el("div", "mc-actions");
     if (userId === (presence.me && presence.me.user_id)) {
