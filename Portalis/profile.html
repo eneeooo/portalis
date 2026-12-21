@@ -1,139 +1,36 @@
 <!doctype html>
+<!--
+  ============================================================================
+  PORTALIS | My profile   (profile.html)
+  ============================================================================
+  What it is  : ID-card preview plus form cards: basic info, about, personality, get-to-know-me, background and contact.
+                Accounts that must change their password are sent here first (see requireAuth in core/common.js).
+  Who can open: Any logged-in class member.
+  Styles      : 1. assets/css/style.css
+                2. assets/css/features/mbti.css
+                3. assets/css/pages/profile.css
+  Scripts     : 1. @supabase/supabase-js@2.119.0/supabase.js (CDN)
+                2. assets/js/config.js
+                3. assets/js/core/common.js
+                4. assets/js/features/mbti.js
+                5. assets/js/pages/profile.js (page logic)
+  Order matters: styles later in the list override earlier ones; scripts run top to bottom
+                (config.js defines the Supabase client 'sb', core/common.js needs it).
+  ============================================================================
+-->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Portalis - Profile</title>
     <meta name="description" content="Edit your Portalis profile: picture, about me, contacts, birthday, and password." />
-    <link rel="icon" href="icons/icon-192.png" type="image/png" />
+    <link rel="icon" href="assets/images/icons/portalis-192.png" type="image/png" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="icons/portalis-apple-touch.png" />
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="mbti.css">
-  <style>
-    /* ---------- Profile page layout: ID card on the left, forms on the right ---------- */
-    .pf-intro { margin: 0 0 18px; }
-    .pf-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; }
-    .pf-side { position: sticky; top: 16px; }
-    .pf-main { min-width: 0; }
-    .pf-notice { display: none; margin: 0 0 18px; padding: 14px 18px; background: #fff3a8; border: 3px solid #000; box-shadow: 5px 5px 0 #000; font-size: 18px; line-height: 1.35; }
-    .pf-locked .pf-notice { display: block; }
-    .pf-locked .pf-intro, .pf-locked .pf-side, .pf-locked .pf-main > :not(#passwordBox) { display: none; }
-    .pf-locked .pf-layout { grid-template-columns: minmax(0, 560px); }
-
-    /* ID card = what classmates see at the top of your profile */
-    .pf-idcard { padding: 22px 18px 20px; text-align: center; background: #fff3a0; border: 3px solid #000; box-shadow: 6px 6px 0 #000; }
-    .pf-idlabel { display: inline-block; margin: 0 0 16px; padding: 0 12px; border: 2px solid #000; border-radius: 999px; background: #fff; font-size: 14px; line-height: 1.6; }
-    .pf-photos { position: relative; width: 140px; margin: 0 auto 20px; }
-    .pf-avatar-box { position: relative; width: 140px; height: 140px; }
-    .pf-avatar { display: block; width: 100%; height: 100%; border: 3px solid #000; border-radius: 50%; object-fit: cover; background: #f6b8dc; }
-    .pf-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
-    label.pf-camera { position: absolute; left: -4px; bottom: -4px; width: 42px; height: 42px; margin: 0; display: flex; align-items: center; justify-content: center; padding: 0; border: 3px solid #000; border-radius: 50%; background: #fff; color: #000; line-height: 0; cursor: pointer; box-shadow: 2px 2px 0 #000; }
-    label.pf-camera svg { display: block; width: 22px; height: 22px; }
-    label.pf-camera:hover { background: #f6b8dc; }
-    .pf-file-input:focus-visible + label.pf-camera { outline: 3px solid #000; outline-offset: 3px; }
-    .pf-mbti-slot { position: absolute; right: -58px; bottom: -14px; line-height: 0; }
-    .pf-mbti-slot:empty { display: none; }
-    .pf-mbti-slot .mbti-avatar { width: 112px; height: 112px; }
-
-    .pf-hero-name { margin: 0 0 8px; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 28px; line-height: 1.1; overflow-wrap: anywhere; }
-    .pf-hero-name .pf-nick { font-family: "Patrick Hand", "Comic Sans MS", cursive; font-size: 21px; opacity: .7; }
-    .pf-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 12px; }
-    .pf-chip { padding: 1px 12px; border: 2px solid #000; background: #fff; font-size: 16px; line-height: 1.5; }
-    .pf-chip.dark { background: #000; color: #fff; }
-    .pf-chip:empty { display: none; }
-    .pf-hero-personality { margin: 0 0 12px; }
-    .pf-hero-personality:empty { display: none; }
-    .pf-hero-personality .mbti-chip { font-size: 17px; }
-    .pf-hero-personality .mbti-tagline { margin: 6px 0 0; font-size: 16px; line-height: 1.3; }
-    .pf-quiz-hint { padding: 10px 12px; border: 2px dashed #000; background: #fff; font-size: 16px; line-height: 1.3; }
-    .pf-quiz-hint a { display: inline-block; margin-top: 6px; }
-    .pf-hero-about { margin: 0 0 14px; padding: 10px 12px; border: 2px solid #000; background: #fff; font-size: 16px; line-height: 1.35; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .pf-hero-about:empty { display: none; }
-    .pf-hero-actions { display: flex; flex-direction: column; gap: 10px; }
-    .pf-hero-actions button { margin: 0; }
-    label.pf-btn { display: block; margin: 0; padding: 8px 16px; border: 2px solid #000; background: #fff; color: #000; cursor: pointer; }
-    label.pf-btn:hover { background: #000; color: #fff; box-shadow: 3px 3px 0 #000; }
-    .pf-file-hint { display: block; margin-top: 10px; font-size: 15px; opacity: .75; }
-
-    /* form cards */
-    .pf-card { margin: 0 0 22px; padding: 18px 22px 22px; background: #fff; border: 3px solid #000; box-shadow: 5px 5px 0 #000; }
-    .pf-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 4px; padding-bottom: 10px; border-bottom: 2px dashed #000; }
-    .pf-card-head h3 { margin: 0; font-size: 22px; }
-    .pf-tag { padding: 0 10px; border: 2px solid #000; border-radius: 999px; font-size: 14px; line-height: 1.5; white-space: nowrap; }
-    .pf-tag.public { background: #b9f0b0; }
-    .pf-tag.private { background: #f6b8dc; }
-    .pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
-    .pf-span { grid-column: 1 / -1; }
-    .pf-card label { margin-top: 14px; font-weight: bold; }
-    .pf-card .pf-note { margin: 4px 0 0; font-size: 15px; opacity: .7; }
-    .pf-card textarea.short { min-height: 72px; }
-    .pf-count { margin-top: 2px; text-align: right; font-size: 14px; opacity: .6; }
-
-    /* personality card */
-    .pf-personality-body { padding-top: 14px; }
-    .pf-personality-body p { margin: 0 0 12px; line-height: 1.4; }
-    .pf-personality-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; }
-    .pf-personality-actions .btn { margin: 0; }
-    .pf-personality-actions small { opacity: .7; font-size: 15px; }
-
-    details.pf-card { padding: 0; }
-    details.pf-card > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 22px; cursor: pointer; list-style: none; }
-    details.pf-card > summary::-webkit-details-marker { display: none; }
-    details.pf-card > summary::after { content: "+"; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #000; border-radius: 50%; font-size: 22px; line-height: 1; }
-    details.pf-card[open] > summary::after { content: "\2212"; background: #000; color: #fff; }
-    details.pf-card > summary:focus-visible { outline: 3px solid #000; outline-offset: -6px; }
-    .pf-summary-title { font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 22px; }
-    .pf-details-body { padding: 0 22px 22px; border-top: 2px dashed #000; }
-    .pf-details-body button { margin-top: 16px; }
-
-    .pf-color { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 18px; padding: 10px 12px; border: 2px dashed #000; background: #fafafa; }
-    .pf-color-title { font-size: 15px; font-weight: bold; }
-    .pf-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-    .pf-swatch { position: relative; display: block; width: 34px; height: 34px; margin: 0; padding: 0; border: 2px solid #000; box-shadow: 2px 2px 0 #000; cursor: pointer; }
-    .pf-swatch:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #000; }
-    .pf-swatch.on { outline: 3px solid #000; outline-offset: 2px; }
-    .pf-swatch.on::after { content: "\2713"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: #000; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
-    .pf-custom { background: conic-gradient(#f66, #fc4, #6d6, #4cf, #86f, #f6c, #f66); }
-    .pf-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-    .pf-color-row { display: flex; align-items: center; gap: 8px; }
-    .pf-color-row input { width: 104px; margin: 0; font-family: monospace; }
-    .pf-color-row button { margin: 0; padding: 6px 10px; }
-
-    .pf-bg-preview { display: flex; align-items: flex-end; min-height: 70px; margin: 8px 0 4px; padding: 8px 10px; border: 2px solid #000; box-shadow: 3px 3px 0 #000; background-image: radial-gradient(rgba(0,0,0,.07) 1.4px, transparent 1.4px); background-size: 18px 18px; font-size: 15px; }
-    .pf-bg-preview span { padding: 1px 6px; background: #fff; border: 1.5px solid #000; }
-
-    .pf-savebar { position: sticky; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 90px 12px 16px; background: #fff; border: 3px solid #000; box-shadow: 5px 5px 0 #000; }
-    .pf-savebar button { margin: 0; }
-    .pf-savebar .msg { flex: 1 1 220px; min-height: 0; margin: 0; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
-    .pf-savebar .msg:empty { display: none; }
-
-    @media (max-width: 900px) {
-      .pf-layout { grid-template-columns: 1fr; gap: 22px; }
-      .pf-side { position: static; }
-      .pf-idcard { max-width: 460px; margin: 0 auto; }
-      .pf-grid { grid-template-columns: 1fr; }
-    }
-
-    @media (max-width: 600px) {
-      .pf-idcard { padding: 18px 14px; }
-      .pf-hero-name { font-size: clamp(24px, 7vw, 28px); }
-      .pf-card { padding: 16px 14px 18px; }
-      details.pf-card > summary { padding: 14px 14px; }
-      .pf-details-body { padding: 0 14px 16px; }
-      .pf-savebar { padding: 12px 72px 12px 12px; gap: 8px; }
-      .pf-savebar button { min-height: 44px; }
-      .pf-hero-actions label.pf-btn, .pf-hero-actions button { min-height: 44px; }
-    }
-    /* ---------- Show/hide password eye ---------- */
-    .pw-field { position: relative; }
-    .pw-field input { padding-right: 46px; }
-    .pw-field .pw-eye, .pw-field .pw-eye:hover { position: absolute; top: 0; right: 0; bottom: 0; width: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; background: none; color: #000; border: 0; box-shadow: none; cursor: pointer; }
-    .pw-field .pw-eye:focus-visible { outline: 3px solid #000; outline-offset: -3px; }
-    .pw-field .pw-eye .pw-slash { display: none; }
-    .pw-field .pw-eye[aria-pressed="true"] .pw-slash { display: block; }
-  </style>
+    <link rel="apple-touch-icon" href="assets/images/icons/portalis-apple-touch.png" />
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/features/mbti.css">
+  <link rel="stylesheet" href="assets/css/pages/profile.css" />
 </head>
 <body>
   <div class="wrap">
@@ -143,6 +40,7 @@
     <div id="passwordNotice" class="pf-notice" role="alert"><strong>You need to change your password first.</strong> You are still using the default password, so every other tab is locked until you choose a new one. After you save it you will be logged out and must log in again with your new password.</div>
 
     <div class="pf-layout">
+      <!-- Left column: ID-card preview of what classmates see -->
       <aside class="pf-side" aria-label="Profile card preview">
         <header class="pf-idcard">
           <span class="pf-idlabel">Your profile card</span>
@@ -169,6 +67,7 @@
         </header>
       </aside>
 
+      <!-- Right column: form cards (basic info, about, personality, get to know me, background, contact) -->
       <main class="pf-main">
         <section class="pf-card" aria-labelledby="basicTitle">
           <div class="pf-card-head"><h3 id="basicTitle">Basic info</h3><span class="pf-tag public">Seen by classmates</span></div>
@@ -251,362 +150,9 @@
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
-  <script src="config.js"></script>
-  <script src="common.js"></script>
-  <script src="mbti.js"></script>
-  <script>
-    let ctx, avatarUrl = "", currentEmail = "", hasNewFields = true, personality = null, personalityError = "";
-    const $ = id => document.getElementById(id);
-    const msg = $("msg");
-    function show(text, error) { msg.className = "msg" + (error ? " err" : " ok"); msg.textContent = text; }
-
-    /* character counters under every long text box */
-    const counters = [];
-    document.querySelectorAll("textarea[maxlength]").forEach(box => {
-      const counter = document.createElement("div");
-      counter.className = "pf-count";
-      box.insertAdjacentElement("afterend", counter);
-      const update = () => { counter.textContent = box.value.length + " / " + box.maxLength; };
-      box.addEventListener("input", update);
-      counters.push(update);
-      update();
-    });
-    const refreshCounters = () => counters.forEach(update => update());
-
-    /* Color pickers: preset swatches, a color wheel and a hex box. The hex box is what gets saved.
-       One under each profile card text box (which previews the color) and one for the popup background. */
-    const COLOR_PRESETS = ["#fff3a0", "#d9f3ff", "#ffd6e7", "#d8f5d0", "#ffe0b8", "#e6dcff", "#ffffff", "#222222"];
-    const colorBoxes = { about: "about", favorites: "favorites", hobbies: "hobbies", fun_facts: "funFacts" };
-    const colorKeys = [...Object.keys(colorBoxes), "card_bg"];
-    const colorInputs = {};
-    function buildColorPicker(key, anchor, startColor, resetLabel, paint) {
-      const wrap = document.createElement("div");
-      wrap.className = "pf-color";
-      wrap.id = "color-" + key;
-      wrap.innerHTML = '<span class="pf-color-title">Card color</span><div class="pf-swatches"></div><div class="pf-color-row"><input type="text" maxlength="7" placeholder="#rrggbb" aria-label="Color hex code"><button type="button" class="btn ghost"></button></div>';
-      wrap.querySelector(".pf-color-title").textContent = key === "card_bg" ? "Background" : "Card color";
-      wrap.querySelector("button.btn").textContent = resetLabel;
-      anchor.insertAdjacentElement("afterend", wrap);
-      const swatches = wrap.querySelector(".pf-swatches");
-      const hex = wrap.querySelector('input[type="text"]');
-      const buttons = COLOR_PRESETS.map(color => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "pf-swatch";
-        button.style.background = color;
-        button.title = color;
-        button.setAttribute("aria-label", "Use " + color);
-        button.onclick = () => { hex.value = color; refresh(); };
-        swatches.appendChild(button);
-        return button;
-      });
-      const custom = document.createElement("label");
-      custom.className = "pf-swatch pf-custom";
-      custom.title = "Pick any color";
-      const wheel = document.createElement("input");
-      wheel.type = "color";
-      wheel.value = startColor;
-      wheel.setAttribute("aria-label", "Custom color wheel");
-      custom.appendChild(wheel);
-      swatches.appendChild(custom);
-      const refresh = () => {
-        const typed = hex.value.trim().toLowerCase();
-        const valid = HEX_COLOR.test(typed);
-        if (valid) wheel.value = typed;
-        buttons.forEach(button => button.classList.toggle("on", valid && button.title === typed));
-        const isCustom = valid && !COLOR_PRESETS.includes(typed);
-        custom.classList.toggle("on", isCustom);
-        custom.style.background = isCustom ? typed : "";
-        paint(valid ? typed : null);
-      };
-      wheel.oninput = () => { hex.value = wheel.value; refresh(); };
-      hex.oninput = refresh;
-      wrap.querySelector("button.btn").onclick = () => { hex.value = ""; refresh(); };
-      colorInputs[key] = { hex, refresh };
-      refresh();
-    }
-
-    /* the background preview shows the color classmates will see, including the automatic one */
-    function refreshBackground() {
-      const chosen = colorInputs.card_bg.hex.value.trim();
-      const cardColors = {};
-      Object.keys(colorBoxes).forEach(key => { cardColors[key] = colorInputs[key].hex.value.trim(); });
-      const effective = profileBackground(cardColors, chosen);
-      $("bgPreview").style.backgroundColor = effective || "#fff8cf";
-      $("bgPreviewLabel").textContent = HEX_COLOR.test(chosen) ? "Your chosen background"
-        : effective ? "Automatic: matches your most-used card color"
-        : "Automatic: follows your personality color";
-    }
-
-    Object.entries(colorBoxes).forEach(([key, boxId]) => {
-      const area = $(boxId);
-      buildColorPicker(key, area.nextElementSibling, CARD_DEFAULTS[key], "Use default", color => {
-        paintCard(area, color || CARD_DEFAULTS[key]);
-        if (colorInputs.card_bg) refreshBackground();
-      });
-    });
-    buildColorPicker("card_bg", $("bgPreview"), "#e6dcff", "Automatic", refreshBackground);
-
-    const setColor = (key, value) => {
-      colorInputs[key].hex.value = value || "";
-      colorInputs[key].refresh();
-    };
-
-    /* profile card follows the name, nickname and about fields */
-    function refreshHero() {
-      const name = $("fullName").value.trim() || "Your name";
-      const nick = $("nickname").value.trim();
-      const node = $("heroName");
-      node.textContent = name;
-      if (nick && hasNewFields) {
-        const span = document.createElement("span");
-        span.className = "pf-nick";
-        span.textContent = " (" + nick.toLowerCase() + ")";
-        node.appendChild(span);
-      }
-      const about = $("about").value.trim();
-      $("heroAbout").textContent = about.length > 140 ? about.slice(0, 140).trimEnd() + "..." : about;
-    }
-    $("fullName").addEventListener("input", refreshHero);
-    $("nickname").addEventListener("input", refreshHero);
-    $("about").addEventListener("input", refreshHero);
-
-    function quizLink(text, cls) {
-      const link = el("a", cls, text);
-      link.href = "personality.html";
-      return link;
-    }
-
-    /* personality: the profile card (left) and the Personality card (right) */
-    function renderPersonality() {
-      const slot = $("heroMbtiAvatar");
-      const line = $("heroPersonality");
-      const body = $("personalityBody");
-      slot.replaceChildren();
-      line.replaceChildren();
-      body.replaceChildren();
-
-      if (personalityError) {
-        body.appendChild(el("p", "msg err", personalityError + " (Run migration_personality.sql and then migration_personality_no_gender.sql in the Supabase SQL Editor, then refresh.)"));
-        return;
-      }
-
-      if (!personality) {
-        const hint = el("div", "pf-quiz-hint");
-        hint.append("No personality type yet.", document.createElement("br"), quizLink("Take the quiz", "btn ghost"));
-        line.appendChild(hint);
-
-        body.appendChild(el("p", "", "Take a short quiz of " + Mbti.QUESTIONS.length + " statements to find your personality type. Your type and its character then show on your profile card. It can only be added by finishing the quiz."));
-        const actions = el("div", "pf-personality-actions");
-        actions.appendChild(quizLink("Take the quiz", "btn"));
-        body.appendChild(actions);
-        return;
-      }
-
-      slot.appendChild(Mbti.avatarNode(personality.mbti, "md"));
-      line.appendChild(Mbti.chipNode(personality.mbti));
-      line.appendChild(el("p", "mbti-tagline", Mbti.TYPES[personality.mbti].tagline));
-
-      body.appendChild(Mbti.personalityNode(personality));
-      const actions = el("div", "pf-personality-actions");
-      actions.appendChild(quizLink("Retake the quiz", "btn ghost"));
-      actions.appendChild(el("small", "", "Taken on " + new Date(personality.taken_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })));
-      body.appendChild(actions);
-    }
-
-    async function init() {
-      ctx = await requireAuth();
-      if (!ctx) return;
-      renderBar(ctx, "profile");
-      if (ctx.mustChangePassword) {
-        document.querySelector(".wrap").classList.add("pf-locked");
-        $("pageTitle").textContent = "Change your password";
-        $("passwordBox").open = true;
-        $("passwordBox").querySelector(".pf-details-body").appendChild(msg); // the save bar is hidden here
-        return;
-      }
-      $("heroRole").textContent = profileTitle(ctx.profile);
-      $("heroNumber").textContent = ctx.profile.student_number || "";
-
-      const { data: pRows, error: pError } = await sb.rpc("get_member_personality", { p_user_id: ctx.user.id });
-      personalityError = pError ? pError.message : "";
-      personality = (Array.isArray(pRows) ? pRows[0] : pRows) || null;
-      renderPersonality();
-
-      const base = "email,full_name,birth_date,contacts,about,avatar_url";
-      let { data, error } = await sb.from("profiles").select(base + ",nickname,favorites,hobbies,fun_facts,about_color,favorites_color,hobbies_color,fun_facts_color,card_bg_color").eq("id", ctx.user.id).single();
-      if (error && /nickname|favorites|hobbies|fun_facts|column/i.test(error.message)) {
-        // Database not upgraded yet: keep the old profile page working and hide the new fields.
-        hasNewFields = false;
-        $("nicknameField").style.display = "none";
-        $("getToKnow").style.display = "none";
-        $("bgCard").style.display = "none";
-        colorKeys.forEach(key => { $("color-" + key).style.display = "none"; });
-        ({ data, error } = await sb.from("profiles").select(base).eq("id", ctx.user.id).single());
-        if (!error) show("Run migration_profile_nickname_online.sql and then migration_card_colors.sql in the Supabase SQL Editor to turn on nicknames, the Get to know me notes and card colors.", true);
-      }
-      if (error) { show(error.message, true); return; }
-      $("nickname").value = data.nickname || "";
-      $("favorites").value = data.favorites || "";
-      $("hobbies").value = data.hobbies || "";
-      $("funFacts").value = data.fun_facts || "";
-      if (hasNewFields) colorKeys.forEach(key => setColor(key, data[key + "_color"]));
-      $("fullName").value = data.full_name || "";
-      $("birthDate").value = data.birth_date || "";
-      currentEmail = (data.email && !data.email.endsWith("@login.portalis.invalid")) ? data.email : "";
-      $("email").value = currentEmail;
-      if (ctx.user.new_email) {
-        show("Waiting for you to confirm " + ctx.user.new_email + ". Open the link in the email Supabase sent there. Until then your saved email does not change.", false);
-      }
-      $("contacts").value = data.contacts || "";
-      $("about").value = data.about || "";
-      avatarUrl = data.avatar_url || "";
-      $("avatar").src = avatarUrl || "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="100%" height="100%" fill="#f6b8dc"/><text x="50%" y="56%" text-anchor="middle" font-size="48">?</text></svg>');
-      refreshHero();
-      refreshCounters();
-    }
-    $("photo").onchange = async () => {
-      if (!ctx) { show("Profile is still loading. Try again in a moment.", true); return; }
-      const file = $("photo").files[0];
-      if (!file) return;
-      $("fileName").textContent = file.name;
-      if (!file.type.startsWith("image/") || file.size > 3 * 1024 * 1024) {
-        show("Choose an image under 3 MB.", true); $("photo").value = "";
-        $("fileName").textContent = "Image only, up to 3 MB";
-        return;
-      }
-      show("Uploading picture...", false);
-      const path = ctx.user.id + "/profile";
-      const { error } = await sb.storage.from("avatars").upload(path, file, { upsert: true, contentType: file.type });
-      if (error) { show(error.message, true); return; }
-      const { data } = sb.storage.from("avatars").getPublicUrl(path);
-      avatarUrl = data.publicUrl + "?v=" + Date.now();
-      $("avatar").src = avatarUrl;
-      show("Picture uploaded. Save your profile to apply it.", false);
-    };
-    $("save").onclick = async () => {
-      try {
-        const fullName = $("fullName").value.trim();
-        if (!fullName) { show("Enter your full name.", true); return; }
-        const birthDate = $("birthDate").value;
-        const todayParts = new Intl.DateTimeFormat("en-US", {
-          timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit"
-        }).formatToParts(new Date());
-        const todayPart = type => todayParts.find(part => part.type === type).value;
-        const manilaToday = todayPart("year") + "-" + todayPart("month") + "-" + todayPart("day");
-        if (birthDate && birthDate > manilaToday) { show("Birthday cannot be in the future.", true); return; }
-        const enteredEmail = $("email").value.trim().toLowerCase();
-        if (enteredEmail && (!$("email").validity.valid || enteredEmail.endsWith(".invalid"))) {
-          show("Enter a valid email address.", true); return;
-        }
-        if (!enteredEmail && currentEmail) {
-          show("A confirmed email cannot be removed here. Ask an admin, or enter a different email.", true); return;
-        }
-        const cardColors = {};
-        if (hasNewFields) {
-          for (const key of colorKeys) {
-            const typed = colorInputs[key].hex.value.trim();
-            if (typed && !HEX_COLOR.test(typed)) { show("Colors must be hex codes like #ffcc00 (include the #).", true); return; }
-            cardColors[key + "_color"] = typed ? typed.toLowerCase() : null;
-          }
-        }
-        $("save").disabled = true;
-        show("Saving...", false);
-
-        // 1) Normal profile fields. The email column is protected: it only changes after the
-        //    student confirms the new address from the email Supabase sends.
-        const changes = {
-          full_name: fullName,
-          birth_date: birthDate || null,
-          contacts: $("contacts").value.trim() || null,
-          about: $("about").value.trim() || null,
-          avatar_url: avatarUrl || null
-        };
-        if (hasNewFields) {
-          changes.nickname = $("nickname").value.trim() || null;
-          changes.favorites = $("favorites").value.trim() || null;
-          changes.hobbies = $("hobbies").value.trim() || null;
-          changes.fun_facts = $("funFacts").value.trim() || null;
-          Object.assign(changes, cardColors);
-        }
-        const { data: saved, error } = await sb.from("profiles").update(changes).eq("id", ctx.user.id).select("id,birth_date");
-        if (error) { show("Could not save your profile: " + error.message, true); return; }
-        if (!saved || saved.length === 0) {
-          show("Nothing was saved: the database refused the update. Run migration_profile_email_confirm.sql in the Supabase SQL Editor.", true);
-          return;
-        }
-        if (saved[0].birth_date !== (birthDate || null)) {
-          show("Your profile was saved, but the birthday did not change. Run migration_profile_birthday_edit.sql in the Supabase SQL Editor.", true);
-          return;
-        }
-        ctx.profile.full_name = fullName;
-        if (hasNewFields) nickCache[ctx.user.id] = changes.nickname || "";
-
-        // 2) New email: Supabase emails a confirmation link to the NEW address.
-        if (enteredEmail && enteredEmail !== currentEmail) {
-          const redirect = location.origin + location.pathname;
-          const { error: emailError } = await sb.auth.updateUser({ email: enteredEmail }, { emailRedirectTo: redirect });
-          if (emailError) {
-            let msgText = emailError.message || "Could not request the email change.";
-            if (/rate limit|too many|seconds/i.test(msgText)) msgText += " (Supabase limits how often confirmation emails can be sent. Wait a bit and try again.)";
-            else if (/not authorized/i.test(msgText)) msgText += " (Supabase's built-in mailer only sends to your team. Set up custom SMTP in Supabase.)";
-            else if (/already.*registered|already been|exists/i.test(msgText)) msgText = "That email address is already used by another account.";
-            show("Profile saved, but the email change failed: " + msgText, true);
-            return;
-          }
-          show("Profile saved. A confirmation email was sent to " + enteredEmail + ". Open the link in it to finish; your email only changes after you confirm. Check spam too.", false);
-          return;
-        }
-        show("Profile saved.", false);
-      } catch (e) {
-        show("Unexpected error: " + (e && e.message ? e.message : e), true);
-      } finally { $("save").disabled = false; }
-    };
-    $("previewPublic").onclick = () => { if (ctx) openMemberProfile(ctx.user.id); };
-    document.querySelectorAll(".pw-eye").forEach(eye => {
-      eye.onclick = () => {
-        const input = eye.previousElementSibling;
-        const show = input.type === "password";
-        input.type = show ? "text" : "password";
-        eye.setAttribute("aria-pressed", String(show));
-        eye.setAttribute("aria-label", show ? "Hide password" : "Show password");
-      };
-    });
-    function confirmRemembered() {
-      return new Promise(resolve => {
-        const dialog = el("div", "modal-backdrop");
-        const box = el("div", "modal-card");
-        box.setAttribute("role", "dialog");
-        box.setAttribute("aria-modal", "true");
-        box.append(el("h2", "", "Do you remember your new password?"));
-        box.appendChild(el("p", "", "Make sure you remember it. When you click Yes you will be logged out and must log in again with the new password."));
-        const no = el("button", "ghost", "No, go back");
-        const yes = el("button", "", "Yes, I remember it");
-        const answer = value => { dialog.remove(); resolve(value); };
-        no.onclick = () => answer(false);
-        yes.onclick = () => answer(true);
-        dialog.onclick = e => { if (e.target === dialog) answer(false); };
-        box.append(no, document.createTextNode(" "), yes);
-        dialog.appendChild(box);
-        document.body.appendChild(dialog);
-        no.focus();
-      });
-    }
-    $("changePassword").onclick = async () => {
-      const password = $("newPassword").value;
-      if (password.length < 8) { show("Password must be at least 8 characters.", true); return; }
-      if (password === "@Default") { show("Choose a password other than the default one.", true); return; }
-      if (password !== $("confirmPassword").value) { show("Passwords do not match.", true); return; }
-      if (!(await confirmRemembered())) return;
-      $("changePassword").disabled = true;
-      const { error } = await sb.auth.updateUser({ password });
-      if (error) { $("changePassword").disabled = false; show(error.message, true); return; }
-      try { sessionStorage.setItem("portalis_logout_reason", "Password updated. Log in with your new password."); } catch (_) {}
-      const { error: signOutError } = await sb.auth.signOut();
-      if (signOutError) { show("Password updated, but logging out failed: " + signOutError.message, true); return; }
-      location.href = "index.html";
-    };
-    init();
-  </script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/core/common.js"></script>
+  <script src="assets/js/features/mbti.js"></script>
+  <script src="assets/js/pages/profile.js?v=1"></script>
 </body>
 </html>

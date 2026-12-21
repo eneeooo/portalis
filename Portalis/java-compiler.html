@@ -1,16 +1,45 @@
 <!doctype html>
+<!--
+  ============================================================================
+  PORTALIS | Java compiler   (java-compiler.html)
+  ============================================================================
+  What it is  : Java workspace: CodeMirror editor, problems list and an interactive terminal. Code runs on Judge0.
+                UI glue is in features/java-compiler.js, the pure logic (build program, lint, explain errors) is in features/java-tools.js.
+  Who can open: Any logged-in class member (java-compiler.js calls requireAuth).
+  Styles      : 1. assets/css/style.css
+                2. codemirror@5.65.20/codemirror.min.css (CDN)
+                3. codemirror@5.65.20/foldgutter.min.css (CDN)
+                4. codemirror@5.65.20/show-hint.min.css (CDN)
+  Scripts     : 1. @supabase/supabase-js@2.119.0/supabase.js (CDN)
+                2. codemirror@5.65.20/codemirror.min.js (CDN)
+                3. codemirror@5.65.20/clike.min.js (CDN)
+                4. codemirror@5.65.20/active-line.min.js (CDN)
+                5. codemirror@5.65.20/matchbrackets.min.js (CDN)
+                6. codemirror@5.65.20/closebrackets.min.js (CDN)
+                7. codemirror@5.65.20/comment.min.js (CDN)
+                8. codemirror@5.65.20/foldcode.min.js (CDN)
+                9. codemirror@5.65.20/foldgutter.min.js (CDN)
+                10. codemirror@5.65.20/brace-fold.min.js (CDN)
+                11. codemirror@5.65.20/show-hint.min.js (CDN)
+                12. assets/js/config.js
+                13. assets/js/core/common.js
+                14. assets/js/features/java-tools.js?v=2
+                15. assets/js/features/java-compiler.js?v=3
+  Order matters: styles later in the list override earlier ones; scripts run top to bottom
+                (config.js defines the Supabase client 'sb', core/common.js needs it).
+  ============================================================================
+-->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Portalis - Java compiler</title>
     <meta name="description" content="Write and run Java in the browser with plain-English error help, an interactive terminal, and saved projects." />
-    <link rel="icon" href="icons/portalis-192.png" type="image/png" />
-    <link rel="icon" href="icons/icon-192.png" type="image/png" />
+    <link rel="icon" href="assets/images/icons/portalis-192.png" type="image/png" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="icons/portalis-apple-touch.png" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="apple-touch-icon" href="assets/images/icons/portalis-apple-touch.png" />
+    <link rel="stylesheet" href="assets/css/style.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/lib/codemirror.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/addon/fold/foldgutter.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/addon/hint/show-hint.min.css" />
@@ -30,6 +59,7 @@
         <p>Any class name works, so you can paste code without changing it.</p>
       </div>
 
+      <!-- Workspace: editor, problems list and interactive terminal -->
       <section class="java-app" aria-label="Java coding workspace">
         <div class="java-toolbar">
           <input id="projectTitle" class="java-name" maxlength="80" autocomplete="off" aria-label="Project name" placeholder="Project name" />
@@ -141,9 +171,9 @@
     <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/addon/fold/foldgutter.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/addon/fold/brace-fold.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/addon/hint/show-hint.min.js"></script>
-    <script src="config.js"></script>
-    <script src="common.js"></script>
-    <script src="java-tools.js?v=2"></script>
-    <script src="java-compiler.js?v=3"></script>
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/core/common.js"></script>
+    <script src="assets/js/features/java-tools.js?v=2"></script>
+    <script src="assets/js/features/java-compiler.js?v=3"></script>
   </body>
 </html>

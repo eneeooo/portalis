@@ -1,3 +1,10 @@
+/* ==========================================================================
+   Portalis | Unique bead shop styles
+   File      : assets/css/features/beadbox.css
+   Loaded by : beadshop.html (customer) and beadorders.html (seller).
+               Standalone: these two pages do not load style.css.
+   ========================================================================== */
+
 :root {
   --blue: #2447e8;
   --navy: #14247a;

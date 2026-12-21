@@ -19,7 +19,7 @@ hosted on GitHub Pages and deployed automatically on every push to main.
   Frontend       22 HTML pages, about 8,000 lines of shared JavaScript
   Backend        Supabase (Auth, Postgres, Storage, Edge Functions)
   Hosting        GitHub Pages with GitHub Actions
-  Database       SQL migration scripts under sql/
+  Database       SQL setup and migration scripts under sql/
 
 2. TECHNOLOGY STACK
 ------------------------------------------------------------------------------
@@ -39,7 +39,7 @@ hosted on GitHub Pages and deployed automatically on every push to main.
 ------------------------------------------------------------------------------
   Browser (static pages on GitHub Pages)
       |
-      |-- Supabase client (config.js, publishable key)
+      |-- Supabase client (assets/js/config.js, publishable key)
       |       |-- Auth ............ sessions and password changes
       |       |-- Postgres ........ tables, RLS policies, SQL functions
       |       |-- Storage ......... approved memory photos, event notices
@@ -62,6 +62,7 @@ hosted on GitHub Pages and deployed automatically on every push to main.
   Post notes, comments, wishes             Yes        Yes       Yes
   Approve / reject / delete notes          No         Yes       Yes
   Manage reviewers and subjects            No         Yes       Yes
+  Create and give badges                   No         Yes       Yes
   Manage funds and payments                No         Yes       Yes
   Mark attendance                          No         Yes       Yes
   Add events and edit class schedule       No         Yes       Yes
@@ -182,32 +183,47 @@ hosted on GitHub Pages and deployed automatically on every push to main.
     folder to GitHub Pages.
   - Deploy Supabase functions: redeploys the Edge Functions whenever
     supabase/functions or supabase/config.toml changes.
-  - Database changes are kept as ordered SQL migration scripts in sql/.
+  - Database changes are kept as SQL migration scripts in sql/migrations/ (setup scripts in sql/setup/).
   - Setup steps are in the project's internal notes, not in this report.
 
 8. PROJECT STRUCTURE
 ------------------------------------------------------------------------------
-  Portalis/        Website: pages, scripts, styles, avatars, icons, logos,
-                   songs, and the PWA manifest
-  sql/             Database setup and migration scripts
+  Portalis/        The website, published as-is to GitHub Pages
+    *.html         One file per page, markup only (kept at the top so every URL stays the same)
+    manifest.webmanifest   PWA manifest
+    assets/css/style.css   Shared stylesheet (has a table of contents at the top)
+    assets/css/pages/      One stylesheet per page that has page-only styles
+    assets/css/features/   Styles of a feature: beadbox, birthday-card, mbti
+    assets/js/config.js    Supabase client (loaded first)
+    assets/js/core/        common.js (shared logic), semester.js and tabs.js
+    assets/js/pages/       One script per page (its logic, e.g. funds.js for funds.html)
+    assets/js/features/    attendance-export, beadbox, birthday-card, calendar,
+                           java-compiler, java-tools, mbti
+    assets/images/         avatars/ (16 personality types), icons/, logos/
+    assets/audio/songs/    Birthday-card songs (the workflow writes songs.json here)
+  sql/setup/       Database setup scripts
+  sql/migrations/  Database migration scripts (note: .gitignore excludes *.sql)
   supabase/        Edge Functions (TypeScript) and config
+  scripts/         Helper scripts (download_playlist.py)
   .github/         GitHub Actions workflows
-  docs/            Project documentation
+  docs/            Project documentation (this report and PROJECT-STRUCTURE.md)
   README.md        Short project introduction shown on GitHub
 
+  Page-by-page and file-by-file details: docs/PROJECT-STRUCTURE.md
+
   Key frontend files
-    common.js              Shared logic: auth, roles, UI, notes, profiles
-    funds.html             Class funds and payments
-    attendance.html        Attendance sheet and exports
-    attendance-export.js   XLSX / PDF export for attendance
-    calendar.js            Top-bar widget and month calendar
-    schedule.html          Weekly class schedule
-    memories.html          Photo memories
-    reviewer.html          Reviewers and quizzes
-    manage.html            Reviewer and quiz editor
-    java-compiler.*        Java workspace (page and logic)
-    birthday-card.*        Birthday cards, confetti, and song
-    mbti.* / personality.html   Personality quiz
+    assets/js/core/common.js               Shared logic: auth, roles, UI, notes, profiles
+    funds.html + pages/funds.js            Class funds and payments
+    attendance.html + pages/attendance.js  Attendance sheet and exports
+    assets/js/features/attendance-export.js   XLSX / PDF export for attendance
+    assets/js/features/calendar.js         Top-bar widget and month calendar
+    schedule.html + pages/schedule.js      Weekly class schedule
+    memories.html + pages/memories.js      Photo memories
+    reviewer.html + pages/reviewers.js     Reviewers and quizzes
+    manage.html + pages/manage-reviewers.js   Reviewer and quiz editor
+    java-compiler.html + features/java-*.js   Java workspace (page and logic)
+    features/birthday-card.*               Birthday cards, confetti, and song
+    features/mbti.* + personality.html + pages/personality-quiz.js   Personality quiz
 
 9. SUMMARY
 ------------------------------------------------------------------------------

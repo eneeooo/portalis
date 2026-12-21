@@ -19,9 +19,26 @@
 | Role | Access |
 | --- | --- |
 | **Student** | View and contribute to class content |
-| **Officer** | Moderate content and manage funds, attendance, events, and reviewers |
+| **Officer** | Moderate content and manage funds, attendance, events, reviewers, and badges |
 | **Admin** | Full control, including accounts and suggestions |
 
 ## Built With
 
 HTML5 · CSS3 · JavaScript · Supabase · GitHub Pages
+
+## Project Structure
+
+```
+Portalis/            the website (published to GitHub Pages)
+  *.html             one file per page (markup only)
+  assets/css/        style.css (shared), pages/ (one page each), features/
+  assets/js/         config.js, core/ (common.js), features/, pages/ (one script per page)
+  assets/images/     avatars/, icons/, logos/
+  assets/audio/      songs/ (birthday card)
+sql/                 setup/ and migrations/ (run in the Supabase SQL Editor)
+supabase/            Edge Functions
+scripts/             helper scripts
+docs/                project report and PROJECT-STRUCTURE.md
+```
+
+Full details, including what every page and file does and who can open it, are in [docs/PROJECT-STRUCTURE.md](docs/PROJECT-STRUCTURE.md).

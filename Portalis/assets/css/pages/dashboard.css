@@ -1,0 +1,22 @@
+/* ==========================================================================
+   Portalis - page styles: Notes page (dashboard.html)
+   --------------------------------------------------------------------------
+   File      : assets/css/pages/dashboard.css
+   Loaded by : dashboard.html only, AFTER assets/css/style.css, so these rules can override the shared ones.
+   Contains  : The password-reset alert banner that admins see above the notes board: the bell, the name chips and the button.
+               Everything else on this page comes from style.css and features/birthday-card.css.
+   Moved here from the <style> block that used to sit inside the HTML file
+   (same rules, same order, only the indentation changed).
+   ========================================================================== */
+
+.reset-alert { margin: 0 0 16px; padding: 14px; border: 3px solid #000; background: #fff3a0; box-shadow: 5px 5px 0 #000; animation: resetAlertIn 0.35s ease-out; }
+.reset-alert-head { display: flex; align-items: center; gap: 10px; }
+.reset-alert-bell { font-size: 28px; line-height: 1; transform-origin: 50% 0; animation: resetBell 1.6s ease-in-out infinite; }
+.reset-alert-title { margin: 0; font-size: 20px; }
+.reset-alert-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; padding: 0; list-style: none; }
+.reset-alert-list li { padding: 4px 12px; border: 2px solid #000; border-radius: 999px; background: #fff; }
+.reset-alert-list small { opacity: 0.75; }
+.reset-alert button { margin: 0; }
+@keyframes resetAlertIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes resetBell { 0%, 60%, 100% { transform: rotate(0); } 10% { transform: rotate(16deg); } 20% { transform: rotate(-14deg); } 30% { transform: rotate(10deg); } 40% { transform: rotate(-8deg); } 50% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .reset-alert, .reset-alert-bell { animation: none; } }

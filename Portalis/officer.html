@@ -1,186 +1,104 @@
 <!DOCTYPE html>
+<!--
+  ============================================================================
+  PORTALIS | Officer desk   (officer.html)
+  ============================================================================
+  What it is  : Officer desk. One tab per job: Review queue, All notes, Subjects, Semester and Badges.
+  Who can open: Officer accounts only. Anyone else (admins included) is sent to dashboard.html.
+  Styles      : 1. assets/css/style.css
+                2. katex@0.16.11/katex.min.css (CDN)
+  Scripts     : 1. @supabase/supabase-js@2.119.0/supabase.js (CDN)
+                2. katex@0.16.11/katex.min.js (CDN)
+                3. katex@0.16.11/auto-render.min.js (CDN)
+                4. assets/js/config.js
+                5. assets/js/core/common.js
+                6. assets/js/core/semester.js
+                7. assets/js/core/tabs.js
+                8. assets/js/features/badge-manager.js
+                9. assets/js/pages/officer.js (page logic)
+  Order matters: styles later in the list override earlier ones; scripts run top to bottom
+                (config.js defines the Supabase client 'sb', core/common.js needs it).
+  ============================================================================
+-->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Portalis - Officer</title>
-    <meta name="description" content="Officer review queue: approve class notes, moderate comments, and manage reviewers." />
-    <link rel="icon" href="icons/icon-192.png" type="image/png" />
+    <meta name="description" content="Officer desk: approve class notes, manage reviewer subjects and the semester, and give badges." />
+    <link rel="icon" href="assets/images/icons/portalis-192.png" type="image/png" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="icons/portalis-apple-touch.png" />
-  <link rel="stylesheet" href="style.css">
+    <link rel="apple-touch-icon" href="assets/images/icons/portalis-apple-touch.png" />
+  <link rel="stylesheet" href="assets/css/style.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 </head>
 <body>
-  <div class="wrap">
+  <div class="wrap admin-page">
     <div id="bar"></div>
+    <header class="page-head accent-pink">
+      <div>
+        <h2>Officer</h2>
+        <p class="hint page-sub">Review notes, manage reviewers and the semester, and give badges.</p>
+      </div>
+    </header>
     <p id="msg" class="msg" role="status"></p>
 
-    <section aria-labelledby="queueTitle">
-      <h2 id="queueTitle">Review queue <span id="qcount" class="badge"></span></h2>
+    <!-- Tab strip. Each button's data-pane names the pane below that it shows. -->
+    <div class="admin-tabs" role="tablist" aria-label="Officer sections">
+      <button type="button" role="tab" id="tab-queue" class="admin-tab tone-pink on" data-pane="queue" aria-selected="true" aria-controls="pane-queue">
+        <span class="admin-tab-icon" aria-hidden="true">📝</span><span class="admin-tab-label">Review queue</span><strong id="qcount" class="admin-tab-count"></strong>
+      </button>
+      <button type="button" role="tab" id="tab-notes" class="admin-tab tone-blue" data-pane="notes" aria-selected="false" aria-controls="pane-notes">
+        <span class="admin-tab-icon" aria-hidden="true">🗂️</span><span class="admin-tab-label">All notes</span><strong id="notesCount" class="admin-tab-count"></strong>
+      </button>
+      <button type="button" role="tab" id="tab-subjects" class="admin-tab tone-purple" data-pane="subjects" aria-selected="false" aria-controls="pane-subjects">
+        <span class="admin-tab-icon" aria-hidden="true">📚</span><span class="admin-tab-label">Subjects</span><strong id="subjCount" class="admin-tab-count"></strong>
+      </button>
+      <button type="button" role="tab" id="tab-semester" class="admin-tab tone-green" data-pane="semester" aria-selected="false" aria-controls="pane-semester">
+        <span class="admin-tab-icon" aria-hidden="true">🗓️</span><span class="admin-tab-label">Semester</span>
+      </button>
+      <button type="button" role="tab" id="tab-badges" class="admin-tab tone-yellow" data-pane="badges" aria-selected="false" aria-controls="pane-badges">
+        <span class="admin-tab-icon" aria-hidden="true">🏅</span><span class="admin-tab-label">Badges</span><strong id="badgeCount" class="admin-tab-count"></strong>
+      </button>
+    </div>
+
+    <!-- Panes: one section per tab; only the selected one is visible. -->
+    <section id="pane-queue" class="admin-pane" role="tabpanel" aria-labelledby="tab-queue">
       <p class="hint">Notes stay private to their author until you approve them.</p>
       <div id="queue" class="board" style="margin-top:34px"></div>
-      <p id="qempty" class="empty" style="display:none">Nothing waiting for review.</p>
+      <div id="qempty" class="admin-empty" style="display:none"><span class="admin-empty-icon" aria-hidden="true">🎉</span><strong>All caught up</strong><span class="hint">Nothing waiting for review.</span></div>
     </section>
 
-    <section class="section" aria-labelledby="allNotesTitle">
-      <h2 id="allNotesTitle">All notes</h2>
-      <div id="filters" class="filters" style="margin-top:12px"></div>
+    <section id="pane-notes" class="admin-pane" role="tabpanel" aria-labelledby="tab-notes" hidden>
+      <div id="filters" class="filters" style="margin-top:4px"></div>
       <div id="board" class="board"></div>
     </section>
 
-    <section class="section" aria-labelledby="subjTitle">
-      <h2 id="subjTitle">📚 Reviewer subjects</h2>
-      <p class="hint">Group subjects by year and semester, set their order, and choose which ones every student sees on the Reviewers page.</p>
-      <div id="subjectManager" style="margin-top:12px"></div>
+    <section id="pane-subjects" class="admin-pane" role="tabpanel" aria-labelledby="tab-subjects" hidden>
+      <p class="hint">Group the Reviewers subjects by year and semester, set their order, and choose which ones students can see.</p>
+      <div id="subjectManager"></div>
     </section>
 
-    <section class="section" aria-labelledby="semTitle">
-      <h2 id="semTitle">🗓️ Semester</h2>
+    <section id="pane-semester" class="admin-pane" role="tabpanel" aria-labelledby="tab-semester" hidden>
       <p class="hint">Choose the current semester and set when each semester starts. Schedule and Attendance follow these.</p>
-      <div id="semesterManager" style="margin-top:12px"></div>
+      <div id="semesterManager"></div>
     </section>
 
+    <section id="pane-badges" class="admin-pane" role="tabpanel" aria-labelledby="tab-badges" hidden>
+      <p class="hint">Make badges and give them to students. They show on the student's profile card.</p>
+      <div id="badgeManager" class="badge-layout"><div id="badgePanel" class="badge-panel"></div><div id="badgeGrid" class="badge-grid"></div></div>
+    </section>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-  <script src="config.js"></script>
-  <script src="common.js"></script>
-  <script src="semester.js"></script>
-  <script>
-    let ctx, notes = [], filter = "all";
-    const msg = document.getElementById("msg");
-    function err(text) { msg.className = "msg err"; msg.textContent = text; }
-    function ok(text) { msg.className = "msg ok"; msg.textContent = text; }
-
-    async function init() {
-      ctx = await requireAuth();
-      if (!ctx) return;
-      if (ctx.role !== "officer") { location.href = "dashboard.html"; return; }
-      renderBar(ctx, "officer");
-      await loadNotes();
-      await renderSubjectManager(document.getElementById("subjectManager"), (text, isError) => { if (isError) err(text); else ok(text); });
-      await renderSemesterManager(document.getElementById("semesterManager"), (text, isError) => { if (isError) err(text); else ok(text); });
-    }
-
-    async function loadNotes() {
-      const { data, error } = await sb.from("notes").select("*").order("created_at", { ascending: false });
-      if (error) { err(error.message); return; }
-      try {
-        const titles = await loadStaffAuthorTitles(data.map(note => note.user_id));
-        notes = data.map(note => ({ ...note, staff_title: titles[note.user_id] }));
-      } catch (titleError) {
-        err(titleError.message);
-        return;
-      }
-      render();
-    }
-
-    async function setStatus(note, status, reason) {
-      const { error } = await sb.from("notes").update({ status, reject_reason: reason || null }).eq("id", note.id);
-      if (error) { err(error.message); return; }
-      note.status = status;
-      note.reject_reason = reason || null;
-      ok(status === "approved" ? "Approved. It is now on the public board." : "Rejected.");
-      render();
-    }
-
-    async function setPriority(note, priority) {
-      const { error } = await sb.from("notes").update({ priority }).eq("id", note.id);
-      if (error) { err(error.message); return; }
-      note.priority = priority;
-      render();
-    }
-
-    async function saveNote(note, changes) {
-      const { error } = await sb.from("notes").update(changes).eq("id", note.id);
-      if (error) { err(error.message); return false; }
-      Object.assign(note, changes);
-      ok("Note updated.");
-      render();
-      return true;
-    }
-
-    async function saveSubnotes(note, subnotes) {
-      const { error } = await sb.from("notes").update({ subnotes }).eq("id", note.id);
-      if (error) { err(error.message); return; }
-      note.subnotes = subnotes;
-      render();
-    }
-
-    function reviewActions(note) {
-      const actions = [];
-      if (note.status !== "approved") {
-        const approve = el("button", "", "Approve");
-        approve.onclick = () => setStatus(note, "approved");
-        actions.push(approve);
-      }
-      if (note.status !== "rejected") {
-        const reject = el("button", "ghost", note.status === "approved" ? "Unpublish" : "Reject");
-        reject.onclick = () => {
-          const reason = prompt("Reason (optional, the author will see it):", "");
-          if (reason === null) return;
-          setStatus(note, "rejected", reason.trim());
-        };
-        actions.push(reject);
-      }
-      const remove = el("button", "ghost", "Delete");
-      remove.onclick = async () => {
-        if (!confirm("Delete this note permanently?")) return;
-        const { error } = await sb.from("notes").delete().eq("id", note.id);
-        if (error) err(error.message);
-        else {
-          notes = notes.filter(item => item.id !== note.id);
-          render();
-        }
-      };
-      actions.push(remove);
-      return actions;
-    }
-
-    function render() {
-      const pending = notes.filter(note => note.status === "pending").sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-      document.getElementById("qcount").textContent = pending.length;
-      const queue = document.getElementById("queue");
-      queue.innerHTML = "";
-      document.getElementById("qempty").style.display = pending.length ? "none" : "block";
-      pending.forEach(note => queue.appendChild(noteCard(note, {
-        showStatus: true,
-        canPrioritize: true,
-        onPriority: setPriority,
-        canEdit: true,
-        onSubs: saveSubnotes,
-        actions: [noteEditAction(note, saveNote), ...reviewActions(note)]
-      })));
-
-      const filters = document.getElementById("filters");
-      filters.innerHTML = "";
-      [["all", "All"], ["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"]].forEach(([status, label]) => {
-        const count = status === "all" ? notes.length : notes.filter(note => note.status === status).length;
-        const button = el("button", "fbtn" + (filter === status ? " active" : ""), label + " (" + count + ")");
-        button.onclick = () => { filter = status; render(); };
-        filters.appendChild(button);
-      });
-
-      const board = document.getElementById("board");
-      board.innerHTML = "";
-      notes
-        .filter(note => filter === "all" || note.status === filter)
-        .sort((a, b) => ORDER.indexOf(a.priority) - ORDER.indexOf(b.priority))
-        .forEach(note => board.appendChild(noteCard(note, {
-          showStatus: true,
-          canPrioritize: true,
-          onPriority: setPriority,
-          canEdit: true,
-          onSubs: saveSubnotes,
-          actions: [noteEditAction(note, saveNote), ...reviewActions(note)]
-        })));
-    }
-
-    init();
-  </script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/core/common.js"></script>
+  <script src="assets/js/core/semester.js"></script>
+  <script src="assets/js/core/tabs.js"></script>
+  <script src="assets/js/features/badge-manager.js"></script>
+  <script src="assets/js/pages/officer.js?v=2"></script>
 </body>
 </html>

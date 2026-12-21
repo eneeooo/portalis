@@ -33,7 +33,7 @@ async function run(fn) {
 
 const mascot = () => {
   const img = el("img", "mascot");
-  img.src = "logos/unique-logo.webp";
+  img.src = "assets/images/logos/unique-logo.webp";
   img.alt = "";
   return img;
 };

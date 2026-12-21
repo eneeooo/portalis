@@ -1,0 +1,142 @@
+/* ==========================================================================
+   Portalis - page styles: Manage reviewers page (manage.html)
+   --------------------------------------------------------------------------
+   File      : assets/css/pages/manage.css
+   Loaded by : manage.html only, AFTER assets/css/style.css, so these rules can override the shared ones.
+   Contains  : The reviewer/quiz editor (rvm-*): header, topic board, sticky save bar, quiz question rows and the formatting guide.
+   Moved here from the <style> block that used to sit inside the HTML file
+   (same rules, same order, only the indentation changed).
+   ========================================================================== */
+
+/* ==========================================================================
+   MANAGE REVIEWERS - sticky-note desk (scoped to .rvm-page, nothing else changes)
+   ========================================================================== */
+.rvm-page { --yellow: #fff3a0; --pink: #f6b8dc; --blue: #cde8ff; --green: #cdeec7; --orange: #ffc17a; --lav: #e3d6ff; }
+
+/* header */
+.rvm-hero { max-width: 680px; margin: 4px auto 6px; text-align: center; }
+.rvm-title { position: relative; display: inline-block; margin: 0 0 8px; padding: 0 10px; isolation: isolate; }
+.rvm-title::after {
+  content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 3px; height: 0.55em;
+  background: var(--pink); transform: rotate(-1.2deg);
+}
+.rvm-sub { margin: 0 auto; font-size: 19px; line-height: 1.3; }
+
+/* a card = one note on the desk */
+.rvm-card {
+  position: relative; margin: 38px 0 28px; padding: 28px 20px 20px;
+  border: 3px solid #000; background: var(--paper, #fff); box-shadow: 6px 6px 0 #000;
+}
+.rvm-card::before {
+  content: ""; position: absolute; top: -13px; left: 50%; width: 78px; height: 22px;
+  border: 1px solid rgba(0, 0, 0, 0.15); background: rgba(255, 255, 255, 0.75);
+  transform: translateX(-50%) rotate(-2deg); pointer-events: none;
+}
+.rvm-card > h3, .rvm-head h3 { margin: 0 0 12px; }
+.rvm-step {
+  position: absolute; top: -20px; left: 16px; display: grid; place-items: center; width: 40px; height: 40px;
+  border: 3px solid #000; border-radius: 50%; background: #000; color: #fff;
+  font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 20px;
+}
+.rvm-card > .hint:first-of-type { margin-top: 0; }
+
+/* step 1: topic board */
+.rvm-search input {
+  max-width: 400px; padding-left: 42px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 13px center / 20px;
+}
+.rvm-board { margin-top: 6px; }
+.rvm-subject {
+  margin: 14px 0 0; padding: 10px 12px 12px; background: #fff;
+  border: 2px solid #000; border-left: 12px solid var(--paper, #f6b8dc); box-shadow: 3px 3px 0 #000;
+}
+.rvm-subject-head { display: flex; align-items: center; gap: 10px; }
+.rvm-subject-head .code { margin: 0; flex: none; }
+.rvm-subject-name { font-weight: bold; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
+.rvm-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+button.rvm-topic-btn {
+  margin: 0; padding: 5px 13px; border: 2px solid #000; background: #fff; color: #000;
+  box-shadow: 2px 2px 0 #000; font-size: 17px; text-align: left;
+}
+button.rvm-topic-btn:hover { background: var(--yellow); color: #000; box-shadow: 3px 3px 0 #000; }
+button.rvm-topic-btn.on, button.rvm-topic-btn.on:hover { background: #000; color: #fff; box-shadow: none; transform: translate(2px, 2px); }
+button.rvm-topic-btn:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+
+details.rvm-new { margin-top: 20px; border: 2px dashed #000; background: #fff; }
+details.rvm-new[open] { border-style: solid; box-shadow: 3px 3px 0 #000; }
+details.rvm-new > summary {
+  padding: 10px 14px; cursor: pointer; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 1.2rem;
+}
+details.rvm-new > summary:hover { background: var(--yellow); }
+details.rvm-new > summary:focus-visible { outline: 3px solid #000; outline-offset: -3px; }
+.rvm-new-body { padding: 4px 14px 16px; }
+
+/* step 2: sticky save bar */
+.rvm-savebar {
+  position: sticky; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  margin: 18px -6px -6px; padding: 10px 12px;
+  border: 3px solid #000; background: var(--yellow); box-shadow: 4px 4px 0 #000;
+}
+.rvm-savebar button, .rvm-savebar .btn { margin: 0; }
+.rvm-savebar .rv-dirty { margin-left: 0; }
+button.rvm-danger { margin-left: auto; border-color: #b00020; background: #fff; color: #b00020; }
+button.rvm-danger:hover { background: #b00020; color: #fff; box-shadow: 3px 3px 0 #000; }
+
+/* step 3: add questions */
+.rvm-page .tabs { margin: 4px auto 20px; }
+.rvm-format { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 10px 0 14px; }
+.rvm-format > div { padding: 8px 10px; border: 2px solid #000; background: #fff; box-shadow: 2px 2px 0 #000; }
+.rvm-format b { display: block; margin-bottom: 4px; }
+.rvm-format pre { margin: 0; font: 14px/1.45 Consolas, "Cascadia Mono", "Courier New", monospace; white-space: pre-wrap; }
+.rvm-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.rvm-actions button { margin: 10px 0 0; }
+
+/* question cards */
+.rvm-page .qrow {
+  margin: 14px 0; padding: 12px 14px; border: 2px solid #000; background: #fff; box-shadow: 3px 3px 0 #000;
+}
+.rvm-qhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+.rvm-qnum {
+  display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px;
+  background: #000; color: #fff; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 16px;
+}
+.rvm-qtype { padding: 0 8px; border: 2px solid #000; background: var(--paper, #fff3a0); font-size: 15px; }
+.rvm-qtype.mcq { --paper: #cde8ff; }
+.rvm-qtype.tf { --paper: #f6b8dc; }
+.rvm-qtype.id { --paper: #cdeec7; }
+.rvm-qprompt { overflow-wrap: anywhere; }
+.rvm-page .qrow ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.rvm-page .qrow li { padding: 3px 10px; border-left: 4px solid #000; background: #faf7ef; overflow-wrap: anywhere; }
+.rvm-page .qrow li.key { background: var(--green); font-weight: bold; }
+.rvm-ans { margin-top: 8px; padding: 3px 10px; border-left: 4px solid #000; background: var(--green); font-weight: bold; overflow-wrap: anywhere; }
+.rvm-page .qrow .rvm-del { flex: none; }
+.rvm-page .qrow > input[type="checkbox"] { flex: none; margin-top: 6px; }
+
+/* results */
+.rvm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 0 0 18px; }
+.rvm-tile { padding: 10px 12px; border: 2px solid #000; background: var(--t, #fff); box-shadow: 3px 3px 0 #000; }
+.rvm-tile b { display: block; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-weight: normal; font-size: 30px; line-height: 1.1; }
+.rvm-page #resultsChart { margin: 0 0 18px; padding: 10px 14px; border: 2px solid #000; background: #fff; }
+.rvm-page #resultsChart h3 { font-size: 1.15rem; }
+.rvm-page .scroll { border: 2px solid #000; background: #fff; }
+
+@media (max-width: 560px) {
+  .rvm-card { padding: 26px 12px 16px; }
+  .rvm-savebar { margin-left: -4px; margin-right: -4px; }
+  button.rvm-danger { margin-left: 0; }
+  .rvm-subject { border-left-width: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .rvm-page * { transition: none !important; } }
+
+/* formatting guide: same look as the event format guide (dashed cream box, black table header) */
+.rvm-page .rv-help { margin: 10px 0; padding: 8px 12px; overflow: visible; border: 2px dashed #000; border-radius: 0; background: #fffdf0; box-shadow: none; }
+.rvm-page .rv-help summary { padding: 0; background: none; color: #000; font-weight: bold; cursor: pointer; }
+.rvm-page .rv-help summary:hover { background: none; }
+.rvm-page .rv-help > .scroll, .rvm-page .rv-help > .hint { margin: 10px 0 0; }
+.rvm-page .rv-guide { border: 0; background: #fff; font-size: 16px; }
+.rvm-page .rv-guide th, .rvm-page .rv-guide td { border: 2px solid #000; }
+.rvm-page .rv-guide th { background: #fff; color: #000; font-weight: bold; }
+.rvm-page .rv-guide tr:first-child th { background: #000; color: #fff; font-weight: normal; }
+.rvm-page .rv-guide td, .rvm-page .rv-guide tr:nth-child(even) td { background: #fff; }
+.rvm-page .rv-guide-code { padding: 6px 8px; border: 2px solid #000; border-radius: 0; background: #fff; }

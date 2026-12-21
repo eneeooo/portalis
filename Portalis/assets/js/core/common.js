@@ -1,4 +1,31 @@
-/* Portalis shared helpers (load after config.js) */
+/* ==========================================================================
+   Portalis | shared helpers
+   --------------------------------------------------------------------------
+   File      : assets/js/core/common.js
+   Needs     : assets/js/config.js first (it defines the Supabase client `sb`).
+   Used by   : almost every page after login (the bead-shop pages, diagnose.html and the public
+               log-in / sign-up / password-help pages do not load it).
+
+   WHAT IS IN HERE (in file order; search for the function name):
+     Names and titles   LABEL, PRIORITY_ICON, ORDER, CLASS_TITLES, profileTitle(), staffTitle(),
+                        loadNicknames(), loadStaffAuthorTitles(), staffAuthorName()
+     Profile hover menu showProfilePop(), hideProfilePop()
+     Small helpers      el() (build a DOM node), fmtDate(), functionErrorMessage()
+     Session + access   isAccountGone(), forceSignOut(), startSessionWatch(), requireAuth()
+                        (requireAuth is the gate every protected page calls first)
+     Top bar            makeMenuToggle(), makeDropdown(), makeBarClock(), makeBarWeather(), renderBar()
+     Fund balance       refreshFundBalance(), renderFundButton() (bottom-right button when money is owed)
+     Avatars + toasts   initialsOf(), avatarNode(), showToast()
+     Member profile     paintCard(), zodiacFor(), birthdayCountdown(), memberBadgesNode(),
+                        loadMbti() (loads features/mbti.js + css on demand), openMemberProfile()
+     Who's online       startPresence(), renderOnlineButton(), refreshOnlineUI()
+     Math + logout      renderMath() (KaTeX), confirmLogout(), openSuggestion()
+     Rich text          renderContent(), renderRich() (reviewer text), renderFlow() (flowcharts)
+     Subject manager    renderSubjectManager() (Admin and Officer pages)
+     Note cards         noteCard(), noteEditAction()
+     Quiz tools         shuffle(), parseBulk(), generateQuestions()
+     Reactions          REACTIONS, createReactions() (emoji reactions on notes, memories and comments)
+   ========================================================================== */
 const LABEL = { urgent: "Urgent", high: "High", medium: "Medium", neutral: "Neutral", low: "Low" };
 const PRIORITY_ICON = { urgent: "\ud83d\udd25", high: "\u26a1", medium: "\ud83d\udccc", neutral: "\ud83d\udcac", low: "\ud83c\udf31" };
 const ORDER = ["urgent", "high", "medium", "neutral", "low"];
@@ -368,7 +395,7 @@ function loadCalendarScript() {
   if (!calendarScriptPromise) {
     calendarScriptPromise = new Promise(resolve => {
       const script = document.createElement("script");
-      script.src = "calendar.js?v=1";
+      script.src = "assets/js/features/calendar.js?v=1";
       script.onload = resolve;
       script.onerror = resolve; // the clock still works without the calendar popup
       document.head.appendChild(script);
@@ -849,10 +876,10 @@ function loadMbti() {
     mbtiLoading = new Promise((resolve, reject) => {
       const css = document.createElement("link");
       css.rel = "stylesheet";
-      css.href = "mbti.css";
+      css.href = "assets/css/features/mbti.css";
       document.head.appendChild(css);
       const script = document.createElement("script");
-      script.src = "mbti.js";
+      script.src = "assets/js/features/mbti.js";
       script.onload = () => resolve(window.Mbti);
       script.onerror = () => reject(new Error("mbti.js could not be loaded."));
       document.head.appendChild(script);
@@ -1755,7 +1782,7 @@ function appendRichText(parent, text) {
 
 /* ---------- subject manager (Admin and Officer) ----------
    Groups subjects by year / semester and sets their order. The Reviewers page picks the
-   current semester's subjects from the class schedule by itself. Needs sql/migration_subject_groups.sql. */
+   current semester's subjects from the class schedule by itself. Needs sql/migrations/migration_subject_groups.sql. */
 const GROUP_SUGGESTIONS = [
   "First Year - First Semester", "First Year - Second Semester",
   "Second Year - First Semester", "Second Year - Second Semester",

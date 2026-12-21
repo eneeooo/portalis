@@ -1,0 +1,47 @@
+/* ==========================================================================
+   Portalis - page styles: Class schedule page (schedule.html)
+   --------------------------------------------------------------------------
+   File      : assets/css/pages/schedule.css
+   Loaded by : schedule.html only, AFTER assets/css/style.css, so these rules can override the shared ones.
+   Contains  : Weekly timetable (sched-*) and the wallpaper export (wp-*).
+   Moved here from the <style> block that used to sit inside the HTML file
+   (same rules, same order, only the indentation changed).
+   ========================================================================== */
+
+.sched-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sched-controls select { width: auto; min-width: 140px; margin: 0; }
+.sched-controls .compose-btn { margin: 0; }
+.sched-sec-label { font-weight: bold; }
+.wp-menu { position: relative; display: inline-block; }
+.wp-menu[hidden], .wp-options[hidden] { display: none; }
+.wp-circle { width: 40px; height: 40px; min-width: 0; min-height: 0; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #000; border-radius: 50%; background: #fff; color: #000; box-shadow: 3px 3px 0 #000; cursor: pointer; }
+.wp-circle svg { width: 20px; height: 20px; }
+.wp-options { position: absolute; top: calc(100% + 10px); left: 0; display: flex; gap: 10px; z-index: 20; }
+.wp-options:not([hidden]) .wp-pill { animation: wp-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: top left; }
+.wp-options.wp-right { left: auto; right: 0; }
+.wp-options.wp-right .wp-pill { transform-origin: top right; }
+.wp-options:not([hidden]) .wp-pill:nth-child(2) { animation-delay: 0.06s; }
+.wp-circle[aria-expanded="true"] { background: #4fc1b0; }
+.wp-circle svg { transition: transform 0.2s; }
+.wp-circle[aria-expanded="true"] svg { transform: translateY(2px); }
+@keyframes wp-pop { from { opacity: 0; transform: translateY(-10px) scale(0.6); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .wp-options .wp-pill, .wp-circle svg { animation: none !important; transition: none; } }
+.wp-pill { margin: 0; padding: 6px 16px; border: 2px solid #000; background: #fff; color: #000; font: inherit; font-weight: bold; box-shadow: 3px 3px 0 #000; cursor: pointer; white-space: nowrap; }
+.wp-pill:hover, .wp-circle:hover { background: #4fc1b0; }
+.sched-staff { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+.sched-staff button { margin: 0; }
+.sched-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; align-items: start; }
+.sched-day { padding: 12px; border: 3px solid #000; background: #fff; box-shadow: 5px 5px 0 #000; min-width: 0; }
+.sched-day.today { box-shadow: 5px 5px 0 #4fc1b0; background: #f2fffc; }
+.sched-day h3 { margin: 0 0 8px; }
+.sched-none { margin: 0; }
+.sched-item { margin: 0 0 8px; padding: 8px 10px; border: 2px solid #000; background: #fffdf0; overflow-wrap: anywhere; }
+.sched-item:last-child { margin-bottom: 0; }
+.sched-item.now { background: #4fc1b0; box-shadow: 3px 3px 0 #000; }
+.sched-item.now .sched-meta { opacity: 1; }
+.sched-time { font-weight: bold; font-size: 15px; }
+.sched-subject { margin-top: 2px; }
+.sched-meta { margin-top: 2px; font-size: 14px; opacity: 0.8; }
+.sched-tba { margin-top: 16px; }
+.sched-editor textarea { width: 100%; box-sizing: border-box; font: 15px/1.4 Consolas, "Courier New", monospace; }
+.sched-line { margin: 2px 0; }

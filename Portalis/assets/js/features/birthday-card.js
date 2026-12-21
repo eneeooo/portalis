@@ -1,13 +1,13 @@
 /* Portalis birthday card
-   - Colorful canvas animation (4 styles) that runs exactly as long as the chosen song in the song/ folder
+   - Colorful canvas animation (4 styles) that runs exactly as long as the chosen song in the assets/audio/songs/ folder
    - Admin and officer pick the song + style, add ONE photo, and are the only ones who see "Download video"
    - Everyone else only gets the play button
    Needs: config.js (sb) and common.js (el) loaded first. */
 (function () {
   "use strict";
 
-  var SONG_DIR = "song/";
-  var SONG_LIST_URL = SONG_DIR + "songs.json"; // written by the deploy workflow from the files in song/
+  var SONG_DIR = "assets/audio/songs/";
+  var SONG_LIST_URL = SONG_DIR + "songs.json"; // written by the deploy workflow from the files in assets/audio/songs/
   var DEFAULT_SONG = "maligayang-bati.mp3";
   var BUCKET = "birthday";
   var MUXER_URL = "https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js";
@@ -979,7 +979,7 @@
     if (a.readyState >= 1) return Promise.resolve(a.duration);
     return new Promise(function (resolve, reject) {
       a.addEventListener("loadedmetadata", function () { resolve(a.duration); }, { once: true });
-      a.addEventListener("error", function () { reject(new Error("Could not load song/" + file)); }, { once: true });
+      a.addEventListener("error", function () { reject(new Error("Could not load assets/audio/songs/" + file)); }, { once: true });
     });
   }
   // Song length for the idle preview, read with its own element so it never disturbs the playing song.
@@ -990,13 +990,13 @@
         var a = new Audio();
         a.preload = "metadata";
         a.onloadedmetadata = function () { resolve(a.duration); };
-        a.onerror = function () { delete durations[file]; reject(new Error("Could not load song/" + file)); };
+        a.onerror = function () { delete durations[file]; reject(new Error("Could not load assets/audio/songs/" + file)); };
         a.src = songUrl(file);
       });
     }
     return durations[file];
   }
-  // song/songs.json is generated at deploy time from the files in the song folder.
+  // assets/audio/songs/songs.json is generated at deploy time from the files in that folder.
   var songListPromise = null;
   function loadSongList() {
     if (!songListPromise) {
@@ -1121,7 +1121,7 @@
     if (!window.Mp4Muxer) throw unsupported("Video writer missing.");
 
     var resp = await fetch(songUrl(st.song));
-    if (!resp.ok) throw new Error("Could not load song/" + st.song);
+    if (!resp.ok) throw new Error("Could not load assets/audio/songs/" + st.song);
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) throw unsupported("No audio decoder.");
     var actx = new AC();
@@ -1406,7 +1406,7 @@
       try {
         await audio.play();
       } catch (e) {
-        setStatus("Could not play song/" + st.song + ". Check that the song file is uploaded.", true);
+        setStatus("Could not play assets/audio/songs/" + st.song + ". Check that the song file is uploaded.", true);
         if (recorder && recorder.state !== "inactive") { discard = true; try { recorder.stop(); } catch (_) {} }
         resetToIdle();
         return;
@@ -1506,7 +1506,7 @@
     }
     function settingsError(e) {
       var msg = (e && e.message) || "Could not save the choice.";
-      return /birthday_settings/i.test(msg) ? "Run sql/migration_birthday_settings.sql in Supabase first." : msg;
+      return /birthday_settings/i.test(msg) ? "Run sql/migrations/migration_birthday_settings.sql in Supabase first." : msg;
     }
 
     if (opts.isAdmin) {
@@ -1583,7 +1583,7 @@
           if (newPath) await sb.storage.from(BUCKET).remove([newPath]);
           setStatus("");
           var msg = (e && e.message) || "Could not save the photo.";
-          if (/relation .*birthday_photos|bucket not found/i.test(msg)) msg = "Run sql/migration_birthday_photo.sql in Supabase first.";
+          if (/relation .*birthday_photos|bucket not found/i.test(msg)) msg = "Run sql/migrations/migration_birthday_photo.sql in Supabase first.";
           notify(msg, true);
         }
         photoBtn.disabled = false;

@@ -1,0 +1,18 @@
+/* ==========================================================================
+   Portalis - page styles: Log-in page (index.html)
+   --------------------------------------------------------------------------
+   File      : assets/css/pages/index.css
+   Loaded by : index.html only, AFTER assets/css/style.css, so these rules can override the shared ones.
+   Contains  : Show/hide-password eye button (.pw-field), the 'Forgot password?' link (.forgot-link) and the hidden-modal rule.
+   Moved here from the <style> block that used to sit inside the HTML file
+   (same rules, same order, only the indentation changed).
+   ========================================================================== */
+
+.pw-field { position: relative; }
+.pw-field input { padding-right: 46px; }
+.pw-field .pw-eye, .pw-field .pw-eye:hover { position: absolute; top: 0; right: 0; bottom: 0; width: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; background: none; color: #000; border: 0; box-shadow: none; cursor: pointer; }
+.pw-field .pw-eye:focus-visible { outline: 3px solid #000; outline-offset: -3px; }
+.pw-field .pw-eye .pw-slash { display: none; }
+.pw-field .pw-eye[aria-pressed="true"] .pw-slash { display: block; }
+.modal-backdrop[hidden] { display: none; }
+.forgot-link, .forgot-link:hover { display: block; margin: 10px auto 0; padding: 2px 4px; background: none; color: #000; border: 0; box-shadow: none; text-decoration: underline; cursor: pointer; }

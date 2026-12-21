@@ -1,5 +1,48 @@
 @import url("https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Permanent+Marker&display=swap");
 
+/* ==========================================================================
+   Portalis | shared stylesheet (every page except the bead shop)
+   --------------------------------------------------------------------------
+   File : assets/css/style.css
+
+   Page-only rules live in assets/css/pages/<page>.css and feature rules in
+   assets/css/features/. THIS file is one long cascade: later rules win, so do not
+   reorder blocks. Search for the text of a section title below to jump to it.
+
+   The first part of the file (before the first banner) holds the base styles and the
+   rules that grew with the early pages: log-in, top bar, notes board, tabs, Java
+   compiler, profile, confessions, funds and birthdays. Search a class name to find them
+   (for example .auth, .bar, .note, .java-app, .profile, .confession, .fund, .birthday).
+
+   SECTIONS WITH A BANNER (in file order):
+     - v3: navigation, tabs, review, comments, reviewers, quiz
+     - REVIEWER NOTES (college-notes look): paper, marker headings, highlighters
+     - MANAGE REVIEWERS: editor, live preview, formatting guide
+     - ATTENDANCE
+     - AVATARS, TOASTS, MEMBER PROFILE
+     - WHO'S ONLINE
+     - ATTENDANCE PRINT (8.5 x 13 in long bond)
+     - SEE-PROFILE HOVER MENU, NICKNAMES, "GET TO KNOW ME"
+     - ATTENDANCE v2: single-date pager, black text, compact totals
+     - MEMORIES
+     - Desktop top bar (981px and up): profile + actions on row 1, grouped links on row 2
+     - Class funds + Attendance redesign
+         . Class funds
+         . Attendance
+     - Admin, Confessions, Memories redesign
+         . Admin
+         . Confessions
+         . Memories
+     - School calendar: bar clock, popup, grid, event cards
+     - Phone polish across the site
+     - Notes 2.0: posted notes + New note form, birthdays on the calendar
+     - SUBJECT GROUPS: Admin -> Subjects, Officer -> Reviewer subjects, Reviewers page
+     - Rough bond paper for the reviewer + faded colours
+     - REVIEWER PAPER: notebook sheet + sticky-note colours that fade out
+         . class schedule
+     - Washed-out reviewer colours: soft pastels so the letters stand out
+   ========================================================================== */
+
 :root {
   --low: #b9f0b0; /* green  */
   --medium: #fff3a0; /* yellow */

@@ -1,5 +1,5 @@
 /* Portalis personality (MBTI): types, quiz questions, scoring, avatars, result card.
-   Load after common.js (it uses el()) and put mbti.css next to it. */
+   Load after common.js (it uses el()) and load assets/css/features/mbti.css with it. */
 (function () {
   const GROUPS = {
     analyst:  { label: "Analyst",  body: "#c9b6f2", bg: "#efe8ff" },
@@ -156,14 +156,14 @@
   }
 
   /* ---------- DOM helpers ---------- */
-  /* Avatars: avatars/<TYPE>.svg (one per type, e.g. avatars/INTJ.svg).
+  /* Avatars: assets/images/avatars/<TYPE>.svg (one per type, e.g. INTJ.svg).
      size: "sm" | "md" | "lg" | "xl" (see mbti.css) */
   function avatarNode(type, size) {
     const info = TYPES[type];
     if (!info) throw new Error("Unknown personality type: " + type);
     const box = el("span", "mbti-avatar " + (size || "md"));
     const img = el("img");
-    img.src = "avatars/" + type + ".svg";
+    img.src = "assets/images/avatars/" + type + ".svg";
     img.alt = type + " " + info.name;
     img.loading = "lazy";
     box.appendChild(img);
