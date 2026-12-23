@@ -40,12 +40,12 @@ async function renderSemesterManager(root, notify) {
       ".sem-table { width: 100%; border-collapse: collapse; }",
       ".sem-table th, .sem-table td { border: 2px solid #000; padding: 8px 10px; text-align: left; }",
       ".sem-table th { background: #e2e5eb; color: #000; }",
-      ".sem-table td { background: #fff; color: #000; vertical-align: middle; }",
+      ".sem-table td { background: var(--term); color: #000; vertical-align: middle; }",
       ".sem-table th:last-child, .sem-table td:last-child { text-align: center; }",
-      ".sem-table tr.sem-current td { background: #c9f2d3; font-weight: bold; }",
+      ".sem-table tr.sem-current td { font-weight: bold; }",
       ".sem-table input { margin: 0; width: 100%; min-width: 150px; box-sizing: border-box; }",
       ".sem-table tr.sem-current input { font-weight: normal; }",
-      ".sem-table tr.sem-done td { background: #eceef2; color: #8a8f99; }",
+      ".sem-table tr.sem-done td { color: #6b7080; }",
       ".sem-table tr.sem-done input { background: #f4f5f8; color: #8a8f99; border-color: #8a8f99; }"
     ].join("\n");
     document.head.appendChild(style);
@@ -58,6 +58,10 @@ async function renderSemesterManager(root, notify) {
       : e.message));
     return;
   }
+  /* each row takes the color of that semester's Perfect badge */
+  const { data: badges, error: badgeError } = await sb.from("badges").select("auto_term,color").eq("auto_rule", "no_absent");
+  if (badgeError) { root.appendChild(el("p", "msg err", badgeError.message)); return; }
+  const colors = new Map(badges.map(b => [b.auto_term, b.color]));
   const reload = () => renderSemesterManager(root, notify);
   const current = rows.find(r => r.is_current);
 
@@ -97,6 +101,7 @@ async function renderSemesterManager(root, notify) {
   const inputs = [];
   rows.forEach(r => {
     const tr = document.createElement("tr");
+    tr.style.setProperty("--term", colors.get(r.term));
     tr.appendChild(el("td", "", termLabel(r.term)));
     const input = document.createElement("input");
     input.type = "date";

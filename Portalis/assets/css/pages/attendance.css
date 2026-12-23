@@ -1,0 +1,263 @@
+/*
+ * Portalis | Attendance page styles   (attendance.html)
+ *
+ * Phone first: everything below is written for a narrow screen, and the
+ * min-width media queries at the bottom of each part add the roomier desktop
+ * layout. Print and the export dialog are at the very end.
+ *
+ * Needs assets/css/style.css loaded first (fonts, buttons, .card, .page-head).
+ * Mark colours are shared by the pill, the buttons and the date summary:
+ *   present #2e9d57   late #f0a30a   absent #d64545   excused #4a8fe7   no prof #8d8d8d
+ */
+
+/* ---------- heading and stat cards ---------- */
+.att-heading .hint { margin: 0 0 4px; max-width: 640px; }
+
+.att-stats { display: grid; gap: 6px; margin: 6px 0 18px; padding: 10px 14px; background: #fff3a0; border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
+.att-stats:empty { display: none; }
+.att-stats p { margin: 0; font-size: 13px; opacity: .75; }
+.att-bar { display: grid; grid-template-columns: 7.5rem 1fr 3.5rem; align-items: center; gap: 8px; padding: 4px 8px; border: 2px solid #000; font-size: 14px; }
+.att-bar strong { text-align: right; white-space: nowrap; }
+.att-bar-track { height: 12px; overflow: hidden; background: #fff; border: 2px solid #000; }
+.att-bar-fill { display: block; height: 100%; }
+.att-bar.tone-green { background: #c9f2d3; }
+.att-bar.tone-green .att-bar-fill { background: #2e9d57; }
+.att-bar.tone-blue { background: #cfe6ff; }
+.att-bar.tone-blue .att-bar-fill { background: #4a8fe7; }
+.att-bar.tone-pink { background: #f9cfe3; }
+.att-bar.tone-pink .att-bar-fill { background: #d6478f; }
+
+/* ---------- staff: add a class date ---------- */
+.att-tools { padding: 0; }
+.att-tools > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 8px 16px; cursor: pointer; list-style: none; font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 1.2rem; }
+.att-tools > summary::-webkit-details-marker { display: none; }
+.att-tools > summary::after { content: "+"; font-size: 1.5rem; line-height: 1; }
+.att-tools[open] > summary::after { content: "\2013"; }
+.att-tools-body { padding: 0 16px 14px; }
+.att-add { display: grid; grid-template-columns: 1fr; gap: 10px; align-items: end; }
+.att-add button { width: 100%; min-height: 44px; margin: 0; }
+
+/* ---------- the sheet card: semester, date strip, subject ---------- */
+.att-card { padding: 12px 10px; }
+.att-termbar { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.att-termbar label { margin: 0; font-weight: bold; }
+
+/* semester cards: "1Y 2S" with the number of class dates on the card */
+/* one row: heading and "More" | semester cards | print button */
+.att-termbar.att-termbar-cards { display: grid; grid-template-columns: auto minmax(0, max-content) auto; grid-template-areas: "label cards print" "more cards print"; justify-content: start; align-items: stretch; column-gap: 10px; row-gap: 0; }
+.att-termbar-cards label { grid-area: label; align-self: start; max-width: 5.5em; line-height: 1.2; }
+.att-terms { grid-area: cards; position: relative; display: flex; gap: 8px; padding: 0 5px 4px 0; overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.att-page button.att-term { position: relative; flex: 0 0 168px; display: flex; flex-flow: row wrap; align-items: center; align-content: center; gap: 2px 6px; min-height: 56px; margin: 0; padding: 5px 8px; background: #fff; color: #000; border: 2px solid #000; box-shadow: 3px 3px 0 #000; text-align: left; scroll-snap-align: start; }
+.att-page button.att-term:hover { background-color: #fff0f8; color: #000; box-shadow: 3px 3px 0 #000; }
+.att-page button.att-term.on, .att-page button.att-term.on:hover { background-color: #f6b8dc; box-shadow: 4px 4px 0 #000; }
+.att-page button.att-term-more { grid-area: more; position: relative; align-self: end; justify-self: start; width: auto; min-height: 0; margin: 0 0 4px; padding: 0; background: transparent; color: #000; border: 0; box-shadow: none; font-size: 11px; line-height: 1.2; opacity: .45; }
+.att-page button.att-term-more::after { content: ""; position: absolute; inset: -8px -10px; }   /* bigger tap area than the small text */
+.att-page button.att-export-btn { grid-area: print; display: flex; align-items: center; justify-content: center; width: 52px; min-width: 52px; margin: 0 0 4px; padding: 0; box-shadow: 3px 3px 0 #000; }
+.att-page button.att-term-more:hover, .att-page button.att-term-more:focus-visible { background: #cfe6ff; opacity: 1; }
+/* sticky-note look: dotted paper, graduation cap, folded corner */
+.att-page button.att-term { background-image: radial-gradient(rgba(0, 0, 0, .13) 1px, transparent 1.5px); background-size: 10px 10px; }
+.att-page button.att-term:not(.att-term-empty)::after { content: ""; position: absolute; right: 0; bottom: 0; border-style: solid; border-width: 0 0 10px 10px; border-color: transparent transparent #fff #000; }
+.att-term-code { flex-basis: 100%; justify-self: start; font-family: Arial, Helvetica, sans-serif; font-weight: bold; font-size: .95rem; line-height: 1.3; background: linear-gradient(#ffe94d, #ffe94d) left / 4.6em 100% no-repeat; padding: 0 4px; }
+.att-term-name { font-size: 11px; line-height: 1.2; opacity: .75; }
+.att-term-dates { padding: 0 6px; background: #fff3a0; border: 1.5px solid #000; border-radius: 999px; font-size: 11px; font-weight: bold; line-height: 1.5; }
+.att-page button.att-term.att-term-empty, .att-page button.att-term.att-term-empty:hover { background: #f4f4f4; border-style: dashed; box-shadow: none; opacity: .6; cursor: default; }
+.att-term-empty .att-term-dates { background: transparent; border-color: transparent; font-weight: normal; padding-left: 0; }
+.att-term-tag { position: absolute; top: 3px; right: 4px; padding: 0 5px; background: #2e9d57; color: #fff; border: 1.5px solid #000; border-radius: 999px; font-size: 9px; line-height: 1.5; }
+
+.att-pager { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 12px; }
+.att-pager-mid { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.att-pager-count { font-size: 13px; opacity: .75; white-space: nowrap; }
+
+/* date strip: tear-off calendar pages that swipe sideways and fade out at both edges */
+.att-strip { position: relative; display: flex; gap: 10px; width: 100%; padding: 6px 20px 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent); }
+.att-page button.att-day { flex: 0 0 64px; display: flex; flex-direction: column; align-items: center; gap: 0; margin: 0; padding: 0 0 8px; overflow: hidden; background: #fff; color: #000; border: 2px solid #000; border-radius: 10px; scroll-snap-align: center; line-height: 1.15; transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease; }
+.att-page button.att-day:hover { background: #fff0f8; color: #000; transform: translateY(-2px); box-shadow: 2px 3px 0 #000; }
+.att-page button.att-day.on, .att-page button.att-day.on:hover { background: #f6b8dc; box-shadow: 3px 4px 0 #000; transform: translateY(-2px); font-weight: bold; }
+.att-day-mon { align-self: stretch; padding: 3px 0; border-bottom: 2px solid #000; background: #f1f1f1; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.att-day.today .att-day-mon { background: #ffd43b; }
+.att-day.on .att-day-mon { background: #000; color: #fff; }
+.att-day-num { padding-top: 5px; font-size: 26px; }
+.att-day-wd { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+.att-day-dot { width: 9px; height: 9px; margin-top: 5px; border: 1.5px solid #000; border-radius: 50%; background: #fff; }
+.att-day-dot.dot-full { background: #2e9d57; }
+.att-day-dot.dot-part { background: #f0a30a; }
+
+.att-chips { display: flex; gap: 6px; padding-bottom: 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.att-page button.att-chip { flex: none; min-height: 40px; margin: 0; padding: 4px 14px; background: #fff; color: #000; border: 2px solid #000; border-radius: 0; white-space: nowrap; }
+.att-page button.att-chip:hover { background: #fff0f8; color: #000; box-shadow: 2px 2px 0 #000; }
+.att-page button.att-chip.on, .att-page button.att-chip.on:hover { background: #f6b8dc; color: #000; box-shadow: 2px 2px 0 #000; font-weight: bold; }
+/* a chosen filter takes the colour of its mark, like the badges and buttons on the cards */
+.att-page button.att-chip[data-filter="present"].on, .att-page button.att-chip[data-filter="present"].on:hover { background: #2e9d57; color: #fff; }
+.att-page button.att-chip[data-filter="late"].on, .att-page button.att-chip[data-filter="late"].on:hover { background: #f0a30a; color: #1b1b1b; }
+.att-page button.att-chip[data-filter="absent"].on, .att-page button.att-chip[data-filter="absent"].on:hover { background: #d64545; color: #fff; }
+.att-page button.att-chip[data-filter="excused"].on, .att-page button.att-chip[data-filter="excused"].on:hover { background: #4a8fe7; color: #fff; }
+.att-page button.att-chip[data-filter="none"].on, .att-page button.att-chip[data-filter="none"].on:hover { background: #d9d9d9; color: #000; }
+
+/* ---------- summary of the chosen date ---------- */
+.att-summary:empty { display: none; }
+.att-summary { margin: 4px 0 12px; padding: 10px 12px; background: #fffbe0; border: 2px solid #000; }
+.att-summary-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin-bottom: 8px; }
+.att-summary-head strong { font-family: "Permanent Marker", "Comic Sans MS", cursive; font-weight: normal; font-size: 1.15rem; }
+.att-summary-head span { font-size: 14px; opacity: .8; }
+.att-meter { display: flex; height: 14px; overflow: hidden; border: 2px solid #000; border-radius: 999px; background: #fff; }
+.att-meter i { display: block; min-width: 4px; }
+.att-counts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.att-counts li { display: inline-flex; align-items: center; gap: 5px; }
+.att-dot { display: inline-block; width: 10px; height: 10px; border: 1.5px solid #000; border-radius: 50%; }
+.m-present { background: #2e9d57; }
+.m-late { background: #f0a30a; }
+.m-absent { background: #d64545; }
+.m-excused { background: #4a8fe7; }
+.m-noprof { background: #8d8d8d; }
+.m-none { background: #fff; }
+.att-meter i.m-none { background: repeating-linear-gradient(45deg, #fff, #fff 4px, #e6e6e6 4px, #e6e6e6 8px); }
+
+/* ---------- staff tools for the date ---------- */
+.att-date-tools-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.att-date-tools-row:empty { display: none; }
+.att-page button.att-mini { width: 100%; min-height: 44px; margin: 0; padding: 4px 8px; background: #fff; color: #000; border: 2px solid #000; font-size: 15px; }
+.att-page button.att-mini:hover { background: #000; color: #fff; box-shadow: none; }
+.att-page button.att-mini:active { transform: translate(2px, 2px); }
+.att-page button.att-mini-primary { background: #c9f2d3; }
+.att-page button.att-mini-primary:hover { background: #2e9d57; border-color: #000; }
+.att-page button.att-mini-danger { grid-column: 1 / -1; background: #fff; color: #b00020; }
+.att-page button.att-mini-danger:hover { background: #b00020; color: #fff; }
+
+/* ---------- search and filter ---------- */
+.att-filterbar { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.att-filterbar input { width: 100%; min-height: 44px; padding: 8px 10px; }
+#filterCount { font-size: 14px; opacity: .75; }
+#filterCount:empty { display: none; }
+
+/* ---------- one card per student ---------- */
+.att-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.att-hide { display: none !important; }
+.att-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; padding: 8px 10px; background: #fff; border: 2px solid #000; box-shadow: 2px 2px 0 #000; }
+/* every mark gets a colour on its card; a student with no mark yet stays plain white */
+.att-row[data-status="present"] { background: #eaf8ee; box-shadow: inset 8px 0 0 #2e9d57, 2px 2px 0 #000; }
+.att-row[data-status="late"] { background: #fff6dc; box-shadow: inset 8px 0 0 #f0a30a, 2px 2px 0 #000; }
+.att-row[data-status="absent"] { background: #fdeceb; box-shadow: inset 8px 0 0 #d64545, 2px 2px 0 #000; }
+.att-row[data-status="excused"] { background: #e8f1fe; box-shadow: inset 8px 0 0 #4a8fe7, 2px 2px 0 #000; }
+.att-row[data-status="noprof"] { background: #efefef; box-shadow: inset 8px 0 0 #8d8d8d, 2px 2px 0 #000; }
+.att-row.att-me { outline: 3px solid #ffd43b; outline-offset: 1px; }   /* your own card */
+.att-seg { grid-column: 1 / -1; }
+
+.att-page button.att-who { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 0; background: transparent; color: #000; border: 0; text-align: left; }
+.att-page button.att-who:hover { background: transparent; color: #000; box-shadow: none; }
+.att-page button.att-who:hover .att-student { text-decoration: underline; }
+.att-avatar { display: inline-grid; place-items: center; flex: none; width: 38px; height: 38px; border: 2px solid #000; border-radius: 50%; font-size: 14px; font-weight: bold; line-height: 1; }
+.att-id { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.att-student { font-size: 1.05em; line-height: 1.2; overflow-wrap: anywhere; }
+.att-sums { display: flex; flex-wrap: wrap; gap: 4px; font-size: 13px; line-height: 1.4; }
+.att-sum, .att-pct { padding: 0 6px; background: #f1f2f4; border-radius: 4px; white-space: nowrap; }
+.att-sum.bad { color: #be1e2d; font-weight: bold; background: #fde8e8; }
+.att-pct { font-weight: bold; }
+.att-pct.good { color: #167838; }
+.att-pct.ok { color: #9a5f00; }
+.att-pct.low { color: #be1e2d; }
+.att-rate-bar { display: block; height: 6px; overflow: hidden; border: 1.5px solid #000; border-radius: 999px; background: #fff; }
+.att-rate-bar i { display: block; height: 100%; }
+.att-rate-bar i.good { background: #2e9d57; }
+.att-rate-bar i.ok { background: #f0a30a; }
+.att-rate-bar i.low { background: #d64545; }
+
+.att-state { justify-self: end; padding: 2px 10px; border: 2px solid #000; border-radius: 999px; background: #fff; font-size: 14px; line-height: 1.4; white-space: nowrap; }
+.att-state:not([class*="st-"]) { border-style: dashed; opacity: .7; }
+.att-state.st-present, .att-mark.st-present.on { background: #2e9d57; color: #fff; }
+.att-state.st-late, .att-mark.st-late.on { background: #f0a30a; color: #1b1b1b; }
+.att-state.st-absent, .att-mark.st-absent.on { background: #d64545; color: #fff; }
+.att-state.st-excused, .att-mark.st-excused.on { background: #4a8fe7; color: #fff; }
+.att-state.st-noprof { background: #8d8d8d; color: #fff; }
+
+.att-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.att-page button.att-mark { min-height: 44px; margin: 0; padding: 0 2px; background: #fff; color: #000; border: 2px solid #000; font-size: 15px; box-shadow: none; }
+.att-page button.att-mark:hover { background: #f1f2f4; color: #000; box-shadow: none; }
+.att-page button.att-mark.on { font-weight: bold; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .25); }
+.att-page button.att-mark.on:hover { filter: brightness(1.06); }
+.att-page button.att-mark.st-present.on:hover { background: #2e9d57; color: #fff; }
+.att-page button.att-mark.st-late.on:hover { background: #f0a30a; color: #1b1b1b; }
+.att-page button.att-mark.st-absent.on:hover { background: #d64545; color: #fff; }
+.att-page button.att-mark.st-excused.on:hover { background: #4a8fe7; color: #fff; }
+.att-page button.att-mark:active { transform: translateY(1px); }
+.att-page button:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+
+/* ---------- roomier screens ---------- */
+@media (min-width: 640px) {
+  .att-add { grid-template-columns: 1fr 1.4fr auto; }
+  .att-add button { width: auto; height: 44px; }
+  .att-card { padding: 18px 20px; }
+  .att-termbar { flex-direction: row; align-items: center; gap: 10px 14px; }
+  .att-date-tools-row { display: flex; flex-wrap: wrap; }
+  .att-page button.att-mini { width: auto; padding: 4px 14px; }
+  .att-page button.att-mini-danger { margin-left: auto; }
+  .att-filterbar { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .att-filterbar input { flex: 1 1 200px; width: auto; max-width: 320px; }
+}
+@media (min-width: 900px) {
+  .att-row-edit { grid-template-columns: minmax(0, 1fr) auto 360px; }
+  .att-row-edit .att-seg { grid-column: auto; }
+  .att-row { padding: 8px 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .att-page * { transition: none !important; }
+}
+
+/* ==========================================================================
+   EXPORT DIALOG (Print / Save as PDF or XLSX)
+   ========================================================================== */
+
+.export-card { max-width: 480px; }
+.export-label { margin: 14px 0 6px; font-weight: bold; }
+.export-formats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+button.export-format { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; padding: 12px 8px; background: #fff; color: #000; border: 2px solid #000; }
+button.export-format small { font-size: 13px; opacity: .7; }
+button.export-format:hover { background: #fff3a0; color: #000; }
+button.export-format.on { background: #000; color: #fff; box-shadow: 4px 4px 0 #f6b8dc; }
+.export-check { display: flex; align-items: center; gap: 4px; margin: 14px 0 0; cursor: pointer; font-weight: bold; }
+.export-check input { width: auto; margin: 0 6px 0 0; transform: scale(1.2); accent-color: #000; }
+
+/* ==========================================================================
+   PRINT SHEET (8.5 x 13 in long bond), used by Print / Save as PDF
+   ========================================================================== */
+#attPrint { display: none; }
+@page att-portrait { size: 8.5in 13in; margin: 0.5in; }
+@page att-landscape { size: 13in 8.5in; margin: 0.5in; }
+.att-print-head { position: relative; }
+.att-print-logo { position: absolute; top: 0; width: 56px; height: auto; }
+.att-print-logo-left { left: 6px; }
+.att-print-logo-right { right: 6px; }
+
+@media (max-width: 600px) {
+  .export-formats { grid-template-columns: 1fr; }
+  .export-card {
+      max-width: 100%;
+    }
+}
+
+@media print {
+  body.att-printing { background: #fff; font: 11px Arial, Helvetica, sans-serif; }
+  body.att-printing > :not(.wrap) { display: none !important; }
+  body.att-printing .wrap { max-width: none; padding: 0; }
+  body.att-printing .wrap > :not(#attPrint) { display: none !important; }
+  body.att-printing #attPrint { display: block !important; }
+  body.att-printing .att-print-sheet { page: att-portrait; }
+  body.att-printing .att-print-sheet.att-print-wide { page: att-landscape; }
+  body.att-printing .att-print-sheet + .att-print-sheet { break-before: page; }
+  body.att-printing .att-print-head { text-align: center; margin-bottom: 10px; }
+  body.att-printing .att-print-head h1 { font: 700 18px Arial, Helvetica, sans-serif; margin: 0 0 2px; }
+  body.att-printing .att-print-head p { margin: 1px 0; font: 700 12px Arial, Helvetica, sans-serif; }
+  body.att-printing .att-print-head .att-print-range { font-weight: 400; font-size: 10px; color: #555; }
+  body.att-printing .att-print-table { width: 100%; border-collapse: collapse; font: 10px Arial, Helvetica, sans-serif; }
+  body.att-printing .att-print-table th, body.att-printing .att-print-table td { border: 1px solid #666; padding: 3px 4px; text-align: center; }
+  body.att-printing .att-print-table th { background: #e2e5eb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.att-printing .att-print-table th small { display: block; font-weight: 400; }
+  body.att-printing .att-print-table .att-print-name { text-align: left; white-space: nowrap; }
+  body.att-printing .att-print-table tr { break-inside: avoid; }
+  body.att-printing .att-print-foot td { font-weight: 700; background: #f0f0f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.att-printing .att-mark-present { color: #167838; font-weight: 700; }
+  body.att-printing .att-mark-absent { color: #be1e2d; font-weight: 700; background: #fde8e8 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.att-printing .att-mark-late, body.att-printing .att-mark-excused, body.att-printing .att-mark-noprof { font-weight: 700; }
+  body.att-printing .att-print-legend { margin-top: 8px; font-size: 9px; color: #555; }
+}

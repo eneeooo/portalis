@@ -12,7 +12,7 @@
  *   - assets/js/core/common.js
  */
 
-let ctx, funds = [], periods = [], selectedFund = null, selectedFundId = null, selectedPeriod = null, roster = [], rosterCopyRows = [];
+let ctx, funds = [], periods = [], selectedFund = null, selectedFundId = null, selectedPeriod = null, roster = [], rosterCopyRows = [], weekStrip = null;
 const NAME_SUFFIX_PATTERN = /(?:,\s*|\s+)(?:jr|sr|ii|iii|iv|v|vi|vii|viii|ix|x)\.?$/i;
 const $ = id => document.getElementById(id);
 function message(text, bad) { $("msg").className = "msg" + (bad ? " err" : " ok"); $("msg").textContent = text; }
@@ -86,27 +86,7 @@ async function loadPeriods() {
   selectedPeriod = visiblePeriods.find(p => selectedPeriod && p.id === selectedPeriod.id) ||
     (ctx.isAdmin ? visiblePeriods[visiblePeriods.length - 1] : visiblePeriods[0]) || null;
   const box = $("periods"); box.innerHTML = "";
-  const today = manilaToday();
-  visiblePeriods.forEach(p => {
-    const row = el("div", "fund-period-control");
-    const kind = p.starts_on > today ? "upcoming" : (p.ends_on && p.ends_on < today) ? "past" : "now";
-    const chip = el("button", "fund-period is-" + kind + (selectedPeriod && p.id === selectedPeriod.id ? " on" : ""));
-    chip.type = "button";
-    if (!ctx.isAdmin) chip.appendChild(el("i", "fund-dot due"));
-    chip.appendChild(el("span", "fund-period-name", p.label));
-    if (kind === "now") chip.appendChild(el("span", "fund-period-tag", "This week"));
-    else if (kind === "upcoming") chip.appendChild(el("span", "fund-period-tag", "Upcoming"));
-    chip.onclick = () => { selectedPeriod = p; loadPeriods(); };
-    row.appendChild(chip);
-    if (ctx.isAdmin) {
-      const remove = el("button", "danger small", "Remove");
-      remove.type = "button";
-      remove.title = "Remove this collection period";
-      remove.onclick = () => deletePeriod(p);
-      row.appendChild(remove);
-    }
-    box.appendChild(row);
-  });
+  weekStrip = selectedPeriod ? periodPicker(visiblePeriods) : null;
   if (!ctx.isAdmin && !visiblePeriods.length) {
     const none = el("div");
     showEmpty(none, periods.length ? "🎉" : "🗓️", periods.length ? "All caught up" : "No collection periods yet",
@@ -122,6 +102,45 @@ async function loadPeriods() {
     $("roster").innerHTML = "";
     await loadExpenses();
   } else await loadMyBalance();
+}
+/* One calendar card per collection week, like the attendance date strip; staff can also remove the chosen week. */
+function periodPicker(list) {
+  const today = manilaToday();
+  const wrap = el("div", "week-picker");
+  const strip = el("div", "week-strip");
+  list.forEach(p => {
+    const start = new Date(p.starts_on + "T12:00:00");
+    const isNow = p.starts_on <= today && (!p.ends_on || p.ends_on >= today);
+    const on = p.id === selectedPeriod.id;
+    const card = el("button", "week-day" + (on ? " on" : "") + (isNow ? " today" : ""));
+    card.type = "button";
+    card.title = p.label;
+    card.setAttribute("aria-pressed", String(on));
+    card.append(
+      el("span", "week-day-mon", start.toLocaleDateString("en-US", { month: "short" })),
+      el("span", "week-day-num", String(start.getDate())),
+      el("span", "week-day-name", periodWeekLabel(p.label))
+    );
+    card.onclick = () => { selectedPeriod = p; loadPeriods(); };
+    strip.appendChild(card);
+  });
+  const chosen = el("div", "week-chosen");
+  chosen.appendChild(el("strong", "", selectedPeriod.label));
+  if (ctx.isAdmin) {
+    const remove = el("button", "danger week-remove", "Remove week");
+    remove.type = "button";
+    remove.onclick = () => deletePeriod(selectedPeriod);
+    chosen.appendChild(remove);
+  }
+  wrap.append(strip, chosen);
+  return wrap;
+}
+/* Puts the week cards under the summary title and scrolls the chosen one into the middle. */
+function showWeekStrip() {
+  $("summary").appendChild(weekStrip);
+  const strip = weekStrip.querySelector(".week-strip");
+  const on = strip.querySelector(".on");
+  strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
 }
 async function loadMyBalance() {
   $("roster").innerHTML = "";
@@ -139,6 +158,7 @@ async function loadMyBalance() {
   }
   $("summary").innerHTML = "";
   $("summary").appendChild(el("h3", "", "Your " + selectedFund.title + " balance"));
+  if (weekStrip) showWeekStrip();
   const currentDate = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Manila",
     year: "numeric",
@@ -220,22 +240,23 @@ function balanceCard(label, amount, className) {
   card.append(el("span", "fund-note-icon", icon), el("span", "fund-balance-label", label), el("strong", "fund-balance-amount", peso(amount)));
   return card;
 }
-function progressBar(label, done, total) {
+/* One labelled bar; the percentage is the filled share of total. */
+function statBar(label, done, total, text, tone) {
   const pct = total > 0 ? Math.max(0, Math.min(100, Math.round(done / total * 100))) : 0;
-  const box = el("div", "fund-progress");
-  const head = el("div", "fund-progress-head");
-  head.append(el("span", "", label), el("strong", "", peso(done) + " of " + peso(total) + " · " + pct + "%"));
-  const track = el("div", "fund-progress-track");
+  const row = el("div", "stat-row " + tone);
+  const head = el("div", "stat-head");
+  head.append(el("span", "", label), el("strong", "", text + " \u00b7 " + pct + "%"));
+  const track = el("div", "stat-track");
   track.setAttribute("role", "progressbar");
+  track.setAttribute("aria-label", label);
   track.setAttribute("aria-valuemin", "0");
   track.setAttribute("aria-valuemax", "100");
   track.setAttribute("aria-valuenow", String(pct));
-  track.setAttribute("aria-label", label);
-  const fill = el("i", "fund-progress-fill" + (pct >= 100 ? " full" : ""));
+  const fill = el("i");
   fill.style.width = pct + "%";
   track.appendChild(fill);
-  box.append(head, track);
-  return box;
+  row.append(head, track);
+  return row;
 }
 let rosterFilter = "all";
 function applyRosterFilter() {
@@ -260,47 +281,36 @@ async function loadExpenses(totalCollected) {
   const expenseTotal = expense => safeNumber(expense.amount) * safeNumber(expense.quantity, 1);
   const total = expenses.reduce((sum, expense) => sum + expenseTotal(expense), 0);
   const box = $("expenses"); box.innerHTML = "";
-  if (totalCollected !== undefined) {
-    const cards = el("div", "fund-balance-cards");
-    cards.append(
-      balanceCard("Total funds collected", totalCollected - total, "balance-paid"),
-      balanceCard("Total expenses", total, "balance-outstanding")
-    );
-    box.appendChild(cards);
-  }
-  if (!expenses.length) {
-    const none = el("div");
-    showEmpty(none, "🧾", "No expenses yet", ctx.isAdmin ? "Use “+ Add expense” above to record one." : "Nothing has been spent from this fund yet.");
-    box.appendChild(none.firstChild);
-    return total;
-  }
-  const list = el("div", "fund-receipts");
+  const sheet = el("div", "xp-card");
+  const totals = el("div", "xp-totals");
+  const figures = totalCollected === undefined ? [["Spent", total]]
+    : [["Collected", totalCollected], ["Spent", total], ["Left", totalCollected - total]];
+  figures.forEach(([label, value]) => {
+    const cell = el("div", "xp-total " + label.toLowerCase());
+    cell.append(el("small", "", label), el("strong", "", peso(value)));
+    totals.appendChild(cell);
+  });
+  sheet.appendChild(totals);
+  if (!expenses.length) sheet.appendChild(el("p", "xp-none", "No expenses yet."));
   expenses.forEach(expense => {
     const quantity = Math.max(1, Math.floor(safeNumber(expense.quantity, 1)));
-    const card = el("article", "fund-receipt");
-    const when = expense.expense_date ? new Date(expense.expense_date + "T12:00:00") : null;
-    const date = el("div", "fund-receipt-date");
-    if (when && !isNaN(when)) {
-      date.append(el("span", "fund-receipt-month", when.toLocaleDateString("en-US", { month: "short" })), el("strong", "fund-receipt-day", String(when.getDate())), el("span", "fund-receipt-year", String(when.getFullYear())));
-    } else {
-      date.appendChild(el("span", "fund-receipt-month", "—"));
-    }
-    const info = el("div", "fund-receipt-info");
-    info.append(el("strong", "", expense.description), el("span", "hint", quantity + " × " + peso(expense.amount)));
-    card.append(date, info, el("div", "fund-receipt-total", peso(expenseTotal(expense))));
+    const when = new Date(expense.expense_date + "T12:00:00");
+    const info = el("div", "xp-info");
+    info.append(el("strong", "", expense.description), el("small", "",
+      when.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + " \u00b7 " + quantity + " \u00d7 " + peso(expense.amount)));
+    const row = el("div", "xp-row");
+    row.append(info, el("strong", "xp-amount", peso(expenseTotal(expense))));
     if (ctx.isAdmin) {
-      const remove = el("button", "danger small", "Remove");
+      const remove = el("button", "xp-remove", "\u00d7");
       remove.type = "button";
+      remove.setAttribute("aria-label", "Remove " + expense.description);
       remove.onclick = () => deleteExpense(expense);
-      card.appendChild(remove);
+      row.appendChild(remove);
     }
-    list.appendChild(card);
+    sheet.appendChild(row);
   });
-  const sum = el("div", "fund-receipt-sum");
-  sum.append(el("span", "", expenses.length + " expense" + (expenses.length === 1 ? "" : "s")), el("strong", "", "Total " + peso(total)));
-  box.append(list, sum);
+  box.appendChild(sheet);
   return total;
-
 }
 async function loadRoster() {
   if (!ctx.isAdmin || !selectedPeriod) return;
@@ -328,18 +338,22 @@ async function loadRoster() {
   const totalOwed = debtRows.reduce((sum, user) => sum + safeNumber(user.total_debt), 0);
   $("summary").innerHTML = "";
   $("summary").appendChild(el("h3", "", selectedFund.title + " payment summary"));
-  const balanceCards = el("div", "fund-balance-cards");
-  balanceCards.append(balanceCard("Total funds collected", totalFunds, "balance-paid"), balanceCard("Still owed by class", totalOwed, "balance-outstanding"));
-  $("summary").appendChild(balanceCards);
-  if (paidTowardDues + totalOwed > 0) $("summary").appendChild(progressBar("Dues collected", paidTowardDues, paidTowardDues + totalOwed));
-  $("summary").appendChild(el("h3", "", "Your balance"));
-  const myBalanceCards = el("div", "fund-balance-cards");
-  myBalanceCards.append(
-    balanceCard("Outstanding", myBalance ? myBalance.outstanding : 0, "balance-outstanding"),
-    balanceCard("Advance credit", myBalance ? myBalance.advance_credit : 0, "balance-advance")
+  showWeekStrip();
+  const dues = paidTowardDues + totalOwed;
+  const panel = el("div", "stat-panel");
+  panel.append(
+    statBar("Dues collected", paidTowardDues, dues, peso(paidTowardDues) + " of " + peso(dues), "green"),
+    statBar("Still owed", totalOwed, dues, peso(totalOwed), "red"),
+    statBar("Cash on hand", totalFunds, grossTotalFunds, peso(totalFunds) + " of " + peso(grossTotalFunds), "blue"),
+    statBar("Students paid up", debtRows.length - debtors, debtRows.length, (debtRows.length - debtors) + " of " + debtRows.length, "pink")
   );
-  $("summary").appendChild(myBalanceCards);
-  $("summary").append(el("p", "hint", debtors + " student(s) still have an unpaid balance across " + selectedFund.title + "."));
+  const mine = el("p", "stat-mine");
+  mine.append(
+    el("span", "", "Your outstanding: " + peso(myBalance ? myBalance.outstanding : 0)),
+    el("span", "", "Your advance credit: " + peso(myBalance ? myBalance.advance_credit : 0))
+  );
+  panel.appendChild(mine);
+  $("summary").appendChild(panel);
   await loadExpenses(grossTotalFunds);
   const body = $("roster"); body.innerHTML = "";
   const counts = { all: 0, paid: 0, unpaid: 0 };
@@ -353,23 +367,26 @@ async function loadRoster() {
     const tr = document.createElement("tr");
     tr.dataset.status = state;
     tr.dataset.name = ((student.full_name || "") + " " + (student.student_number || "")).toLowerCase();
-    const nameCell = el("td", "fund-student-name");
-    nameCell.append(avatarFor(student.full_name, student.user_id), el("span", "fund-student-text", student.full_name || "Student"));
+    const studentCell = el("td", "ledger-student");
+    const who = el("span", "ledger-who");
+    who.append(staffAuthorName(student.full_name || "Student", null, student.user_id), el("small", "", student.student_number || "No student number"));
+    studentCell.append(avatarFor(student.full_name, student.user_id), who);
     tr.append(
-      el("td", "fund-student-number", student.student_number || "Not assigned"),
-      nameCell,
-      el("td", "num", "Due " + peso(student.amount_due) + " · paid " + peso(student.amount_paid)),
-      el("td", "num", peso(debt ? debt.total_paid : 0)),
-      el("td", "num", peso(debt ? debt.advance_credit : 0)),
-      el("td", "num", peso(debt ? debt.total_debt : 0))
+      studentCell,
+      moneyCell("Total paid", peso(debt ? debt.total_paid : 0)),
+      moneyCell("Advance", peso(debt ? debt.advance_credit : 0)),
+      moneyCell("Outstanding", peso(debt ? debt.total_debt : 0), safeNumber(debt ? debt.total_debt : 0) > 0.004 ? "owes" : "")
     );
-    const status = el("td", "fund-status-cell");
+    const status = el("td", "ledger-status");
     const statusText = state === "paid" ? "Paid" : "Unpaid";
     const statusBadge = el("span", "fund-status " + state, state === "paid" ? "✓ Paid" : "✗ Unpaid");
     statusBadge.setAttribute("aria-label", statusText);
     statusBadge.title = statusText;
     status.appendChild(statusBadge);
-    const button = el("button", "ghost small", "Edit total");
+    const button = el("button", "ledger-edit");
+    button.type = "button";
+    button.setAttribute("aria-label", "Edit total paid");
+    button.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Edit</span>';
     button.onclick = () => editPayment(student, debt);
     status.appendChild(button);
     tr.appendChild(status); body.appendChild(tr);
@@ -377,6 +394,11 @@ async function loadRoster() {
   $("rosterPeriod").textContent = selectedPeriod ? "Showing: " + selectedPeriod.label : "";
   document.querySelectorAll("#rosterChips .fund-chip").forEach(chip => { chip.querySelector("b").textContent = String(counts[chip.dataset.filter] || 0); });
   applyRosterFilter();
+}
+function moneyCell(label, value, extra) {
+  const cell = el("td", "ledger-money" + (extra ? " " + extra : ""), value);
+  cell.dataset.label = label;
+  return cell;
 }
 async function copyRosterStatus(status) {
   const students = status === "all"
@@ -402,25 +424,80 @@ async function copyRosterStatus(status) {
   }
   message("Copied " + students.length + (status === "all" ? " student(s)." : " " + status + " student(s)."), false);
 }
-async function editPayment(student, debt) {
-  const current = safeNumber(debt ? debt.total_paid : 0);
-  const input = prompt(
-    "Total amount received from " + (student.full_name || "this student") +
-      " across " + selectedFund.title + " (₱). Amount is allocated to the oldest unpaid weeks first:",
-    current.toFixed(2)
-  );
-  if (input === null) return;
-  const amount = Number(input.trim());
-  if (!Number.isFinite(amount) || amount < 0 || amount > 99999999.99 || !/^\d+(?:\.\d{1,2})?$/.test(input.trim())) {
-    message("Enter a valid amount with no more than two decimal places.", true);
-    return;
-  }
-  const { error } = await sb.rpc("set_fund_total_paid", {
-    p_fund_id: selectedFund.id, p_user_id: student.user_id, p_total_paid: amount
+/* Modal that replaces the browser prompt. Errors show inside it, so the typed amount is never lost. */
+function editPayment(student, debt) {
+  const paid = safeNumber(debt ? debt.total_paid : 0);
+  const owed = safeNumber(debt ? debt.total_debt : 0);
+  const name = student.full_name || "Student";
+
+  const backdrop = el("div", "modal-backdrop");
+  const form = el("form", "modal-card pay-modal");
+  form.noValidate = true;
+  form.setAttribute("role", "dialog");
+  form.setAttribute("aria-modal", "true");
+  form.setAttribute("aria-label", "Edit total paid for " + name);
+
+  const head = el("div", "pay-head");
+  const who = el("span", "ledger-who");
+  who.append(el("strong", "", name), el("small", "", student.student_number || "No student number"));
+  head.append(avatarFor(name, student.user_id), who);
+
+  const stats = el("div", "pay-stats");
+  [["Total paid", paid, ""], ["Outstanding", owed, owed > 0.004 ? "owes" : ""]].forEach(([label, value, cls]) => {
+    const box = el("div", cls);
+    box.append(el("small", "", label), el("strong", "", peso(value)));
+    stats.appendChild(box);
   });
-  if (error) { message(error.message, true); return; }
-  message("Payment updated. Weekly dues and any advance credit were recalculated.", false);
-  await loadRoster();
+
+  const label = el("label", "", "Total amount received (" + selectedFund.title + ")");
+  label.htmlFor = "payAmount";
+  const field = el("div", "pay-field");
+  const input = el("input");
+  input.id = "payAmount";
+  input.inputMode = "decimal";
+  input.autocomplete = "off";
+  input.value = paid.toFixed(2);
+  field.append(el("span", "", "\u20b1"), input);
+
+  const error = el("p", "msg err");
+  error.setAttribute("role", "alert");
+  const actions = el("div", "pay-actions");
+  const cancel = el("button", "ghost", "Cancel");
+  cancel.type = "button";
+  const save = el("button", "", "Save");
+  save.type = "submit";
+  actions.append(cancel, save);
+
+  form.append(head, stats, label, field, el("p", "hint", "The amount is applied to the oldest unpaid weeks first."), error, actions);
+  backdrop.appendChild(form);
+
+  let saving = false;
+  const close = () => { if (saving) return; backdrop.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = event => { if (event.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  backdrop.onclick = event => { if (event.target === backdrop) close(); };
+  cancel.onclick = close;
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const text = input.value.trim(), amount = Number(text);
+    if (!/^\d+(?:\.\d{1,2})?$/.test(text) || amount > 99999999.99) {
+      error.textContent = "Enter a valid amount with no more than two decimal places.";
+      return;
+    }
+    error.textContent = "";
+    saving = save.disabled = cancel.disabled = true;
+    const result = await sb.rpc("set_fund_total_paid", {
+      p_fund_id: selectedFund.id, p_user_id: student.user_id, p_total_paid: amount
+    });
+    saving = save.disabled = cancel.disabled = false;
+    if (result.error) { error.textContent = result.error.message; return; }
+    close();
+    message("Payment updated. Weekly dues and any advance credit were recalculated.", false);
+    await loadRoster();
+  };
+
+  document.body.appendChild(backdrop);
+  input.select();
 }
 async function loadExportData() {
   const rows = [], pageSize = 1000;

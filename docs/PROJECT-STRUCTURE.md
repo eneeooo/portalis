@@ -23,9 +23,7 @@ portalis/
 |       |   |-- icons/             app icons (browser tab, home screen, manifest)
 |       |   `-- logos/             school and shop logos
 |       `-- audio/songs/           birthday-card songs (songs.json is made at deploy time)
-|-- sql/
-|   |-- setup/                     setup.sql, test-setup.sql
-|   `-- migrations/                migration_*.sql (run in the Supabase SQL Editor)
+|-- sql/                           numbered scripts 01-12 (run in order), seeds 90-92, 98 health check, 99 legacy cleanup
 |-- supabase/                      Edge Functions (TypeScript) and config
 |-- scripts/                       download_playlist.py
 |-- .github/workflows/             deploy.yml (website), deploy-functions.yml (Edge Functions)
@@ -44,14 +42,14 @@ portalis/
 | A birthday-card song | drop the file into `assets/audio/songs/` (the workflow lists it) |
 | A school logo on the attendance export | replace the PNG in `assets/images/logos/` |
 | A personality avatar | `assets/images/avatars/<TYPE>.svg` |
-| The database | add a script to `sql/migrations/` and run it in Supabase |
+| The database | add a numbered script to `sql/` and run it in the Supabase SQL Editor |
 
 ## Pages
 
 | File | Page script | Page | What it is | Who can open |
 | --- | --- | --- | --- | --- |
 | `admin.html` | `assets/js/pages/admin.js` | Admin | Admin control room. One tab per job: Review queue, Notes, Users, Suggestions, Subjects, Semester, Badges and Password resets. Each tab button names the pane it shows in its data-pane attribute. | Admin accounts only. requireAuth(true) sends everyone else to dashboard.html. |
-| `attendance.html` | `assets/js/pages/attendance.js` | Attendance | Class attendance sheet with a semester/subject bar, a date pager and totals. Exports to PDF/XLSX or prints through attendance-export.js. | Any logged-in class member can view the sheet. Admins and officers can also mark attendance. |
+| `attendance.html` | `assets/js/pages/attendance.js` | Attendance | Class attendance as one card per student (phone friendly): semester cards (1Y 1S up to 4Y 2S, greyed out until a semester has dates) with their number of dates, a subject bar, a swipeable date strip (mouse wheel on desktop; no arrow buttons), a summary of the chosen date, filters (present, late, absent, excused, not marked) and one-tap marking for staff. Exports to PDF/XLSX or prints through attendance-export.js. | Any logged-in class member can view the sheet. Admins and officers can also mark attendance. |
 | `beadorders.html` | `assets/js/pages/bead-orders.js` | Unique bead shop - seller orders | Seller side of the Unique bead shop: an Orders tab (To prepare / Done) and an Add Product tab. A standalone mini-site: it uses features/beadbox.css and features/beadbox.js, not style.css or common.js. | Not part of the Portalis login: the page does not call requireAuth(). |
 | `beadshop.html` | `assets/js/pages/bead-shop.js` | Unique bead shop - customer shop | Customer side of the Unique bead shop: first page, the 'Tap what you want' shop, the cart and a checkout box. A standalone mini-site: it uses features/beadbox.css and features/beadbox.js, not style.css or common.js. | Public: the page does not call requireAuth(). |
 | `confessions.html` | `assets/js/pages/confessions.js` | Anonymous confessions | Write a confession and read the wall. | Any logged-in class member. |
@@ -68,7 +66,7 @@ portalis/
 | `profile.html` | `assets/js/pages/profile.js` | My profile | ID-card preview plus form cards: basic info, about, personality, get-to-know-me, background and contact. Accounts that must change their password are sent here first (see requireAuth in core/common.js). | Any logged-in class member. |
 | `reset-password.html` | none | Password help | Static help page: email recovery is not used, sign in with the student number and ask an admin if stuck. It has no scripts. | Public. |
 | `reviewer.html` | `assets/js/pages/reviewers.js` | Reviewers | Reviewers shelf: overview (progress + continue), search and filter, and subjects grouped by year and semester. | Any logged-in class member (staff also get a link to Manage reviewers). |
-| `schedule.html` | `assets/js/pages/schedule.js` | Class schedule | Weekly class timetable. Staff get an editor. It can also draw a schedule wallpaper image on a canvas. | Any logged-in class member. |
+| `schedule.html` | `assets/js/pages/schedule.js` | Class schedule | Weekly class timetable with a live countdown on today's classes (turns red in the last minute). Staff get an editor. It can also draw a schedule wallpaper image on a canvas. | Any logged-in class member. |
 | `signup.html` | `assets/js/pages/signup.js` | Sign up | Sign-up form: checks the student number is on the class roster and not taken yet, then creates the account. | Public. |
 | `tools.html` | `assets/js/pages/tools.js` | Tools | Tools hub: a workbench with two tools, Split table bill and Group wheel (the TOOLS list in this page's script). | Any logged-in class member. |
 | `topic.html` | `assets/js/pages/topic.js` | Topic (one reviewer topic) | One reviewer topic with a Reviewer / Quiz switch: the reviewer text, the quiz and the ranking. | Any logged-in class member (staff also get a link to Manage reviewers). |
@@ -80,10 +78,13 @@ Load order on a page is: `style.css`, then feature files, then the page's own fi
 | File | What is in it | Loaded by |
 | --- | --- | --- |
 | `assets/css/style.css` | Shared stylesheet for every page except the bead shop. One long cascade with a table of contents at the top. | admin.html, attendance.html, confessions.html, dashboard.html, diagnose.html, events.html, funds.html, index.html, java-compiler.html, manage.html, memories.html, officer.html, personality.html, profile.html, reset-password.html, reviewer.html, schedule.html, signup.html, tools.html, topic.html |
+| `assets/css/pages/attendance.css` | Attendance page: phone-first student cards, calendar-page date strip and summary, plus the print sheet and export dialog. | attendance.html |
 | `assets/css/features/beadbox.css` | Unique bead shop styles (standalone, does not use style.css). | beadorders.html, beadshop.html |
 | `assets/css/features/birthday-card.css` | Birthday card look (pairs with features/birthday-card.js). | dashboard.html |
+| `assets/css/features/badge-manager.css` | The "View students" popup and count row of the badge screen (pairs with features/badge-manager.js). | admin.html, officer.html |
 | `assets/css/features/mbti.css` | Personality (MBTI) avatars and result card. | (on demand from core/common.js), personality.html, profile.html |
 | `assets/css/pages/dashboard.css` | The password-reset alert banner that admins see above the notes board: the bell, the name chips and the button. Everything else on this page comes from style.css and features/birthday-card.css. | dashboard.html |
+| `assets/css/pages/funds.css` | Student payments ledger: table on wide screens, compact cards on phones. | funds.html |
 | `assets/css/pages/index.css` | Show/hide-password eye button (.pw-field), the 'Forgot password?' link (.forgot-link) and the hidden-modal rule. | index.html |
 | `assets/css/pages/manage.css` | The reviewer/quiz editor (rvm-*): header, topic board, sticky save bar, quiz question rows and the formatting guide. | manage.html |
 | `assets/css/pages/profile.css` | Profile layout (pf-*): ID-card column on the left, form cards on the right, personality card, and the show/hide-password eye (pw-*). | profile.html |
@@ -105,8 +106,8 @@ Load order on a page: supabase-js (CDN), then `config.js`, then `core/common.js`
 | `assets/js/core/tabs.js` | Tab strip of the staff pages: shows the chosen pane, keeps it in the URL hash, arrow-key navigation. | admin.html, officer.html |
 | `assets/js/features/attendance-export.js` | Attendance exports: PDF, XLSX and printable table. | attendance.html |
 | `assets/js/features/beadbox.js` | Shared helpers for the two bead-shop pages. | beadorders.html, beadshop.html |
-| `assets/js/features/badge-manager.js` | Badge screen: make or edit badges, give them to students or take them back. | admin.html, officer.html |
-| `assets/js/features/birthday-card.js` | Birthday card animation, song picker and video download. | dashboard.html |
+| `assets/js/features/badge-manager.js` | Badge screen: make or edit badges, give them to students or take them back. Badge cards show only a count; a "View students" popup lists the names (with search). Automatic badges (attendance and Class Fund) are shown but cannot be created or given here; the database handles them. | admin.html, officer.html |
+| `assets/js/features/birthday-card.js` | Birthday card animation (the name and title dance to the song's beat), song picker and video download. | dashboard.html |
 | `assets/js/features/calendar.js` | School calendar: month grid, event cards, top-bar date popup, Notes-page strip. | (on demand from core/common.js), dashboard.html, events.html |
 | `assets/js/features/java-compiler.js` | Java compiler page: UI glue (editor, terminal, saved projects). | java-compiler.html |
 | `assets/js/features/java-tools.js` | Java compiler logic with no DOM: build program, lint, explain errors. | java-compiler.html |
@@ -134,10 +135,27 @@ Load order on a page: supabase-js (CDN), then `config.js`, then `core/common.js`
 
 ## Database (`sql/`)
 
-- `sql/setup/` has the first-time setup (`setup.sql`) and `test-setup.sql`.
-- `sql/migrations/` has every `migration_*.sql`. The names are what the site's error messages mention
-  (for example "Run migration_semesters.sql in the Supabase SQL Editor"), so they were not renamed.
-- `.gitignore` currently excludes `*.sql`, so these files are not committed to git.
+Run the numbered scripts in the Supabase SQL Editor, in order. Each one says what it needs and is safe to run again.
+
+| Script | What it sets up |
+| --- | --- |
+| `01_accounts.sql` | Accounts, roles (student, officer, admin), password resets. |
+| `02_notes_and_comments.sql` | Class notes, comments and reactions. |
+| `03_reviewers_and_quizzes.sql` | Reviewer subjects, topics, questions and saved quizzes. |
+| `04_funds.sql` | Class funds, payments and expenses. |
+| `05_confessions_and_suggestions.sql` | Anonymous confessions and the suggestion box. |
+| `06_birthdays.sql` | Birthdays, wishes and birthday cards. |
+| `07_profile_cards_and_community.sql` | Profile cards, nicknames, who's online, badges, shout-outs, personality result. |
+| `08_attendance.sql` | Attendance dates (per semester) and marks. |
+| `09_calendar_and_schedule.sql` | School events, semesters and the weekly class schedule. |
+| `10_memories.sql` | Photo memories with comments and reactions. |
+| `11_tools_and_bead_shop.sql` | Java projects and the bead shop. |
+| `12_auto_badges.sql` | Automatic badges. Gives and takes back "No Absent" for a semester as attendance is marked (one badge for every semester, 1Y 1S up to 4Y 2S), and "No Pay", "Fully Paid" and "Advance Pay" as Class Fund payments and periods change. Stores the last payment date. Needs 04, 07 and 08. |
+| `90_`, `91_`, `92_` seed scripts | Class roster, reference data and optional starter profiles. |
+| `98_health_check.sql` | Read-only check that every expected table, function and storage bucket exists. |
+| `99_legacy_cleanup.sql` | Removes leftovers of older versions. |
+
+`.gitignore` currently excludes `*.sql`, so these files are not committed to git. Keep your own copy.
 
 ## Deploy pipeline (`.github/workflows/deploy.yml`)
 

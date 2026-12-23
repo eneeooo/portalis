@@ -2,8 +2,10 @@
  * Portalis | Attendance  (attendance.html)
  * Page script: attendance.js
  *
- * Class attendance sheet with a semester/subject bar, a date pager and
- * totals. Exports to PDF/XLSX or prints through attendance-export.js.
+ * Class attendance, laid out as one card per student so it works on a phone:
+ * a semester/subject bar, a date strip, a summary of the chosen date and a
+ * one-tap Present / Late / Absent / Excused control for staff. Exports to
+ * PDF/XLSX or prints through attendance-export.js.
  *
  * Load order: this file runs after the scripts below (see attendance.html).
  *   - @supabase/supabase-js@2.119.0 (CDN)
@@ -22,8 +24,7 @@ const SCHOOL = "UNIVERSIDAD DE MANILA";
 const ACADEMIC_YEAR = "2026-2027";
 const CLASS_LABEL = "BSIT-12";
 
-const CYCLE = ["", "present", "absent", "late", "excused"];
-const GLYPH = { present: "\u2713", absent: "X", late: "L", excused: "E", noprof: "-" };
+const MARKS = [["present", "Present"], ["late", "Late"], ["absent", "Absent"], ["excused", "Excused"]];   // the four buttons staff tap
 const NAME = { present: "Present", absent: "Absent", late: "Late", excused: "Excused", noprof: "No prof" };
 const $ = id => document.getElementById(id);
 
@@ -32,7 +33,8 @@ const $ = id => document.getElementById(id);
 function termAY(t) { const start = Number(ACADEMIC_YEAR.slice(0, 4)) + Number(t[0]) - 1; return start + "-" + (start + 1); }
 function ayOf(list) { const a = termAY(list[0].term), b = termAY(list[list.length - 1].term); return a === b ? a : a + " to " + b; }
 
-let ctx, canEdit = false, students = [], sessions = [], schedule = [], semesters = [], currentId = null, currentSubject = "", termFilter = null;
+let ctx, canEdit = false, students = [], sessions = [], schedule = [], semesters = [], currentId = null, currentSubject = "", termFilter = null, allTerms = false;
+let centeredKey = "";             // term + date the strip was last centred on
 const marks = new Map();          // "sessionId:userId" -> status
 const writeQueue = new Map();     // per-cell write chain so rapid clicks land in order
 let pendingWrites = 0, reloadTimer = 0;
@@ -88,18 +90,24 @@ function rateOf(c) {
   const denom = c.present + c.late + c.absent;
   return denom ? Math.round((c.present + c.late) / denom * 100) : null;
 }
-function fillRate(td, c) {
+function rateClass(pct) { return pct === null ? "" : pct >= 90 ? "good" : pct >= 75 ? "ok" : "low"; }
+// The small "P 12  L 1  A 0  E 2  92%" line and the rate bar on a student's card.
+function fillSums(li, c) {
   const pct = rateOf(c);
-  td.className = "att-total att-rate " + (pct === null ? "" : pct >= 90 ? "good" : pct >= 75 ? "ok" : "low");
-  td.replaceChildren();
-  const wrap = el("div", "att-rate-wrap");
-  const bar = el("span", "att-rate-bar");
-  const fill = document.createElement("i");
+  const sums = li.querySelector(".att-sums");
+  sums.replaceChildren();
+  const scope = termFilter === "all" ? " (all dates)" : " (" + termLabel(termFilter) + ")";
+  [["P", c.present, "Present"], ["L", c.late, "Late"], ["A", c.absent, "Absent"], ["E", c.excused, "Excused"]].forEach(([short, n, full]) => {
+    const item = el("span", "att-sum" + (short === "A" && n ? " bad" : ""), short + " " + n);
+    item.title = full + scope;
+    sums.appendChild(item);
+  });
+  const rate = el("span", "att-pct " + rateClass(pct), pct === null ? "\u2014" : pct + "%");
+  rate.title = pct === null ? "No attendance recorded yet" : pct + "% of marked dates attended (excused not counted)";
+  sums.appendChild(rate);
+  const fill = li.querySelector(".att-rate-bar i");
   fill.style.width = (pct === null ? 0 : pct) + "%";
-  bar.appendChild(fill);
-  wrap.append(bar, el("span", "att-rate-text", pct === null ? "\u2014" : pct + "%"));
-  td.title = pct === null ? "No attendance recorded yet" : pct + "% of marked dates attended (excused not counted)";
-  td.appendChild(wrap);
+  fill.className = rateClass(pct);
 }
 function markedOn(session) {
   let n = 0;
@@ -110,10 +118,10 @@ let attFilter = "all";
 function applyFilter() {
   const q = $("attSearch").value.trim().toLowerCase();
   let shown = 0, total = 0;
-  document.querySelectorAll("#sheet tbody tr").forEach(tr => {
+  document.querySelectorAll("#sheet .att-row").forEach(li => {
     total++;
-    const ok = (attFilter === "all" || tr.dataset.status === attFilter) && (!q || (tr.dataset.name || "").includes(q));
-    tr.classList.toggle("att-hide", !ok);
+    const ok = (attFilter === "all" || li.dataset.status === attFilter) && (!q || (li.dataset.name || "").includes(q));
+    li.classList.toggle("att-hide", !ok);
     if (ok) shown++;
   });
   $("filterCount").textContent = total && shown !== total ? "Showing " + shown + " of " + total : "";
@@ -213,18 +221,44 @@ function subscribeLive() {
 
 function monthsList() { return [...new Set(sessions.map(s => s.session_date.slice(0, 7)))].sort(); }
 
+// Shows the current semester's card (and the picked one, if different). The toggle shows the rest:
+// an "All" card and every semester from 1st Year, 1st Sem to 4th Year, 2nd Sem.
+// A card shows how many class dates its semester has; a semester with none yet is greyed out.
 function renderTermPicker() {
-  const pick = $("termPick");
-  pick.replaceChildren();
-  const all = el("option", "", "All semesters"); all.value = "all"; pick.appendChild(all);
-  TERMS.forEach(t => {
-    const list = sessions.filter(s => s.term === t);
-    if (!list.length) return;
-    const o = el("option", "", termLabel(t) + " \u00b7 starts " + fullDate(list[0].session_date) + " \u00b7 " + list.length + (list.length === 1 ? " date" : " dates"));
-    o.value = t;
-    pick.appendChild(o);
+  const box = $("termCards");
+  box.replaceChildren();
+  box.parentElement.style.display = sessions.length ? "" : "none";
+  if (!sessions.length) return;
+  let current = null;
+  try { current = currentTerm(semesters); } catch (_) { /* no current semester set yet */ }
+  const cards = [["all", "All", "All semesters", sessions]];
+  TERMS.forEach(t => cards.push([t, ORDINAL[Number(t[0]) - 1] + " Year", ORDINAL[Number(t[2]) - 1] + " Semester", sessions.filter(s => s.term === t)]));
+  cards.filter(([value]) => allTerms || value === current || value === termFilter).forEach(([value, code, label, list]) => {
+    const empty = !list.length;
+    const count = empty ? "No dates yet" : list.length + (list.length === 1 ? " date" : " dates");
+    const card = el("button", "att-term" + (value === termFilter ? " on" : "") + (empty ? " att-term-empty" : ""));
+    card.type = "button";
+    card.disabled = empty;
+    card.setAttribute("aria-pressed", String(value === termFilter));
+    card.title = code + ", " + label + " \u00b7 " + (empty ? "no class dates yet" : "starts " + fullDate(list[0].session_date) + " \u00b7 " + count);
+    card.append(el("span", "att-term-code", code), el("span", "att-term-name", label), el("span", "att-term-dates", count));
+    if (value !== "all" && value === current) card.appendChild(el("span", "att-term-tag", "Current"));
+    card.onclick = () => pickTerm(value);
+    box.appendChild(card);
   });
-  pick.value = termFilter;
+  const more = $("moreTerms");
+  more.textContent = allTerms ? "Less \u25b4" : "More \u25be";
+  more.setAttribute("aria-expanded", String(allTerms));
+  more.onclick = () => { allTerms = !allTerms; renderTermPicker(); };
+  const active = box.querySelector(".att-term.on");
+  if (active) box.scrollLeft = Math.max(0, active.offsetLeft - box.clientWidth / 2 + active.offsetWidth / 2);
+}
+function pickTerm(value) {
+  termFilter = value;
+  allTerms = false;
+  const list = shown();
+  if (!list.some(s => s.id === currentId)) currentId = (list.find(s => s.session_date === manilaToday()) || list[list.length - 1]).id;
+  render();
 }
 
 function countsFor(userId, list, subject) {
@@ -250,13 +284,12 @@ function renderPager() {
   });
   if (currentId !== null) pick.value = String(currentId);
   const i = currentIndex();
-  $("prevDate").disabled = i <= 0;
-  $("nextDate").disabled = i < 0 || i >= list.length - 1;
   pick.disabled = !list.length;
   $("dateCount").textContent = list.length ? (i + 1) + " of " + list.length : "";
   $("pager").style.display = sessions.length ? "" : "none";
 
   const strip = $("dateStrip");
+  const keptScroll = strip.scrollLeft;   // rebuilding the chips resets the scroll position
   strip.replaceChildren();
   const todayIso = manilaToday();
   list.forEach(s => {
@@ -264,9 +297,9 @@ function renderPager() {
     const chip = el("button", "att-day" + (isCurrent ? " on" : "") + (s.session_date === todayIso ? " today" : ""));
     chip.type = "button";
     chip.append(
-      el("span", "att-day-wd", weekday(s.session_date)),
+      el("span", "att-day-mon", dateObj(s.session_date).toLocaleDateString("en-US", { month: "short" })),
       el("span", "att-day-num", String(dateObj(s.session_date).getDate())),
-      el("span", "att-day-mon", dateObj(s.session_date).toLocaleDateString("en-US", { month: "short" }))
+      el("span", "att-day-wd", weekday(s.session_date))
     );
     const marked = markedOn(s), slots = students.length * subjectsOn(s).length;
     chip.appendChild(el("i", "att-day-dot" + (slots && marked >= slots ? " dot-full" : marked ? " dot-part" : "")));
@@ -276,15 +309,15 @@ function renderPager() {
     chip.onclick = () => { currentId = s.id; render(); };
     strip.appendChild(chip);
   });
-  const active = strip.querySelector(".att-day.on");
-  if (active) strip.scrollLeft = Math.max(0, active.offsetLeft - strip.clientWidth / 2 + active.offsetWidth / 2);
+  strip.scrollLeft = keptScroll;
+  centerDate(strip);
 
   const tools = $("dateTools");
   tools.replaceChildren();
   const s = currentSession();
   if (canEdit && s) {
     if (currentSubject) {
-      const allBtn = el("button", "att-mini", "\u2713 Mark all present");
+      const allBtn = el("button", "att-mini att-mini-primary", "\u2713 Mark all present");
       allBtn.type = "button";
       allBtn.title = "Mark everyone who is still blank as present on this date";
       allBtn.onclick = () => markAllPresent(s);
@@ -301,11 +334,24 @@ function renderPager() {
   }
 }
 
-function goTo(delta) {
-  const list = shown(), i = currentIndex() + delta;
-  if (i < 0 || i >= list.length) return;
-  currentId = list[i].id;
-  render();
+/* Glides the chosen date to the middle, only when the choice changes, so marking students never moves the strip. */
+function centerDate(strip) {
+  const active = strip.querySelector(".att-day.on");
+  const key = termFilter + ":" + currentId;
+  if (!active || key === centeredKey) return;
+  const still = !centeredKey || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  centeredKey = key;
+  strip.scrollTo({ left: active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2, behavior: still ? "instant" : "smooth" });
+}
+
+/* A mouse wheel only scrolls up and down, so turn it sideways over the strip. At either end the page scrolls as usual. */
+function wheelDates(event) {
+  const strip = event.currentTarget;
+  if (Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;   // trackpads already scroll sideways
+  const max = strip.scrollWidth - strip.clientWidth;
+  if (event.deltaY < 0 ? strip.scrollLeft <= 0 : strip.scrollLeft >= max - 1) return;
+  event.preventDefault();
+  strip.scrollBy({ left: event.deltaY, behavior: "smooth" });
 }
 
 function renderSubjectBar(session) {
@@ -330,8 +376,8 @@ function render() {
   renderPager();
   renderSubjectBar(session);
   renderStats(session);
-  const table = $("sheet");
-  table.replaceChildren();
+  renderSummary(session);
+  $("sheet").replaceChildren();
   $("filterBar").style.display = "none";
   $("empty").style.display = session ? "none" : "block";
   $("empty").textContent = canEdit
@@ -341,95 +387,103 @@ function render() {
   if (!session) return;
   if (!currentSubject) { $("empty").style.display = "block"; $("empty").textContent = "No subjects are scheduled on this day, so there is no attendance to record."; return; }
 
-  const today = manilaToday();
-  const thead = document.createElement("thead");
-  const hr = document.createElement("tr");
-  hr.appendChild(el("th", "att-name-col", "STUDENT NAME"));
-  const th = el("th", "att-date" + (session.session_date === today ? " today" : ""));
-  th.appendChild(el("span", "att-date-main", shortDate(session.session_date)));
-  th.appendChild(el("span", "att-date-sub", weekday(session.session_date) + (session.label ? " \u00b7 " + session.label : "") + (currentSubject ? " \u00b7 " + subjectCode(currentSubject) : "")));
-  hr.appendChild(th);
-  [["P", "Present"], ["L", "Late"], ["A", "Absent"], ["E", "Excused"]].forEach(([short, full]) => {
-    const t = el("th", "att-total", short); t.title = full + (termFilter === "all" ? " (all dates)" : " (" + termLabel(termFilter) + ")"); hr.appendChild(t);
-  });
-  const rateTh = el("th", "att-total att-rate", "%");
-  rateTh.title = "Attendance rate: present + late out of present + late + absent (excused not counted)";
-  hr.appendChild(rateTh);
-  thead.appendChild(hr);
-  table.appendChild(thead);
-
-  const tbody = document.createElement("tbody");
-  students.forEach((student, i) => {
-    const tr = el("tr", student.user_id === ctx.user.id ? "att-me" : "");
-    tr.dataset.name = fullName(student).toLowerCase();
-    tr.dataset.status = marks.get(keyOf(session.id, student.user_id, currentSubject)) || "none";
-    const nameCell = el("th", "att-name-col");
-    nameCell.scope = "row";
-    const who = el("button", "att-who");
-    who.type = "button";
-    who.title = "View profile";
-    who.append(el("span", "att-no", (i + 1) + "."), avatarEl(student), el("span", "att-student", fullName(student)));
-    who.onclick = () => openMemberProfile(student.user_id, student);
-    nameCell.appendChild(who);
-    tr.appendChild(nameCell);
-    tr.appendChild(markCell(session, student));
-    const c = countsFor(student.user_id, shown(), currentSubject);
-    [c.present, c.late, c.absent, c.excused].forEach((n, idx) => tr.appendChild(el("td", "att-total" + (idx === 2 && n ? " att-total-bad" : ""), String(n))));
-    const rateTd = document.createElement("td");
-    fillRate(rateTd, c);
-    tr.appendChild(rateTd);
-    tbody.appendChild(tr);
-  });
-  table.appendChild(tbody);
-
-  const tfoot = document.createElement("tfoot");
-  const fr = document.createElement("tr");
-  fr.appendChild(el("th", "att-name-col", "Total present (incl. late)"));
-  fr.appendChild(el("td", "att-foot-count", String(presentOn(session, currentSubject))));
-  const blank = el("td", "att-total", "");
-  blank.colSpan = 5;
-  fr.appendChild(blank);
-  tfoot.appendChild(fr);
-  table.appendChild(tfoot);
+  students.forEach(student => $("sheet").appendChild(studentRow(session, student)));
   applyFilter();
 }
 
-function paintCell(node, status) {
-  node.className = node.className.replace(/\bst-\w+\b/g, "").trim() + (status ? " st-" + status : "");
-  node.textContent = GLYPH[status] || "";
+// ---- the date summary: a coloured meter and a count for every kind of mark
+const SUMMARY_PARTS = [["present", "Present"], ["late", "Late"], ["excused", "Excused"], ["absent", "Absent"], ["noprof", "No prof"], ["none", "Not marked"]];
+function renderSummary(session) {
+  const box = $("dateSummary");
+  box.replaceChildren();
+  if (!session || !currentSubject || !students.length) return;
+  const n = { present: 0, late: 0, excused: 0, absent: 0, noprof: 0, none: 0 };
+  students.forEach(st => { n[marks.get(keyOf(session.id, st.user_id, currentSubject)) || "none"]++; });
+  const head = el("div", "att-summary-head");
+  head.append(
+    el("strong", "", weekday(session.session_date) + ", " + shortDate(session.session_date) + (session.session_date === manilaToday() ? " \u00b7 Today" : "")),
+    el("span", "", subjectCode(currentSubject) + (session.label ? " \u00b7 " + session.label : ""))
+  );
+  const meter = el("div", "att-meter");
+  meter.setAttribute("role", "img");
+  meter.setAttribute("aria-label", n.present + " present, " + n.late + " late, " + n.absent + " absent, " + n.excused + " excused, " + n.none + " not marked");
+  const counts = el("ul", "att-counts");
+  SUMMARY_PARTS.forEach(([key, label]) => {
+    if (n[key]) {
+      const seg = document.createElement("i");
+      seg.className = "m-" + key;
+      seg.style.flexGrow = String(n[key]);
+      meter.appendChild(seg);
+    }
+    if (n[key] || ["present", "late", "absent"].includes(key)) {
+      const li = el("li", "");
+      const dot = document.createElement("i");
+      dot.className = "att-dot m-" + key;
+      li.append(dot, document.createTextNode(n[key] + " " + label));
+      counts.appendChild(li);
+    }
+  });
+  box.append(head, meter, counts);
 }
 
-function markCell(session, student) {
-  const status = marks.get(keyOf(session.id, student.user_id, currentSubject)) || "";
-  const label = fullName(student) + ", " + shortDate(session.session_date) + (currentSubject ? " (" + subjectCode(currentSubject) + ")" : "") + ": " + (NAME[status] || "not recorded");
-  if (!canEdit) {
-    const td = el("td", "att-cell" + (status ? " st-" + status : ""), GLYPH[status] || "");
-    td.title = label;
-    return td;
-  }
-  const td = el("td", "att-cell-td");
-  const button = el("button", "att-cell" + (status ? " st-" + status : ""), GLYPH[status] || "");
-  button.type = "button";
-  button.title = label;
-  button.setAttribute("aria-label", label);
-  button.onclick = () => {
-    const current = marks.get(keyOf(session.id, student.user_id, currentSubject)) || "";
-    const next = CYCLE[(CYCLE.indexOf(current) + 1) % CYCLE.length];
-    setMark(session, student, next, button);
-  };
-  td.appendChild(button);
-  return td;
+// ---- one card per student
+function studentRow(session, student) {
+  const li = el("li", "att-row" + (canEdit ? " att-row-edit" : "") + (student.user_id === ctx.user.id ? " att-me" : ""));
+  li.dataset.uid = student.user_id;
+  li.dataset.name = fullName(student).toLowerCase();
+  const who = el("button", "att-who");
+  who.type = "button";
+  who.title = "View profile";
+  const bar = el("span", "att-rate-bar");
+  bar.appendChild(document.createElement("i"));
+  const id = el("span", "att-id");
+  id.append(el("span", "att-student", fullName(student)), el("span", "att-sums"), bar);
+  who.append(avatarEl(student), id);
+  who.onclick = () => openMemberProfile(student.user_id, student);
+  li.append(who, el("span", "att-state"));
+  if (canEdit) li.appendChild(markControl(session, student, li));
+  fillSums(li, countsFor(student.user_id, shown(), currentSubject));
+  paintMark(li, marks.get(keyOf(session.id, student.user_id, currentSubject)) || "");
+  return li;
 }
 
-function setMark(session, student, next, button) {
+// Shows a student's current mark on their card (the pill, and the highlighted button for staff).
+function paintMark(li, status) {
+  li.dataset.status = status || "none";
+  const state = li.querySelector(".att-state");
+  state.className = "att-state" + (status ? " st-" + status : "");
+  state.textContent = NAME[status] || "Not marked";
+  li.querySelectorAll(".att-seg button").forEach(button => {
+    const on = button.dataset.mark === status;
+    button.classList.toggle("on", on);
+    button.setAttribute("aria-pressed", String(on));
+  });
+}
+
+// Staff only: Present / Late / Absent / Excused. Tapping the highlighted one clears the mark.
+function markControl(session, student, li) {
+  const seg = el("div", "att-seg");
+  seg.setAttribute("role", "group");
+  seg.setAttribute("aria-label", "Mark " + fullName(student));
+  MARKS.forEach(([value, label]) => {
+    const button = el("button", "att-mark st-" + value, label);
+    button.type = "button";
+    button.dataset.mark = value;
+    button.onclick = () => {
+      const current = marks.get(keyOf(session.id, student.user_id, currentSubject)) || "";
+      setMark(session, student, current === value ? "" : value, li);
+    };
+    seg.appendChild(button);
+  });
+  return seg;
+}
+
+function setMark(session, student, next, li) {
   const subject = currentSubject;
   const key = keyOf(session.id, student.user_id, subject);
   const previous = marks.get(key) || "";
   if (next) marks.set(key, next); else marks.delete(key);
-  paintCell(button, next);
-  const rowEl = button.closest("tr");
-  if (rowEl) rowEl.dataset.status = next || "none";
-  button.title = fullName(student) + ", " + shortDate(session.session_date) + ": " + (NAME[next] || "not recorded");
+  paintMark(li, next);
   refreshTotalsOnly();
   pendingWrites++;
   const chain = (writeQueue.get(key) || Promise.resolve()).then(async () => {
@@ -438,8 +492,7 @@ function setMark(session, student, next, button) {
       : await sb.from("attendance_records").delete().eq("session_id", session.id).eq("user_id", student.user_id).eq("subject", subject);
     if (result.error) {
       if (previous) marks.set(key, previous); else marks.delete(key);
-      paintCell(button, previous);
-      if (rowEl) rowEl.dataset.status = previous || "none";
+      paintMark(li, previous);
       refreshTotalsOnly();
       message("Could not save: " + friendly(result.error), true);
     }
@@ -448,19 +501,9 @@ function setMark(session, student, next, button) {
 }
 
 function refreshTotalsOnly() {
-  const rows = document.querySelectorAll("#sheet tbody tr");
-  rows.forEach((tr, i) => {
-    const c = countsFor(students[i].user_id, shown(), currentSubject);
-    const cells = tr.querySelectorAll("td.att-total");
-    [c.present, c.late, c.absent, c.excused].forEach((n, idx) => {
-      if (cells[idx]) { cells[idx].textContent = String(n); cells[idx].classList.toggle("att-total-bad", idx === 2 && n > 0); }
-    });
-    const rateCell = tr.querySelector("td.att-rate");
-    if (rateCell) fillRate(rateCell, c);
-  });
+  document.querySelectorAll("#sheet .att-row").forEach(li => fillSums(li, countsFor(li.dataset.uid, shown(), currentSubject)));
   const session = currentSession();
-  const foot = document.querySelector("#sheet tfoot .att-foot-count");
-  if (foot && session) foot.textContent = String(presentOn(session, currentSubject));
+  renderSummary(session);
   renderStats(session);
 }
 
@@ -469,37 +512,33 @@ function renderStats(session) {
   box.replaceChildren();
   if (!students.length || !currentSubject) return;
   const list = shown();
-  const me = countsFor(ctx.user.id, list, currentSubject);
-  const attended = me.present + me.late;
-  const recorded = attended + me.absent + me.excused;
   let classMarked = 0, classAttended = 0;
   students.forEach(st => { const c = countsFor(st.user_id, list, currentSubject); classAttended += c.present + c.late; classMarked += c.present + c.late + c.absent; });
-  const card = (label, value, note, tone, icon, pct) => {
-    const c = el("div", "att-stat tone-" + tone + (pct !== undefined ? " has-ring" : ""));
-    if (pct !== undefined) {
-      const text = el("div", "att-stat-text");
-      text.appendChild(el("span", "att-stat-label", label));
-      if (note) text.appendChild(el("span", "att-stat-note", note));
-      const ring = el("div", "att-ring");
-      ring.style.setProperty("--pct", String(pct));
-      ring.setAttribute("role", "img");
-      ring.setAttribute("aria-label", label + ": " + value);
-      ring.appendChild(el("span", "", value));
-      c.append(text, ring);
-    } else {
-      c.append(el("span", "att-stat-icon", icon), el("span", "att-stat-label", label), el("strong", "att-stat-value", value));
-      if (note) c.appendChild(el("span", "att-stat-note", note));
-    }
-    box.appendChild(c);
+  const meetings = list.filter(x => subjectsOn(x).includes(currentSubject)).length;
+  const range = termFilter === "all" ? "all dates" : termLabel(termFilter);
+  box.appendChild(el("p", "att-stats-head", subjectCode(currentSubject) + " \u00b7 " + range + " \u00b7 " + meetings + (meetings === 1 ? " class date" : " class dates") + " \u00b7 current semester: " + termLabel(currentTerm(semesters))));
+
+  // one labelled bar: part out of whole, with the text shown at the end
+  const bar = (tone, label, part, whole, value) => {
+    const track = el("span", "att-bar-track");
+    const fill = el("span", "att-bar-fill");
+    fill.style.width = (whole ? part / whole * 100 : 0) + "%";
+    track.appendChild(fill);
+    const row = el("div", "att-bar tone-" + tone);
+    row.append(el("span", "", label), track, el("strong", "", value));
+    box.appendChild(row);
   };
-  card("Current semester", termLabel(currentTerm(semesters)), "set by an admin or officer", "pink", "\ud83c\udf93");
-  const meetings = list.filter(x => subjectsOn(x).includes(currentSubject));
-  card("Class dates", String(meetings.length), subjectCode(currentSubject) + " \u00b7 " + (termFilter === "all" ? "recorded so far" : termLabel(termFilter)), "blue", "\ud83d\udcc5");
-  if (session) card("Present on " + shortDate(session.session_date), presentOn(session, currentSubject) + " / " + students.length, "present or late", "green", "\u2705");
-  card("Class attendance rate", classMarked ? Math.round(classAttended / classMarked * 100) + "%" : "\u2014", (termFilter === "all" ? "all dates" : termLabel(termFilter)) + ", excused not counted", "yellow", "", classMarked ? Math.round(classAttended / classMarked * 100) : 0);
+  bar("green", "Class rate", classAttended, classMarked, classMarked ? Math.round(classAttended / classMarked * 100) + "%" : "\u2014");
+  if (session) {
+    const present = presentOn(session, currentSubject);
+    bar("blue", "Present " + shortDate(session.session_date), present, students.length, present + " / " + students.length);
+  }
   if (students.some(s => s.user_id === ctx.user.id)) {
-    card("Your attendance", recorded ? attended + " / " + recorded : "\u2014", recorded ? "present or late, " + (termFilter === "all" ? "all dates" : termLabel(termFilter)) : "nothing recorded yet", "pink", "\ud83d\ude4b");
-    card("Your absences", String(me.absent), me.excused ? me.excused + " excused" : (termFilter === "all" ? "all dates" : termLabel(termFilter)), "orange", "\u26a0\ufe0f");
+    const me = countsFor(ctx.user.id, list, currentSubject);
+    const attended = me.present + me.late;
+    const recorded = attended + me.absent + me.excused;
+    bar("pink", "You", attended, recorded, recorded ? attended + " / " + recorded : "\u2014");
+    box.appendChild(el("p", "att-stats-note", "Your absences: " + me.absent + (me.excused ? " \u00b7 excused: " + me.excused : "")));
   }
 }
 
@@ -570,15 +609,8 @@ $("attChips").onclick = event => {
   document.querySelectorAll("#attChips .att-chip").forEach(c => c.classList.toggle("on", c === chip));
   applyFilter();
 };
-$("prevDate").onclick = () => goTo(-1);
-$("nextDate").onclick = () => goTo(1);
+$("dateStrip").addEventListener("wheel", wheelDates, { passive: false });
 $("datePick").onchange = () => { currentId = Number($("datePick").value); render(); };
-$("termPick").onchange = () => {
-  termFilter = $("termPick").value;
-  const list = shown();
-  if (!list.some(s => s.id === currentId)) currentId = (list.find(s => s.session_date === manilaToday()) || list[list.length - 1]).id;
-  render();
-};
 
 /* ---------------- export / print ---------------- */
 /* School logos live in the assets/images/logos/ folder (replace the PNG files to change them). */

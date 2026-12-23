@@ -115,10 +115,17 @@ hosted on GitHub Pages and deployed automatically on every push to main.
     to the current week, and an Advance Payment column), or print a report.
 
 5.5 Attendance
-  - Follows the BSIT-12 class attendance sheet (student name plus date
-    columns).
-  - Officers and admins add dates and mark: present, absent, late, excused.
-    Everyone else can view only.
+  - Follows the BSIT-12 class attendance list. Each student is a card
+    (works on a phone) with a coloured mark, their P / L / A / E totals and
+    an attendance rate.
+  - Pick a semester card, from 1Y 1S up to 4Y 2S, that shows its number of
+    dates (semesters with no dates yet are greyed out), then a date and a
+    subject. A summary bar shows the counts for that date.
+  - Dates sit in a strip of calendar cards: swipe it, or use the mouse
+    wheel on desktop. The chosen date glides to the middle.
+  - Filter by present, late, absent, excused or not marked, or search a name.
+  - Officers and admins add dates and mark with one tap: present, late,
+    absent, excused (tap again to clear). Everyone else can view only.
   - Print or save as PDF (8.5 x 13 in long bond) or XLSX, with optional
     school logos.
 
@@ -129,6 +136,8 @@ hosted on GitHub Pages and deployed automatically on every push to main.
   - Classmates' birthdays appear on the calendar (month and day only).
   - Weekly timetable (Monday to Sunday) per section. Everyone can view,
     staff edit and manage sections.
+  - Today's classes show a live countdown (amber under 15 minutes, red in
+    the last minute, then time left while the class is running).
 
 5.7 Memories
   - Photo posts with a title and several photos per memory (swipe or
@@ -142,7 +151,16 @@ hosted on GitHub Pages and deployed automatically on every push to main.
   - View-profile cards from names in notes, comments, attendance, and the
     online list. Email and contacts stay private.
   - Birthday cards: public greeting for the celebrant, private received
-    wishes, confetti, and an optional birthday song.
+    wishes, confetti, and an optional birthday song. The name and title
+    dance to the beat of the chosen song.
+  - Badges on profile cards. Staff make badges and give them by hand. The
+    badge form cannot make automatic badges; the database creates these:
+      No Absent (every semester, 1Y 1S to 4Y 2S): no absent mark in it.
+      No Pay: unpaid Class Fund dues, shown with the last payment date.
+      Fully Paid: Class Fund dues are exactly paid.
+      Advance Pay: paid more than the Class Fund dues.
+    Dues are the total of all Class Fund periods. Fund badges are visible to
+    classmates on profile cards.
   - Anonymous confessions with a feeling tag.
   - Suggestion button (admin-only visibility).
   - Who's online: live list of classmates currently on the site.
@@ -183,7 +201,7 @@ hosted on GitHub Pages and deployed automatically on every push to main.
     folder to GitHub Pages.
   - Deploy Supabase functions: redeploys the Edge Functions whenever
     supabase/functions or supabase/config.toml changes.
-  - Database changes are kept as SQL migration scripts in sql/migrations/ (setup scripts in sql/setup/).
+  - Database changes are kept as numbered SQL scripts in sql/ (01 to 12, run in order in the Supabase SQL Editor).
   - Setup steps are in the project's internal notes, not in this report.
 
 8. PROJECT STRUCTURE
@@ -193,16 +211,15 @@ hosted on GitHub Pages and deployed automatically on every push to main.
     manifest.webmanifest   PWA manifest
     assets/css/style.css   Shared stylesheet (has a table of contents at the top)
     assets/css/pages/      One stylesheet per page that has page-only styles
-    assets/css/features/   Styles of a feature: beadbox, birthday-card, mbti
+    assets/css/features/   Styles of a feature: badge-manager, beadbox, birthday-card, mbti
     assets/js/config.js    Supabase client (loaded first)
     assets/js/core/        common.js (shared logic), semester.js and tabs.js
     assets/js/pages/       One script per page (its logic, e.g. funds.js for funds.html)
     assets/js/features/    attendance-export, beadbox, birthday-card, calendar,
-                           java-compiler, java-tools, mbti
+                           badge-manager, java-compiler, java-tools, mbti
     assets/images/         avatars/ (16 personality types), icons/, logos/
     assets/audio/songs/    Birthday-card songs (the workflow writes songs.json here)
-  sql/setup/       Database setup scripts
-  sql/migrations/  Database migration scripts (note: .gitignore excludes *.sql)
+  sql/             Numbered database scripts 01-12, seeds 90-92, health check 98 (note: .gitignore excludes *.sql)
   supabase/        Edge Functions (TypeScript) and config
   scripts/         Helper scripts (download_playlist.py)
   .github/         GitHub Actions workflows

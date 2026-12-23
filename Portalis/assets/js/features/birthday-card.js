@@ -2,6 +2,7 @@
    - Colorful canvas animation (4 styles) that runs exactly as long as the chosen song in the assets/audio/songs/ folder
    - Admin and officer pick the song + style, add ONE photo, and are the only ones who see "Download video"
    - Everyone else only gets the play button
+   - The name and the title dance like jelly on the beat of the chosen song (beats are found by analysing the mp3)
    Needs: config.js (sb) and common.js (el) loaded first. */
 (function () {
   "use strict";
@@ -82,6 +83,109 @@
   for (i = 0; i < 22; i++) fireworks.push({ at: 2.5 + i * 3.7, x: 150 + rnd() * (W - 300), y: 130 + rnd() * 230, hue: Math.floor(rnd() * 360), n: 26 });
   for (i = 0; i < 40; i++) cannonParts.push({ ang: (-80 + rnd() * 40) * Math.PI / 180, speed: 650 + rnd() * 450, hue: Math.floor(rnd() * 360), w: 9 + rnd() * 8, h: 6 + rnd() * 7, spin: 3 + rnd() * 8 });
   for (i = 0; i < 46; i++) sprinkles.push({ x: rnd(), y: rnd(), rot: rnd() * Math.PI, c: PALETTE[i % PALETTE.length] });
+
+  /* ---------- beat detection (pure: works on decoded mono samples, so play, preview and video export all get the same beats) ---------- */
+function detectBeats(x, sr) {
+  var hop = 512, n = Math.floor(x.length / hop), fps = sr / hop;
+  if (n < 40) return [];
+  // 1. loudness per hop, in two bands (bass < 200 Hz, and everything)
+  var a = 1 - Math.exp(-TAU * 200 / sr), lp = 0;
+  var low = new Float32Array(n), all = new Float32Array(n);
+  for (var i = 0; i < n; i++) {
+    var sl = 0, sa = 0;
+    for (var j = 0; j < hop; j++) {
+      var v = x[i * hop + j];
+      lp += a * (v - lp);
+      sl += lp * lp;
+      sa += v * v;
+    }
+    low[i] = Math.sqrt(sl / hop);
+    all[i] = Math.sqrt(sa / hop);
+  }
+  // 2. onset strength: how much louder this hop is than the one before (log scale, so quiet songs work too)
+  var flux = new Float32Array(n), sum = 0;
+  for (i = 1; i < n; i++) {
+    var f = Math.max(0, Math.log(1 + 40 * low[i]) - Math.log(1 + 40 * low[i - 1])) + 0.7 * Math.max(0, Math.log(1 + 40 * all[i]) - Math.log(1 + 40 * all[i - 1]));
+    flux[i] = f;
+    sum += f;
+  }
+  var mean = sum / n;
+  var sm = new Float32Array(n);
+  for (i = 1; i < n - 1; i++) sm[i] = Math.max(flux[i - 1] * 0.6, flux[i], flux[i + 1] * 0.6);
+  // 3. tempo + phase: try every period from 70 to 170 bpm and keep the grid that lands on the most onset strength
+  var best = null;
+  for (var period = 60 / 170; period <= 60 / 70; period += 0.002) {
+    var pf = period * fps, bpm = 60 / period;
+    var prior = Math.exp(-0.5 * Math.pow(Math.log(bpm / 120) / Math.LN2 / 0.5, 2));
+    for (var ph = 0; ph < pf; ph += 1) {
+      var tot = 0, cnt = 0;
+      for (var p = ph; p < n - 1; p += pf) { tot += sm[Math.round(p)]; cnt++; }
+      var score = (tot / cnt - mean) * prior;
+      if (!best || score > best.score) best = { score: score, period: period, phase: ph / fps };
+    }
+  }
+  if (!best || best.score <= 0) return [];
+  // 4. walk the grid, nudging each beat onto a real onset nearby so small tempo drift is followed
+  var beats = [], drift = 0, k = 0, nominal;
+  var sorted = Array.prototype.slice.call(sm).sort(function (p, q) { return p - q; });
+  var ref = sorted[Math.floor(n * 0.92)] || 1;
+  var dur = x.length / sr;
+  for (; (nominal = best.phase + k * best.period) < dur - 0.05; k++) {
+    var centre = Math.round((nominal + drift) * fps), bi = -1, bv = 0;
+    for (var d = -4; d <= 4; d++) { var q = centre + d; if (q > 0 && q < n - 1 && sm[q] > bv) { bv = sm[q]; bi = q; } }
+    var t = nominal + drift;
+    if (bi >= 0 && bv > mean * 1.2) { var off = bi / fps - (nominal + drift); drift += 0.25 * off; t = nominal + drift + 0.5 * off; }
+    beats.push({ t: Math.max(0, t), s: clamp(0.55 + 0.45 * (bv / ref), 0.55, 1) });
+  }
+  return beats;
+}
+
+  // Mixes every channel of a decoded song down to one and finds its beats: [{ t: seconds, s: strength 0.55-1 }].
+  function beatsFromBuffer(buf) {
+    var ch = buf.numberOfChannels, len = buf.length, mono = new Float32Array(len), c, k;
+    for (c = 0; c < ch; c++) {
+      var data = buf.getChannelData(c);
+      for (k = 0; k < len; k++) mono[k] += data[k] / ch;
+    }
+    return detectBeats(mono, buf.sampleRate);
+  }
+  var beatCache = {};
+  function songBeats(file) {
+    if (!beatCache[file]) {
+      beatCache[file] = fetch(songUrl(file)).then(function (res) {
+        if (!res.ok) throw new Error("Could not load assets/audio/songs/" + file);
+        return res.arrayBuffer();
+      }).then(function (bytes) {
+        return new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes);
+      }).then(beatsFromBuffer);
+      beatCache[file].catch(function () { delete beatCache[file]; });
+    }
+    return beatCache[file];
+  }
+
+  /* ---------- jelly: a letter squashes, stretches and hops each time a beat lands ---------- */
+  var JELLY_DELAY = 0.035; // seconds each letter reacts after the one before it, so the wobble ripples along the word
+  function lastBeat(beats, t) {
+    var lo = 0, hi = beats.length - 1, found = -1;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      if (beats[mid].t <= t) { found = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    return found;
+  }
+  // Returns { sx, sy, dy, rot } for letter number k at time t. Without beats (or before the first one) the letter stays still.
+  function jelly(beats, t, k, amount) {
+    var rest = { sx: 1, sy: 1, dy: 0, rot: 0 };
+    if (!beats || !beats.length) return rest;
+    var tk = t - k * JELLY_DELAY, idx = lastBeat(beats, tk);
+    if (idx < 0) return rest;
+    var age = tk - beats[idx].t, power = beats[idx].s * amount;
+    var settle = Math.exp(-age * 6.5);
+    var wobble = settle * Math.cos(age * 27);
+    var hop = age < 0.26 ? Math.sin((age / 0.26) * Math.PI) : 0;
+    var lean = (idx % 2 ? 1 : -1) * settle * Math.cos(age * 18);
+    return { sx: 1 - 0.2 * power * wobble, sy: 1 + 0.3 * power * wobble, dy: -26 * power * hop, rot: 0.1 * power * lean };
+  }
 
   /* ---------- scene pieces ---------- */
   function drawBackground(g, t) {
@@ -754,7 +858,7 @@
     g.fillText(text, x, y);
   }
 
-  function drawTitle(g, t) {
+  function drawTitle(g, t, beats) {
     g.save();
     g.font = "78px " + HEAD_FONT;
     g.textBaseline = "alphabetic";
@@ -768,10 +872,12 @@
       var drop = (1 - easeOutBounce(u)) * -260;
       var wave = t > 3.2 ? Math.sin(t * 3.2 + k * 0.55) * 7 : 0;
       var rot = t > 3.2 ? Math.sin(t * 2.4 + k) * 0.05 : 0;
+      var jl = t > 3.2 ? jelly(beats, t, k, 0.55) : jelly(null, t, k, 0);
       g.save();
       g.globalAlpha = u > 0 ? 1 : 0;
-      g.translate(x + widths[k] / 2, 104 + drop + wave);
-      g.rotate(rot);
+      g.translate(x + widths[k] / 2, 104 + drop + wave + jl.dy);
+      g.rotate(rot + jl.rot);
+      g.scale(jl.sx, jl.sy);
       g.textAlign = "center";
       strokedText(g, TITLE[k], 0, 0, 78, "hsl(" + (((k * 24) + t * 70) % 360) + ",100%,62%)");
       g.restore();
@@ -835,6 +941,27 @@
     return { size: 18, lines: lines };
   }
 
+  // The name line, letter by letter. Each letter squashes about its own baseline so it looks like it stands on the ground.
+  function drawJellyLine(g, line, size, t, beats, lineNo) {
+    var letters = Array.from(line), widths = [], total = 0, k;
+    g.font = size + "px " + HEAD_FONT;
+    g.textAlign = "center";
+    for (k = 0; k < letters.length; k++) { var w = g.measureText(letters[k]).width; widths.push(w); total += w; }
+    var x = -total / 2;
+    for (k = 0; k < letters.length; k++) {
+      if (letters[k].trim()) {
+        var jl = jelly(beats, t, k + lineNo * 3, 1);
+        g.save();
+        g.translate(x + widths[k] / 2, jl.dy);
+        g.rotate(jl.rot);
+        g.scale(jl.sx, jl.sy);
+        strokedText(g, letters[k], 0, 0, size, "hsl(" + (((k * 28) + t * 70) % 360) + ",100%,68%)");
+        g.restore();
+      }
+      x += widths[k];
+    }
+  }
+
   function drawTexts(g, st, t) {
     var cx = 935;
     g.save();
@@ -870,7 +997,8 @@
       g.shadowOffsetX = 6;
       g.shadowOffsetY = 6;
       g.shadowBlur = 0;
-      strokedText(g, nm.lines[k], 0, 0, nm.size, grad);
+      if (st.beats && st.beats.length && t > 2.6) drawJellyLine(g, nm.lines[k], nm.size, t, st.beats, k);
+      else strokedText(g, nm.lines[k], 0, 0, nm.size, grad);
       g.restore();
     }
 
@@ -943,7 +1071,7 @@
     STYLES[st.style].back(g, t, T);
     drawVisual(g, st, t);
     drawTexts(g, st, t);
-    drawTitle(g, t);
+    drawTitle(g, t, st.beats);
     drawFooter(g, t, T);
     var fadeIn = clamp(1 - t / 0.5, 0, 1);
     var fadeOut = clamp(1 - (T - t) / 0.9, 0, 1);
@@ -1128,6 +1256,8 @@
     var decoded;
     try { decoded = await actx.decodeAudioData(await resp.arrayBuffer()); }
     finally { try { actx.close(); } catch (_) {} }
+    if (!beatCache[st.song]) beatCache[st.song] = Promise.resolve(beatsFromBuffer(decoded));
+    st.beats = await beatCache[st.song];
     var sr = decoded.sampleRate;
     var ch = Math.min(2, decoded.numberOfChannels);
     var FPS = 30;
@@ -1240,7 +1370,8 @@
       mode: "idle",
       raf: 0,
       _name: null,
-      _msg: null
+      _msg: null,
+      beats: null
     };
 
     var canvas = document.createElement("canvas");
@@ -1495,6 +1626,17 @@
         st.duration = d;
         if (st.mode === "idle") { drawIdle(); setStatus("Song length " + fmtTime(d)); }
       }).catch(function (e) { setStatus(e.message, true); });
+      loadBeats();
+    }
+    // The name and title only start dancing once the song's beats are known. If the analysis fails the card still works, just without the dance.
+    function loadBeats() {
+      var file = st.song;
+      st.beats = null;
+      songBeats(file).then(function (beats) {
+        if (st.song !== file) return;
+        st.beats = beats;
+        if (st.mode === "idle") drawIdle();
+      }).catch(function () {});
     }
 
     // Saves the admin / officer's song + style choice for this celebrant so everyone sees the same card.

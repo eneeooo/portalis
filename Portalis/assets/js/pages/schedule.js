@@ -116,6 +116,22 @@ function serialize(rows) {
 }
 // PARSER END
 
+// ---------------------------------------------------------------- countdown
+// Seconds left before a class starts (or ends) -> the label and look of the small timer on a class card.
+// state: "upcoming" (plain), "soon" (15 min or less, amber), "urgent" (1 min or less, red), "live", "done".
+const SOON_SECONDS = 15 * 60, URGENT_SECONDS = 60;
+function span(totalSec) {
+  const min = Math.ceil(totalSec / 60);
+  return min >= 60 ? Math.floor(min / 60) + "h" + (min % 60 ? " " + (min % 60) + "m" : "") : min + " min";
+}
+function countdownFor(nowSec, startMin, endMin) {
+  const toStart = startMin * 60 - nowSec, toEnd = endMin * 60 - nowSec;
+  if (toEnd <= 0) return { state: "done", text: "Class done" };
+  if (toStart <= 0) return { state: "live", text: "In progress \u00b7 " + span(toEnd) + " left" };
+  if (toStart <= URGENT_SECONDS) return { state: "urgent", text: "Starts in " + (toStart >= 60 ? "1 min" : toStart + "s") };
+  return { state: toStart <= SOON_SECONDS ? "soon" : "upcoming", text: "Starts in " + span(toStart) };
+}
+
 (async function () {
   const $ = id => document.getElementById(id);
   const ctx = await requireAuth();
@@ -148,6 +164,11 @@ function serialize(rows) {
     const parts = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Manila" }).formatToParts(new Date());
     const get = type => Number(parts.find(p => p.type === type).value);
     return get("hour") * 60 + get("minute");
+  }
+  function nowManilaSeconds() {
+    const parts = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", timeZone: "Asia/Manila" }).formatToParts(new Date());
+    const get = type => Number(parts.find(p => p.type === type).value);
+    return get("hour") * 3600 + get("minute") * 60 + get("second");
   }
 
   async function loadSections() {
@@ -186,13 +207,35 @@ function serialize(rows) {
   }
 
   // ---------------------------------------------------------------- view
-  function classCard(r, isNow) {
+  function paintCountdown(node) {
+    const { state, text } = countdownFor(nowManilaSeconds(), Number(node.dataset.start), Number(node.dataset.end));
+    const changed = node.dataset.state && node.dataset.state !== state;
+    node.dataset.state = state;
+    node.className = "sched-countdown cd-" + state;
+    node.textContent = text;
+    return changed;
+  }
+  // Only today's timed classes get a countdown; "All day" and TBA classes have nothing to count to.
+  function classCard(r, isNow, withCountdown) {
     const card = el("div", "sched-item" + (isNow ? " now" : ""));
     card.appendChild(el("div", "sched-time", fmtRange(r)));
     card.appendChild(el("div", "sched-subject", r.subject));
     const meta = [r.room, r.instructor].filter(Boolean).join(" · ");
     if (meta) card.appendChild(el("div", "sched-meta", meta));
+    if (withCountdown && r.start && !(r.start === ALL_DAY_START && r.end === ALL_DAY_END)) {
+      const timer = el("div", "sched-countdown");
+      timer.dataset.start = toMin(r.start);
+      timer.dataset.end = toMin(r.end);
+      paintCountdown(timer);
+      card.appendChild(timer);
+    }
     return card;
+  }
+  // Runs every second: refreshes the timers, and redraws the board when a class starts or ends.
+  function tickCountdowns() {
+    let changed = false;
+    document.querySelectorAll(".sched-countdown").forEach(node => { if (paintCountdown(node)) changed = true; });
+    if (changed) renderView();
   }
   function renderView() {
     const board = $("board");
@@ -209,7 +252,7 @@ function serialize(rows) {
       col.appendChild(el("h3", "", name));
       const list = rows.filter(r => r.day === i + 1);
       if (!list.length) col.appendChild(el("p", "hint sched-none", "No class"));
-      list.forEach(r => col.appendChild(classCard(r, isNow(r))));
+      list.forEach(r => col.appendChild(classCard(r, isNow(r), i + 1 === today)));
       grid.appendChild(col);
     });
     board.appendChild(grid);
@@ -491,4 +534,5 @@ function serialize(rows) {
 
   await run(async () => { await loadTerms(); await loadSections(); await refresh(); });
   setInterval(renderView, 60000);
+  setInterval(tickCountdowns, 1000);
 })();

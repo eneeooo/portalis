@@ -25,7 +25,8 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="assets/images/icons/portalis-apple-touch.png" />
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=3">
+  <link rel="stylesheet" href="assets/css/pages/funds.css?v=11">
 </head>
 <body>
   <div class="wrap fund-page">
@@ -51,7 +52,7 @@
 
     <!-- Fund collections and balances -->
     <section id="fundViewCard" class="fund-board" aria-label="Fund collections">
-      <div id="periods" class="week-list"></div>
+      <div id="periods"></div>
       <div id="summary" class="fund-summary"></div>
     </section>
 
@@ -111,9 +112,9 @@
           <button type="button" class="fund-chip" data-filter="unpaid">Unpaid <b>0</b></button>
         </div>
       </div>
-      <div class="scroll fund-roster-scroll">
-        <table class="fund-table fund-roster-table">
-          <thead><tr><th>Student number</th><th>Full name</th><th>This period</th><th>Total paid</th><th>Advance credit</th><th>Outstanding</th><th>Status / edit</th></tr></thead>
+      <div class="fund-ledger-wrap">
+        <table class="fund-ledger">
+          <thead><tr><th>Student</th><th>Total paid</th><th>Advance</th><th>Outstanding</th><th>Status</th></tr></thead>
           <tbody id="roster"></tbody>
         </table>
       </div>
@@ -147,6 +148,6 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/core/common.js"></script>
-  <script src="assets/js/pages/funds.js?v=1"></script>
+  <script src="assets/js/pages/funds.js?v=10"></script>
 </body>
 </html>

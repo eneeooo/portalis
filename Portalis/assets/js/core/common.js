@@ -252,7 +252,7 @@ async function requireAuth(adminOnly) {
   if (!userData.user) { await forceSignOut("Your account was removed. Please contact an admin."); return null; }
 
   const { data: prof, error: profileError } = await sb.from("profiles")
-    .select("role,full_name,student_number,avatar_url")
+    .select("role,full_name,student_number,avatar_url,bar_card_color")
     .eq("id", userData.user.id)
     .maybeSingle();
   if (profileError) { alert("Unable to load your profile: " + profileError.message); return null; }
@@ -290,18 +290,19 @@ function installBarMenuStyles() {
   style.textContent =
     ".bar-who { display: contents; }" +
     ".bar-weather { display: flex; align-items: stretch; gap: 8px; }" +
-    ".bar-weather-day { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 2.5px solid #000; border-radius: 14px; background: #e3f2fd; box-shadow: 3px 3px 0 #000; line-height: 1.1; }" +
+    ".bar-weather-day { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 2.5px solid #000; border-radius: 0; background: #e3f2fd; box-shadow: 3px 3px 0 #000; line-height: 1.1; }" +
     ".bar-weather-day > div { display: flex; flex-direction: column; }" +
     ".bar-weather-icon { font-size: 26px; line-height: 1; }" +
     ".bar-weather-label { font-size: 13px; opacity: 0.75; }" +
     ".bar-weather-temp { font-size: 18px; font-weight: bold; white-space: nowrap; }" +
     ".bar-weather-rain { font-size: 13px; opacity: 0.8; }" +
     ".bar-weather-msg { font-size: 14px; opacity: 0.75; }" +
+    ".bar .bar-profile { align-self: stretch; padding: 5px 16px 5px 10px; border: 2.5px solid #000; box-shadow: 3px 3px 0 #000; }" +
     ".bar-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }" +
     ".bar .bar-meta .profile-role { margin: 0; padding: 0 8px; border: 0; font-size: 14px; line-height: 1.1; }" +
     ".bar button.nav-logout { margin: 0; background: #ff8f8f; color: #000; cursor: pointer; }" +
     ".bar button.nav-logout:hover { background: #ffb3b3; color: #000; }" +
-    "button.menu-toggle { display: inline-flex; align-items: center; gap: 8px; flex: none; margin: 0; min-height: 42px; padding: 6px 14px; border: 2.5px solid #000; border-radius: 999px; background: #f6b8dc; color: #000; font-size: 17px; font-weight: bold; box-shadow: 2px 2px 0 #000; }" +
+    "button.menu-toggle { display: inline-flex; align-items: center; gap: 8px; flex: none; margin: 0; min-height: 42px; padding: 6px 14px; border: 2.5px solid #000; border-radius: 0; background: #f6b8dc; color: #000; font-size: 17px; font-weight: bold; box-shadow: 2px 2px 0 #000; }" +
     "button.menu-toggle:hover { background: #fff0f8; }" +
     "button.menu-toggle:focus-visible { outline: 3px solid #000; outline-offset: 3px; }" +
     "button.menu-toggle svg { width: 18px; height: 18px; display: block; }" +
@@ -328,7 +329,7 @@ function installBarMenuStyles() {
     "  .bar-weather-day { flex: 1; min-width: 0; padding: 4px 10px; }" +
     "  .bar .nav, .bar .profile-controls { display: none; }" +
     "  .bar.menu-open .nav { display: flex; flex: 0 0 100%; flex-direction: column; align-items: stretch; gap: 8px; padding-top: 10px; border-top: 2px dashed #000; }" +
-    "  .bar.menu-open .nav-link { justify-content: flex-start; width: 100%; min-height: 46px; padding: 8px 16px; font-size: 18px; border-radius: 14px; }" +
+    "  .bar.menu-open .nav-link { justify-content: flex-start; width: 100%; min-height: 46px; padding: 8px 16px; font-size: 18px; border-radius: 0; }" +
     "  .bar .nav-more { display: block; width: 100%; }" +
     "  .bar.menu-open button.nav-more-btn { display: flex; justify-content: space-between; align-items: center; margin: 0; }" +
     "  .bar .nav-more-panel { display: none; flex-direction: column; gap: 6px; margin: 8px 0 4px 14px; padding-left: 12px; border-left: 3px solid #000; }" +
@@ -478,6 +479,12 @@ function makeBarWeather() {
   return box;
 }
 
+/* Top bar profile card: the color chosen on the Profile page, else the default. */
+const BAR_CARD_DEFAULT = "#ffd6e7";
+function paintBarProfile(node, hex) {
+  paintCard(node, hex || BAR_CARD_DEFAULT);
+}
+
 function renderBar(ctx, active) {
   const bar = document.getElementById("bar");
   installBarMenuStyles();
@@ -506,6 +513,7 @@ function renderBar(ctx, active) {
   );
   who.append(el("span", "bar-name", ctx.profile.full_name || "Student"), meta);
   identity.appendChild(who);
+  paintBarProfile(identity, ctx.profile.bar_card_color);
   bar.appendChild(identity);
   if (ctx.mustChangePassword) {
     // Default password: no tabs, clock or suggestion button, only the way out.
@@ -556,6 +564,7 @@ function renderBar(ctx, active) {
   suggestion.title = "Send a suggestion to the admins";
   suggestion.setAttribute("aria-label", "Send a suggestion to the admins");
   suggestion.onclick = () => openSuggestion(ctx);
+  makeEdgeTab(suggestion);
   document.body.appendChild(suggestion);
   renderOnlineButton(ctx);
   renderFundButton(ctx);
@@ -632,6 +641,7 @@ function renderFundButton(ctx) {
   button.setAttribute("aria-expanded", "false");
   button.appendChild(el("span", "fund-sign", "\u20b1"));
   button.appendChild(el("span", "fund-amount", ""));
+  makeEdgeTab(button);
   document.body.appendChild(button);
   const panel = el("section", "online-panel fund-panel");
   panel.hidden = true;
@@ -767,13 +777,18 @@ function lastSeenText(timestamp) {
   return "Last seen " + new Date(timestamp).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-/* Badges an officer or admin gave this member. Fills itself in and removes itself when there are none. */
+/* " \u20b150.00" for the Due and Advance badges; other badges have no amount. */
+function badgeAmountText(amount) {
+  if (amount === null) return "";
+  return " \u20b1" + Number(amount).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 function memberBadgesNode(userId) {
   const box = el("div", "member-badges");
-  sb.from("member_badges").select("badges(name,emoji,color,description)").eq("user_id", userId).then(({ data, error }) => {
+  sb.from("member_badges").select("amount,badges(name,emoji,color,description,auto_rule)").eq("user_id", userId).then(({ data, error }) => {
     if (error) { box.appendChild(el("p", "msg err", error.message + " (Run migration_profile_extras.sql in the Supabase SQL Editor.)")); return; }
-    (data || []).map(row => row.badges).filter(Boolean).forEach(badge => {
-      const chip = el("span", "member-badge", badge.emoji + " " + badge.name);
+    (data || []).filter(row => row.badges).forEach(({ amount, badges: badge }) => {
+      const chip = el("span", "member-badge", badge.emoji + " " + badge.name + badgeAmountText(amount));
       chip.title = badge.description || badge.name;
       paintCard(chip, badge.color);
       box.appendChild(chip);
@@ -851,8 +866,8 @@ function memberCloseButton(onClose) {
     style.id = "memberCloseStyle";
     style.textContent =
       ".member-card { position: relative; }" +
-      ".member-card .member-head { padding-right: 34px; }" +
-      "button.member-x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; margin: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #000; border: 2.5px solid #000; box-shadow: none; cursor: pointer; }" +
+      ".member-card .member-head { padding-right: 46px; }" +
+      "button.member-x { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; min-width: 40px; min-height: 40px; margin: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #000; border: 2.5px solid #000; box-shadow: none; cursor: pointer; }" +
       "button.member-x svg { width: 16px; height: 16px; display: block; }" +
       "button.member-x:hover { background: #000; color: #fff; box-shadow: none; }" +
       "button.member-x:focus-visible { outline: 3px solid #000; outline-offset: 2px; }";
@@ -1119,6 +1134,20 @@ function startPresence(ctx) {
   });
 }
 
+/* A floating button that rests half off the right edge. A mouse slides it out on hover (style.css).
+   On touch screens the first tap only slides it out for 3 seconds; a tap while it is out opens it. */
+function makeEdgeTab(button) {
+  button.classList.add("edge-tab");
+  let timer;
+  button.addEventListener("click", event => {
+    if (!matchMedia("(hover: none)").matches) return;
+    if (!button.classList.contains("out")) event.stopImmediatePropagation();
+    button.classList.add("out");
+    clearTimeout(timer);
+    timer = setTimeout(() => button.classList.remove("out"), 3000);
+  }, true);
+}
+
 function renderOnlineButton(ctx) {
   document.querySelectorAll(".online-circle, .online-panel").forEach(node => node.remove());
   const button = el("button", "online-circle");
@@ -1128,6 +1157,7 @@ function renderOnlineButton(ctx) {
   button.setAttribute("aria-expanded", "false");
   button.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.7.2 4.5 2.2 4.5 4.8"/></svg>';
   button.appendChild(el("span", "online-count", "0"));
+  makeEdgeTab(button);
   document.body.appendChild(button);
   presence.button = button;
 

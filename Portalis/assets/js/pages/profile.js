@@ -35,14 +35,14 @@ const refreshCounters = () => counters.forEach(update => update());
    One under each profile card text box (which previews the color) and one for the popup background. */
 const COLOR_PRESETS = ["#fff3a0", "#d9f3ff", "#ffd6e7", "#d8f5d0", "#ffe0b8", "#e6dcff", "#ffffff", "#222222"];
 const colorBoxes = { about: "about", favorites: "favorites", hobbies: "hobbies", fun_facts: "funFacts" };
-const colorKeys = [...Object.keys(colorBoxes), "card_bg"];
+const colorKeys = [...Object.keys(colorBoxes), "card_bg", "bar_card"];
 const colorInputs = {};
 function buildColorPicker(key, anchor, startColor, resetLabel, paint) {
   const wrap = document.createElement("div");
   wrap.className = "pf-color";
   wrap.id = "color-" + key;
   wrap.innerHTML = '<span class="pf-color-title">Card color</span><div class="pf-swatches"></div><div class="pf-color-row"><input type="text" maxlength="7" placeholder="#rrggbb" aria-label="Color hex code"><button type="button" class="btn ghost"></button></div>';
-  wrap.querySelector(".pf-color-title").textContent = key === "card_bg" ? "Background" : "Card color";
+  wrap.querySelector(".pf-color-title").textContent = key === "card_bg" || key === "bar_card" ? "Background" : "Card color";
   wrap.querySelector("button.btn").textContent = resetLabel;
   anchor.insertAdjacentElement("afterend", wrap);
   const swatches = wrap.querySelector(".pf-swatches");
@@ -104,6 +104,11 @@ Object.entries(colorBoxes).forEach(([key, boxId]) => {
   });
 });
 buildColorPicker("card_bg", $("bgPreview"), "#e6dcff", "Automatic", refreshBackground);
+
+buildColorPicker("bar_card", $("barCardHint"), BAR_CARD_DEFAULT, "Use default", color => {
+  const card = document.querySelector(".bar-profile");
+  if (card) paintBarProfile(card, color);
+});
 
 const setColor = (key, value) => {
   colorInputs[key].hex.value = value || "";
@@ -192,7 +197,7 @@ async function init() {
   renderPersonality();
 
   const base = "email,full_name,birth_date,contacts,about,avatar_url";
-  let { data, error } = await sb.from("profiles").select(base + ",nickname,favorites,hobbies,fun_facts,about_color,favorites_color,hobbies_color,fun_facts_color,card_bg_color").eq("id", ctx.user.id).single();
+  let { data, error } = await sb.from("profiles").select(base + ",nickname,favorites,hobbies,fun_facts,about_color,favorites_color,hobbies_color,fun_facts_color,card_bg_color,bar_card_color").eq("id", ctx.user.id).single();
   if (error && /nickname|favorites|hobbies|fun_facts|column/i.test(error.message)) {
     // Database not upgraded yet: keep the old profile page working and hide the new fields.
     hasNewFields = false;

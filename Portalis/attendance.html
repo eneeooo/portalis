@@ -3,9 +3,10 @@
   ============================================================================
   PORTALIS | Attendance   (attendance.html)
   ============================================================================
-  What it is  : Class attendance sheet with a semester/subject bar, a date pager and totals. Exports to PDF/XLSX or prints through attendance-export.js.
+  What it is  : Class attendance as one card per student (phone friendly): semester/subject bar, a date strip, a summary of the chosen date and one-tap marking for staff. Exports to PDF/XLSX or prints through attendance-export.js.
   Who can open: Any logged-in class member can view the sheet. Admins and officers can also mark attendance.
   Styles      : 1. assets/css/style.css
+                2. assets/css/pages/attendance.css
   Scripts     : 1. @supabase/supabase-js@2.119.0/supabase.js (CDN)
                 2. exceljs@4.4.0/exceljs.min.js (CDN)
                 3. jspdf@2.5.1/jspdf.umd.min.js (CDN)
@@ -30,6 +31,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="assets/images/icons/portalis-apple-touch.png" />
   <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/pages/attendance.css?v=14">
 </head>
 <body>
   <div class="wrap att-page">
@@ -39,64 +41,61 @@
         <h2>Attendance</h2>
         <p class="hint" id="intro">BSIT-12 class attendance. Everyone can view the sheet; only admins and officers can mark it.</p>
       </div>
-      <button id="exportBtn" type="button" class="att-export-btn">Print / Save as PDF or XLSX</button>
     </div>
     <p id="msg" class="msg" role="status"></p>
 
     <div id="stats" class="att-stats"></div>
 
     <!-- Staff tools (hidden until the script confirms an admin or officer) -->
-    <section id="staffTools" class="card att-tools" style="display:none" aria-label="Attendance tools">
-      <h3>Add a class date</h3>
-      <div class="att-add">
-        <div><label for="newDate">Date</label><input id="newDate" type="date"></div>
-        <div><label for="newLabel">Note (optional)</label><input id="newLabel" maxlength="40" placeholder="e.g. Lecture, Lab"></div>
-        <button id="addDate" type="button">Add date</button>
+    <details id="staffTools" class="card att-tools" style="display:none">
+      <summary>Add a class date</summary>
+      <div class="att-tools-body">
+        <div class="att-add">
+          <div><label for="newDate">Date</label><input id="newDate" type="date"></div>
+          <div><label for="newLabel">Note (optional)</label><input id="newLabel" maxlength="40" placeholder="e.g. Lecture, Lab"></div>
+          <button id="addDate" type="button">Add date</button>
+        </div>
+        <p class="hint" id="newTermNote"></p>
+        <p class="hint">Tap <b>Present</b>, <b>Late</b>, <b>Absent</b> or <b>Excused</b> on a student's card to mark them; tap the highlighted one again to clear it. <b>Mark all present</b> fills in everyone who is still blank, so you only need to tap the absentees.</p>
       </div>
-      <p class="hint" id="newTermNote"></p>
-      <p class="hint">Click a cell to cycle: &#10003; Present &rarr; X Absent &rarr; L Late &rarr; E Excused &rarr; blank. Use <b>Mark all present</b> to mark everyone who is still blank as present, then click only the absentees. Use Previous / Next to move between dates. Under the date, pick the subject scheduled that day; every subject has its own marks.</p>
-    </section>
+    </details>
 
     <!-- Attendance sheet -->
-    <section class="card att-card" aria-label="Attendance sheet">
-      <div class="att-termbar">
-        <label for="termPick">Year &amp; semester</label>
-        <select id="termPick"></select>
+    <section class="card att-card" aria-label="Attendance">
+      <div class="att-termbar att-termbar-cards">
+        <label id="termLabel">Year &amp; semester</label>
+        <button id="moreTerms" type="button" class="att-term-more" title="Other semesters"></button>
+        <div id="termCards" class="att-terms" role="group" aria-labelledby="termLabel"></div>
+        <button id="exportBtn" type="button" class="att-export-btn" aria-label="Print or save as PDF or XLSX" title="Print or save as PDF or XLSX">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6M7 17H3V9h18v8h-4M7 14h10v7H7z"/></svg>
+        </button>
       </div>
       <div class="att-pager" id="pager">
-        <button id="prevDate" type="button" class="att-nav" aria-label="Previous date"><span aria-hidden="true">&#8249;</span><span class="att-nav-label"> Previous</span></button>
         <div class="att-pager-mid">
           <div id="dateStrip" class="att-strip" role="group" aria-label="Class dates"></div>
           <select id="datePick" aria-label="Choose a date" hidden></select>
           <span id="dateCount" class="att-pager-count"></span>
         </div>
-        <button id="nextDate" type="button" class="att-nav" aria-label="Next date"><span class="att-nav-label">Next </span><span aria-hidden="true">&#8250;</span></button>
       </div>
       <div class="att-termbar" id="subjectBar" style="display:none">
         <label>Attendance for</label>
         <div class="att-chips" id="subjectChips" role="group" aria-label="Subject"></div>
       </div>
-      <div class="att-subbar">
-        <div id="dateTools" class="att-date-tools-row"></div>
-        <ul class="att-legend" aria-label="Legend">
-          <li><span class="att-key st-present">&#10003;</span> Present</li>
-          <li><span class="att-key st-absent">X</span> Absent</li>
-          <li><span class="att-key st-late">L</span> Late</li>
-          <li><span class="att-key st-excused">E</span> Excused</li>
-          <li><span class="att-key st-noprof">-</span> No prof</li>
-        </ul>
-      </div>
+      <div id="dateSummary" class="att-summary"></div>
+      <div id="dateTools" class="att-date-tools-row"></div>
       <div class="att-filterbar" id="filterBar" style="display:none">
         <input id="attSearch" type="search" placeholder="Search student" aria-label="Search students" autocomplete="off">
         <div class="att-chips" id="attChips" role="group" aria-label="Filter by mark">
           <button type="button" class="att-chip on" data-filter="all">All</button>
-          <button type="button" class="att-chip" data-filter="absent">Absent</button>
+          <button type="button" class="att-chip" data-filter="present">Present</button>
           <button type="button" class="att-chip" data-filter="late">Late</button>
+          <button type="button" class="att-chip" data-filter="absent">Absent</button>
+          <button type="button" class="att-chip" data-filter="excused">Excused</button>
           <button type="button" class="att-chip" data-filter="none">Not marked</button>
         </div>
         <span id="filterCount" role="status"></span>
       </div>
-      <div class="att-scroll"><table class="att-table" id="sheet"></table></div>
+      <ul id="sheet" class="att-list" aria-label="Students"></ul>
       <p id="empty" class="empty" style="display:none"></p>
     </section>
     <div id="attPrint"></div>
@@ -110,6 +109,6 @@
   <script src="assets/js/core/common.js"></script>
   <script src="assets/js/core/semester.js"></script>
   <script src="assets/js/features/attendance-export.js"></script>
-  <script src="assets/js/pages/attendance.js?v=1"></script>
+  <script src="assets/js/pages/attendance.js?v=9"></script>
 </body>
 </html>

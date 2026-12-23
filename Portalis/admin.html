@@ -7,7 +7,8 @@
                 Each tab button names the pane it shows in its data-pane attribute.
   Who can open: Admin accounts only. requireAuth(true) sends everyone else to dashboard.html.
   Styles      : 1. assets/css/style.css
-                2. katex@0.16.11/katex.min.css (CDN)
+                2. assets/css/features/badge-manager.css
+                3. katex@0.16.11/katex.min.css (CDN)
   Scripts     : 1. @supabase/supabase-js@2.119.0/supabase.js (CDN)
                 2. katex@0.16.11/katex.min.js (CDN)
                 3. katex@0.16.11/auto-render.min.js (CDN)
@@ -32,6 +33,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="assets/images/icons/portalis-apple-touch.png" />
   <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/features/badge-manager.css?v=2">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 </head>
 <body>
@@ -167,9 +169,9 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/core/common.js"></script>
-  <script src="assets/js/core/semester.js"></script>
+  <script src="assets/js/core/semester.js?v=2"></script>
   <script src="assets/js/core/tabs.js"></script>
-  <script src="assets/js/features/badge-manager.js"></script>
+  <script src="assets/js/features/badge-manager.js?v=4"></script>
   <script src="assets/js/pages/admin.js?v=2"></script>
 </body>
 </html>

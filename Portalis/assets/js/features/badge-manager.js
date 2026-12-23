@@ -13,11 +13,20 @@
  * options.onCount    onCount(n) receives the number of badges (for the tab counter)
  *
  * Returns { load }; call load() once to fetch and draw everything.
- * Needs: config.js (sb) and core/common.js (el, paintCard). Officers and admins
+ * Automatic badges (auto_rule / auto_term, see sql/12_auto_badges.sql) are created, given
+ * and taken back by the database, so the form cannot make one, and they show no Give
+ * button and no remove (x) on holders.
+ * Needs: config.js (sb), core/common.js (el, paintCard, memberCloseButton, badgeAmountText) and core/semester.js (termLabel).
+ * Styles: assets/css/features/badge-manager.css (the "who has it" popup). Officers and admins
  * may both write badges: the database policy for badges allows staff (see sql/07).
  */
 
 const BADGE_COLORS = ["#fff3a0", "#d9f3ff", "#ffd6e7", "#d8f5d0", "#ffe0b8", "#e6dcff", "#ffffff", "#222222"];
+const FUND_BADGE_NOTES = {
+  fund_no_pay: "kept by students who have unpaid Class Fund dues",
+  fund_fully_paid: "kept by students whose Class Fund dues are exactly paid",
+  fund_advance: "kept by students who paid more than the Class Fund dues"
+};
 const BADGE_EMOJIS = ["⭐", "🏆", "🎓", "💡", "🔥", "👑", "🎯", "🤝", "📚", "🎨", "🎵", "💪"];
 
 function createBadgeManager({ panel, grid, awardedBy, getUsers, notify, onCount }) {
@@ -36,12 +45,12 @@ function createBadgeManager({ panel, grid, awardedBy, getUsers, notify, onCount 
 
   async function loadBadges(resetForm = true) {
     const [badgeResult, holderResult] = await Promise.all([
-      sb.from("badges").select("id,name,emoji,color,description").order("created_at"),
-      sb.from("member_badges").select("badge_id,user_id")
+      sb.from("badges").select("id,name,emoji,color,description,auto_rule,auto_term").order("created_at"),
+      sb.from("member_badges").select("badge_id,user_id,amount")
     ]);
     const error = badgeResult.error || holderResult.error;
     if (error) {
-      grid.replaceChildren(el("p", "msg err", error.message + " (Run migration_profile_extras.sql in the Supabase SQL Editor.)"));
+      grid.replaceChildren(el("p", "msg err", error.message + " (Run sql/07_profile_cards_and_community.sql and sql/12_auto_badges.sql in the Supabase SQL Editor.)"));
       return;
     }
     badges = badgeResult.data;
@@ -150,6 +159,77 @@ function createBadgeManager({ panel, grid, awardedBy, getUsers, notify, onCount 
     refresh();
   }
 
+  /* popup: everyone who has a badge, with a search box (the names do not take space on the cards) */
+  function openHolders(badge) {
+    const dialog = el("div", "modal-backdrop");
+    const card = el("div", "modal-card member-card badge-people");
+    card.setAttribute("role", "dialog");
+    card.setAttribute("aria-modal", "true");
+    card.setAttribute("aria-label", "Students with " + badge.name);
+    const close = () => { dialog.remove(); document.removeEventListener("keydown", onKey); };
+    const onKey = event => { if (event.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    dialog.onclick = event => { if (event.target === dialog) close(); };
+
+    const head = el("div", "badge-people-head");
+    head.append(el("span", "badge-card-emoji", badge.emoji), el("strong", "badge-card-name", badge.name));
+    paintCard(head, badge.color);
+    const body = el("div", "badge-people-body");
+    card.append(head, body, memberCloseButton(close));
+    dialog.appendChild(card);
+    document.body.appendChild(dialog);
+
+    let query = "";
+    function render() {
+      body.replaceChildren();
+      const holderIds = badgeHolders.filter(h => h.badge_id === badge.id).map(h => h.user_id);
+      body.appendChild(el("p", "badge-count", holderIds.length + (holderIds.length === 1 ? " student has this" : " students have this")));
+      if (!holderIds.length) { body.appendChild(el("p", "hint", "No one has this badge yet.")); return; }
+      if (holderIds.length > 8) {
+        const search = el("input", "");
+        search.type = "search";
+        search.placeholder = "Search student";
+        search.setAttribute("aria-label", "Search students");
+        search.value = query;
+        search.oninput = () => { query = search.value; renderList(); };
+        body.appendChild(search);
+      }
+      const list = el("div", "badge-holders");
+      body.appendChild(list);
+      renderList();
+
+      function renderList() {
+        list.replaceChildren();
+        const needle = query.trim().toLowerCase();
+        let shown = 0;
+        holderIds.forEach(userId => {
+          const user = getUsers().find(u => u.id === userId);
+          const label = user ? (user.full_name || user.student_number) : "Unknown student";
+          if (needle && !label.toLowerCase().includes(needle)) return;
+          shown++;
+          const tag = el("span", "badge-holder");
+          const amount = badgeAmountText(badgeHolders.find(h => h.badge_id === badge.id && h.user_id === userId).amount);
+          tag.append(holderAvatar(label, userId), el("span", "", label + amount));
+          if (!badge.auto_rule) {
+            const take = el("button", "ghost", "\u00d7");
+            take.type = "button";
+            take.setAttribute("aria-label", "Remove " + badge.name + " from " + label);
+            take.onclick = async () => {
+              const { error } = await sb.from("member_badges").delete().eq("badge_id", badge.id).eq("user_id", userId);
+              if (error) { notify(error.message, true); return; }
+              await loadBadges(false);
+              render();
+            };
+            tag.appendChild(take);
+          }
+          list.appendChild(tag);
+        });
+        if (!shown) list.appendChild(el("p", "hint", "No student matches that search."));
+      }
+    }
+    render();
+  }
+
   /* right side: one card per badge with who has it and a way to give it */
   function renderBadgeList() {
     grid.replaceChildren();
@@ -179,29 +259,23 @@ function createBadgeManager({ panel, grid, awardedBy, getUsers, notify, onCount 
 
       const body = el("div", "badge-card-body");
       body.appendChild(el("p", "hint badge-card-desc", badge.description || "No description."));
-      const holderIds = badgeHolders.filter(h => h.badge_id === badge.id).map(h => h.user_id);
-      body.appendChild(el("p", "badge-count", holderIds.length + (holderIds.length === 1 ? " student has this" : " students have this")));
-      if (holderIds.length) {
-        const holders = el("div", "badge-holders");
-        holderIds.forEach(userId => {
-          const user = getUsers().find(u => u.id === userId);
-          const label = user ? (user.full_name || user.student_number) : "Unknown student";
-          const tag = el("span", "badge-holder");
-          tag.append(holderAvatar(label, userId), el("span", "", label));
-          const take = el("button", "ghost", "×");
-          take.type = "button";
-          take.setAttribute("aria-label", "Remove " + badge.name + " from " + label);
-          take.onclick = async () => {
-            const { error } = await sb.from("member_badges").delete().eq("badge_id", badge.id).eq("user_id", userId);
-            if (error) { notify(error.message, true); return; }
-            await loadBadges(false);
-          };
-          tag.appendChild(take);
-          holders.appendChild(tag);
-        });
-        body.appendChild(holders);
+      const isAuto = Boolean(badge.auto_rule);
+      if (isAuto) {
+        const rule = badge.auto_rule === "no_absent" ? "kept by students with no absence in " + termLabel(badge.auto_term) : FUND_BADGE_NOTES[badge.auto_rule];
+        body.appendChild(el("p", "hint badge-card-desc", "Automatic: " + rule + ". The system gives it and takes it back, so it is not given by hand."));
       }
+      const holderIds = badgeHolders.filter(h => h.badge_id === badge.id).map(h => h.user_id);
+      const countRow = el("div", "badge-count-row");
+      countRow.appendChild(el("p", "badge-count", holderIds.length + (holderIds.length === 1 ? " student has this" : " students have this")));
+      if (holderIds.length) {
+        const view = el("button", "ghost", "View students");
+        view.type = "button";
+        view.onclick = () => openHolders(badge);
+        countRow.appendChild(view);
+      }
+      body.appendChild(countRow);
 
+      if (isAuto) { card.appendChild(body); grid.appendChild(card); return; }
       const give = el("div", "badge-give");
       const pick = el("select", "");
       pick.setAttribute("aria-label", "Give " + badge.name + " to");

@@ -1,0 +1,21 @@
+/*
+ * Portalis | Badge manager styles   (used by admin.html and officer.html)
+ *
+ * Only the "who has this badge" popup and the count row on a badge card live
+ * here. The badge form and the badge cards themselves are in assets/css/style.css.
+ * Pairs with assets/js/features/badge-manager.js.
+ */
+
+/* count + "View students" button on a badge card */
+.badge-count-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+.badge-count-row .badge-count { margin: 0; }
+.badge-count-row button { flex: none; min-height: 36px; margin: 0; padding: 4px 12px; font-size: 15px; }
+
+/* the popup */
+.modal-card.badge-people { display: flex; flex-direction: column; max-width: 440px; max-height: calc(100vh - 40px); padding: 0; overflow: hidden; text-align: left; }
+.badge-people-head { display: flex; align-items: center; gap: 10px; padding: 14px 60px 12px 16px; border-bottom: 3px solid #000; }
+.badge-people-head .badge-card-name { overflow-wrap: anywhere; }
+.badge-people-body { flex: 1 1 auto; min-height: 0; padding: 12px 16px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.badge-people-body .badge-count { margin: 0 0 8px; }
+.badge-people-body input[type="search"] { width: 100%; min-height: 44px; margin: 0 0 10px; }
+.badge-people-body .badge-holders { margin: 0; }

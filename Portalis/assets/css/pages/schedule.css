@@ -42,6 +42,13 @@
 .sched-time { font-weight: bold; font-size: 15px; }
 .sched-subject { margin-top: 2px; }
 .sched-meta { margin-top: 2px; font-size: 14px; opacity: 0.8; }
+.sched-countdown { display: inline-block; margin-top: 6px; padding: 1px 8px; border: 2px solid #000; background: #fff; font-size: 13px; font-weight: bold; line-height: 1.5; }
+.sched-countdown.cd-soon { background: #ffe27a; }
+.sched-countdown.cd-urgent { background: #ff4d4d; color: #fff; animation: sched-pulse 1s ease-in-out infinite; }
+.sched-countdown.cd-live { background: #fff; }
+.sched-countdown.cd-done { border-style: dashed; background: transparent; opacity: 0.55; font-weight: normal; }
+@keyframes sched-pulse { 50% { box-shadow: 0 0 0 4px rgba(255, 77, 77, 0.35); } }
+@media (prefers-reduced-motion: reduce) { .sched-countdown.cd-urgent { animation: none; } }
 .sched-tba { margin-top: 16px; }
 .sched-editor textarea { width: 100%; box-sizing: border-box; font: 15px/1.4 Consolas, "Courier New", monospace; }
 .sched-line { margin: 2px 0; }

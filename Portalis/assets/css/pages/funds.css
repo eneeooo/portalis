@@ -1,0 +1,126 @@
+/* ==========================================================================
+   PORTALIS | Class funds   (funds.html)
+   Student payments ledger: a table on wide screens, one compact card per
+   student on phones. The left stripe shows who has paid for the period.
+   ========================================================================== */
+
+.fund-ledger-wrap { max-height: 68vh; overflow: auto; border: 2px solid #000; scrollbar-width: none; }
+.fund-ledger-wrap::-webkit-scrollbar { display: none; }
+.fund-ledger { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; }
+.fund-ledger th { position: sticky; top: 0; z-index: 1; padding: 10px 12px; border: 0; border-bottom: 2px solid #000; background: #fff3a0; color: #000; font-weight: bold; text-align: right; white-space: nowrap; }
+.fund-ledger th:first-child { text-align: left; }
+.fund-ledger th:last-child { text-align: center; }
+.fund-ledger td { padding: 9px 12px; border: 0; border-bottom: 1.5px dashed #999; vertical-align: middle; }
+.fund-ledger tbody tr:last-child td { border-bottom: 0; }
+.fund-ledger tbody tr:hover td { background: #fff0f8; }
+.fund-ledger tr.is-hidden { display: none; }
+.fund-ledger tr[data-status="paid"] td:first-child { box-shadow: inset 6px 0 0 #2e9d57; }
+.fund-ledger tr[data-status="unpaid"] td:first-child { box-shadow: inset 6px 0 0 #d64545; }
+
+.fund-ledger td.ledger-student { padding-left: 18px; }
+.ledger-student .fund-avatar { margin-right: 10px; vertical-align: middle; }
+.ledger-who { display: inline-flex; vertical-align: middle; flex-direction: column; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.ledger-who small { font-size: 12px; opacity: .65; }
+.fund-ledger td.ledger-money { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fund-ledger td.owes { color: #b00020; font-weight: bold; }
+.fund-ledger td.ledger-status { text-align: center; white-space: nowrap; }
+
+.fund-status { display: inline-block; width: 84px; margin-right: 8px; padding: 2px 0; border: 1.5px solid #000; text-align: center; vertical-align: middle; font-size: 14px; }
+.fund-status.paid { background: #d9f3d6; }
+.fund-status.unpaid { background: #ffd9d9; }
+
+/* badge and button share one height so they sit on the same line */
+.fund-ledger .ledger-status > * { height: 32px; margin-top: 0; margin-bottom: 0; vertical-align: middle; }
+.fund-ledger .ledger-status .fund-status { line-height: 25px; padding: 2px 0; }
+
+@media (max-width: 760px) {
+  .fund-ledger-wrap { max-height: none; overflow: visible; border: 0; }
+  .fund-ledger, .fund-ledger tbody { display: block; }
+  .fund-ledger thead { display: none; }
+  /* row 1: student | badge and edit button, row 2: the three amounts */
+  .fund-ledger tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 10px; border: 2px solid #000; box-shadow: 4px 4px 0 #000; background: #fff; }
+  .fund-ledger tbody tr td { border: 0; box-shadow: none; }
+  .fund-ledger tbody tr:hover td { background: transparent; }
+  .fund-ledger td.ledger-student { grid-column: 1 / 3; grid-row: 1; display: flex; align-items: center; padding: 8px 10px; }
+  .fund-ledger td.ledger-status { grid-column: 3; grid-row: 1; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 6px; padding: 8px 10px 8px 0; }
+  .fund-ledger td.ledger-status .fund-status { margin: 0; }
+  .fund-ledger tbody tr td.ledger-money { grid-row: 2; padding: 6px 4px; border-top: 1.5px dashed #999; text-align: center; white-space: normal; font-size: 14px; line-height: 1.25; }
+  .fund-ledger td.ledger-money::before { content: attr(data-label); display: block; font-size: 11px; font-weight: normal; color: #555; }
+}
+
+@media (max-width: 600px) {
+  .fund-page .ledger-status button { width: 84px; min-height: 32px; margin: 0; padding: 0 4px; font-size: 13px; }
+}
+
+/* edit total button: same box as the Paid / Unpaid badge */
+.fund-page .ledger-status button.ledger-edit { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: 84px; min-height: 0; padding: 0; background: #fff3a0; color: #000; border: 1.5px solid #000; border-radius: 0; box-shadow: none; font-size: 14px; }
+.fund-page .ledger-status button.ledger-edit:hover { background: #f6b8dc; color: #000; box-shadow: none; }
+
+/* edit payment modal (the backdrop and card frame come from style.css) */
+.modal-card.pay-modal { max-width: 380px; margin: auto; padding: 0; text-align: left; }   /* auto margin keeps it centred on phones too */
+.pay-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 3px solid #000; background: #fff3a0; }
+.pay-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px 20px 4px; }
+.pay-stats div { display: flex; flex-direction: column; padding: 8px 10px; border: 2px solid #000; background: #d9f3d6; }
+.pay-stats div.owes { background: #ffd9d9; }
+.pay-stats small { font-size: 12px; }
+.pay-stats strong { font-size: 20px; }
+.pay-modal > label, .pay-modal > .hint, .pay-modal > .msg { display: block; margin: 10px 20px 4px; }
+.pay-modal > .msg:empty { display: none; }
+.pay-field { display: flex; align-items: center; margin: 0 20px; border: 3px solid #000; }
+.pay-field:focus-within { box-shadow: 4px 4px 0 #f6b8dc; }
+.pay-field span { padding: 0 14px; align-self: stretch; display: flex; align-items: center; border-right: 3px solid #000; background: #f6b8dc; font-size: 22px; }
+.pay-field input { flex: 1; min-width: 0; margin: 0; border: 0; outline: 0; font-size: 24px; }
+.pay-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 20px 20px; }
+.pay-actions button { margin: 0; min-width: 96px; min-height: 42px; }
+
+/* collection week cards (same look as the attendance date strip) */
+.week-picker { margin: 0 0 14px; }
+.week-strip { position: relative; display: flex; gap: 10px; overflow-x: auto; padding: 4px 4px 8px; scrollbar-width: none; }
+.week-strip::-webkit-scrollbar { display: none; }
+.fund-page .week-strip button.week-day { flex: 0 0 72px; width: 72px; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 0 0 6px; overflow: hidden; background: #fff; color: #000; border: 2px solid #000; border-radius: 10px; line-height: 1.15; }
+.fund-page .week-strip button.week-day:hover { background: #fff0f8; }
+.fund-page .week-strip button.week-day.on { background: #f6b8dc; box-shadow: 3px 4px 0 #000; font-weight: bold; }
+.week-day-mon { align-self: stretch; padding: 3px 0; border-bottom: 2px solid #000; background: #f1f1f1; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.week-day.today .week-day-mon { background: #ffd43b; }
+.week-day.on .week-day-mon { background: #000; color: #fff; }
+.week-day-num { padding-top: 4px; font-size: 24px; }
+.week-day-name { font-size: 11px; opacity: .7; }
+.week-chosen { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.fund-page .week-chosen button.week-remove { width: auto; min-height: 28px; margin: 0; padding: 2px 10px; font-size: 12px; }
+
+/* payment summary bars */
+.stat-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; padding: 10px; border: 2px solid #000; background: #fff; box-shadow: 3px 3px 0 #000; }
+.stat-row { padding: 5px 8px; border: 1.5px solid #000; font-size: 13px; }
+.stat-row.green { background: #d9f3d6; --fill: #2e9d57; }
+.stat-row.red { background: #ffd9d9; --fill: #d64545; }
+.stat-row.blue { background: #cfe6ff; --fill: #4a8fe7; }
+.stat-row.pink { background: #f9cfe3; --fill: #d94a94; }
+.stat-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; margin-bottom: 3px; }
+.stat-track { height: 7px; overflow: hidden; border: 1.5px solid #000; background: #fff; }
+.stat-track i { display: block; height: 100%; background: var(--fill); }
+@media (max-width: 560px) { .stat-panel { grid-template-columns: 1fr; } }
+.stat-panel .stat-mine { grid-column: 1 / -1; }
+.stat-mine { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; font-size: 14px; }
+
+/* compact roster buttons */
+.fund-page .fund-actions button { flex: 0 0 auto; width: auto; min-height: 30px; margin: 0; padding: 2px 10px; font-size: 15px; }
+
+/* rectangular filter buttons */
+.fund-page button.fund-chip, .fund-page .fund-chip b { border-radius: 0; }
+
+/* expenses */
+.xp-card { margin-top: 12px; border: 3px solid #000; background: #fff; box-shadow: 5px 5px 0 #000; }
+.xp-totals { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-bottom: 3px solid #000; }
+.xp-total { display: flex; flex-direction: column; padding: 10px clamp(8px, 2.5vw, 14px); }
+.xp-total + .xp-total { border-left: 2px solid #000; }
+.xp-total strong { font-size: clamp(15px, 4.6vw, 22px); }
+.xp-total.collected { background: #d9f3d6; }
+.xp-total.spent { background: #f9cfe3; }
+.xp-total.left { background: #cfe6ff; }
+.xp-row { display: flex; align-items: center; gap: 12px; padding: 9px 14px; }
+.xp-row + .xp-row { border-top: 1.5px dashed #999; }
+.xp-info { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.xp-info small { font-size: 12px; opacity: .65; }
+.xp-amount { white-space: nowrap; }
+.fund-page .xp-row button.xp-remove { width: 28px; min-height: 28px; margin: 0; padding: 0; background: #ffd9d9; color: #000; font-size: 18px; }
+.xp-none { margin: 0; padding: 18px; text-align: center; }

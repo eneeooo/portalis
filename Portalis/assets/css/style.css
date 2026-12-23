@@ -1,48 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Permanent+Marker&display=swap");
 
-/* ==========================================================================
-   Portalis | shared stylesheet (every page except the bead shop)
-   --------------------------------------------------------------------------
-   File : assets/css/style.css
-
-   Page-only rules live in assets/css/pages/<page>.css and feature rules in
-   assets/css/features/. THIS file is one long cascade: later rules win, so do not
-   reorder blocks. Search for the text of a section title below to jump to it.
-
-   The first part of the file (before the first banner) holds the base styles and the
-   rules that grew with the early pages: log-in, top bar, notes board, tabs, Java
-   compiler, profile, confessions, funds and birthdays. Search a class name to find them
-   (for example .auth, .bar, .note, .java-app, .profile, .confession, .fund, .birthday).
-
-   SECTIONS WITH A BANNER (in file order):
-     - v3: navigation, tabs, review, comments, reviewers, quiz
-     - REVIEWER NOTES (college-notes look): paper, marker headings, highlighters
-     - MANAGE REVIEWERS: editor, live preview, formatting guide
-     - ATTENDANCE
-     - AVATARS, TOASTS, MEMBER PROFILE
-     - WHO'S ONLINE
-     - ATTENDANCE PRINT (8.5 x 13 in long bond)
-     - SEE-PROFILE HOVER MENU, NICKNAMES, "GET TO KNOW ME"
-     - ATTENDANCE v2: single-date pager, black text, compact totals
-     - MEMORIES
-     - Desktop top bar (981px and up): profile + actions on row 1, grouped links on row 2
-     - Class funds + Attendance redesign
-         . Class funds
-         . Attendance
-     - Admin, Confessions, Memories redesign
-         . Admin
-         . Confessions
-         . Memories
-     - School calendar: bar clock, popup, grid, event cards
-     - Phone polish across the site
-     - Notes 2.0: posted notes + New note form, birthdays on the calendar
-     - SUBJECT GROUPS: Admin -> Subjects, Officer -> Reviewer subjects, Reviewers page
-     - Rough bond paper for the reviewer + faded colours
-     - REVIEWER PAPER: notebook sheet + sticky-note colours that fade out
-         . class schedule
-     - Washed-out reviewer colours: soft pastels so the letters stand out
-   ========================================================================== */
-
 :root {
   --low: #b9f0b0; /* green  */
   --medium: #fff3a0; /* yellow */
@@ -667,7 +624,7 @@ th {
   min-height: 38px;
   padding: 5px 12px;
   border: 2px solid #000;
-  border-radius: 999px;
+  border-radius: 0;
   background: #fff;
   color: #000;
   text-decoration: none;
@@ -2037,32 +1994,7 @@ label[for="photo"]:hover {
 .profile-password input {
   background: #fff;
 }
-.week-list {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 12px 0;
-}
-.week-list button {
-  margin: 0;
-}
-.fund-period-control {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.fund-period-control button.small {
-  padding: 4px 8px;
-  font-size: 15px;
-}
-.fund-table td,
-.fund-table th {
-  text-align: center;
-}
-.fund-table td:first-child,
-.fund-table th:first-child {
-  text-align: left;
-}
+
 .fund-total {
   font-size: 22px;
   font-weight: bold;
@@ -2106,23 +2038,7 @@ label[for="photo"]:hover {
 .fund-actions button {
   margin: 0;
 }
-.fund-status {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 2px 7px;
-  border: 1px solid #000;
-  background: #fff;
-  font-size: 15px;
-}
-.fund-status.paid {
-  background: #d9f3d6;
-}
-.fund-status.partial {
-  background: #fff0b8;
-}
-.fund-status.unpaid {
-  background: #ffd9d9;
-}
+
 .bar-track {
   height: 18px;
   background: #eee;
@@ -3937,149 +3853,6 @@ select {
 }
 
 /* ==========================================================================
-   ATTENDANCE
-   ========================================================================== */
-.att-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.att-heading .hint { margin: 0 0 6px; max-width: 640px; }
-.att-export-btn { margin-top: 4px; }
-.att-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px; margin: 6px 0 20px; }
-.att-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; background: #fff; border: 2px solid #000; box-shadow: 4px 4px 0 #000; }
-.att-stat-label { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
-.att-stat-value { font-size: 28px; line-height: 1.15; }
-.att-stat-note { font-size: 13px; opacity: .65; min-height: 16px; }
-.att-add { display: grid; grid-template-columns: 1fr 1fr 1.4fr auto; gap: 12px; align-items: end; }
-.att-add button { margin: 0; height: 44px; }
-@media (max-width: 800px) {
-  .att-add { grid-template-columns: 1fr; }
-  .att-add button { width: 100%; }
-}
-.att-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; margin-bottom: 14px; }
-.att-filter label { margin: 0; font-weight: bold; }
-.att-filter select { width: auto; min-width: 190px; }
-.att-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 15px; }
-.att-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.att-key { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid #000; font-weight: bold; font-size: 13px; background: #fff; }
-.att-scroll { overflow: auto; max-height: 72vh; border: 2px solid #000; background: #fff; }
-.att-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: max-content; font-size: 15px; }
-.att-table th, .att-table td { border-right: 1px solid #c7c9cf; border-bottom: 1px solid #c7c9cf; padding: 0; text-align: center; background: #fff; }
-.att-table thead th { position: sticky; top: 0; z-index: 3; background: #eceef2; padding: 8px 6px; min-width: 76px; vertical-align: bottom; }
-.att-table thead th.att-name-col { z-index: 5; }
-.att-name-col { position: sticky; left: 0; z-index: 2; min-width: 250px; max-width: 320px; text-align: left !important; background: #fff; box-shadow: 1px 0 0 #000; }
-.att-table tbody tr:nth-child(even) th.att-name-col, .att-table tbody tr:nth-child(even) td { background-color: #fafafb; }
-.att-table tr.att-me th.att-name-col, .att-table tr.att-me td { background-color: #fff8c9; }
-.att-date { white-space: nowrap; }
-.att-date.today { background: #ffe9a8 !important; }
-.att-date-main { display: block; font-weight: bold; font-size: 15px; }
-.att-date-sub { display: block; font-size: 12px; opacity: .7; margin-bottom: 4px; }
-.att-date-tools { display: flex; justify-content: center; gap: 4px; }
-button.att-mini { margin: 0; padding: 1px 7px; font-size: 12px; line-height: 1.5; background: #fff; color: #000; border: 1.5px solid #000; }
-button.att-mini:hover { background: #000; color: #fff; box-shadow: none; }
-button.att-mini-danger:hover { background: #b00020; border-color: #b00020; }
-.att-who { display: flex; gap: 8px; align-items: baseline; width: 100%; margin: 0; padding: 7px 10px; background: transparent; color: #000; border: 0; text-align: left; font-size: 15px; font-weight: 600; }
-.att-who:hover { background: #fff3a0; color: #000; box-shadow: none; text-decoration: underline; }
-.att-no { min-width: 26px; opacity: .6; font-weight: 500; }
-.att-student { overflow-wrap: anywhere; }
-.att-cell-td { padding: 0; }
-button.att-cell, td.att-cell { display: grid; place-items: center; width: 100%; min-width: 76px; height: 38px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: #000; font-size: 17px; font-weight: bold; }
-td.att-cell { cursor: default; }
-button.att-cell:hover { background: #eef0f6; color: #000; box-shadow: inset 0 0 0 2px #000; }
-button.att-cell:focus-visible { outline: 3px solid #000; outline-offset: -3px; }
-.att-table .st-present { color: #167838; }
-.att-table .st-absent { color: #be1e2d; background-color: #fde8e8; }
-.att-table .st-late { background-color: #fff4d1; }
-.att-table .st-excused { background-color: #e4eefc; }
-.att-table .st-noprof { background-color: #e6e6e6; }
-.att-key.st-present { color: #167838; }
-.att-key.st-absent { color: #be1e2d; background: #fde8e8; }
-.att-key.st-late { background: #fff4d1; }
-.att-key.st-excused { background: #e4eefc; }
-.att-key.st-noprof { background: #e6e6e6; }
-.att-total { min-width: 44px; font-size: 14px; background: #f4f5f7 !important; }
-.att-total-bad { color: #be1e2d; font-weight: bold; }
-.att-table tfoot th, .att-table tfoot td { position: sticky; bottom: 0; z-index: 3; background: #eceef2; font-weight: bold; padding: 8px 6px; border-top: 2px solid #000; }
-.att-table tfoot th.att-name-col { z-index: 4; }
-#attPrint { display: none; }
-.export-card { max-width: 480px; }
-.export-label { margin: 14px 0 6px; font-weight: bold; }
-.export-formats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-button.export-format { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; padding: 12px 8px; background: #fff; color: #000; border: 2px solid #000; }
-button.export-format small { font-size: 13px; opacity: .7; }
-button.export-format:hover { background: #fff3a0; color: #000; }
-button.export-format.on { background: #000; color: #fff; box-shadow: 4px 4px 0 #f6b8dc; }
-@media (max-width: 600px) {
-  .att-add { grid-template-columns: 1fr; }
-  .att-name-col { min-width: 190px; }
-  .att-legend { margin-left: 0; }
-  .export-formats { grid-template-columns: 1fr; }
-  .att-heading { display: block; }
-  .att-export-btn { width: 100%; }
-  .att-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .att-stat { padding: 10px; }
-  .att-stat-value { font-size: 22px; }
-  .att-card { padding: 12px 8px; }
-  .att-pager {
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
-    gap: 6px;
-  }
-  button.att-nav {
-    min-width: 44px;
-    width: 44px;
-    height: 44px;
-    align-self: center;
-    padding: 6px 2px;
-    font-size: 24px;
-  }
-  .att-nav-label { display: none; }
-  .att-pager-mid {
-    min-width: 0;
-    flex-basis: auto;
-    gap: 4px;
-  }
-  .att-pager-mid select {
-    min-width: 0;
-    width: 100%;
-    font-size: 15px;
-  }
-  .att-pager-count { font-size: 12px; }
-  .att-scroll {
-    max-height: 64vh;
-    overflow: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-  }
-  .att-table { width: max-content; min-width: 100%; table-layout: fixed; font-size: 14px; }
-  .att-table .att-name-col {
-    width: 145px;
-    min-width: 145px;
-    max-width: 145px;
-  }
-  .att-table thead th.att-date {
-    width: 96px;
-    min-width: 96px;
-  }
-  .att-table thead th.att-total,
-  .att-table td.att-total,
-  .att-table tfoot td.att-total,
-  .att-table .att-total {
-    width: 34px;
-    min-width: 34px;
-    max-width: 34px;
-    padding: 6px 1px;
-  }
-  button.att-cell,
-  td.att-cell,
-  .att-cell-td { width: 86px; min-width: 86px; }
-  button.att-cell, td.att-cell { height: 44px; }
-  .att-who { gap: 4px; padding: 7px 6px; font-size: 14px; }
-  .att-no { min-width: 20px; }
-  .att-date-main { font-size: 13px; }
-  .att-date-sub { font-size: 11px; }
-  .att-legend { gap: 4px 10px; font-size: 13px; }
-  .att-key { width: 20px; height: 20px; }
-}
-
-/* ==========================================================================
    AVATARS, TOASTS, MEMBER PROFILE
    ========================================================================== */
 .avatar-sm, .member-avatar { border-radius: 50%; object-fit: cover; border: 2px solid #000; background: #f6b8dc; flex: none; }
@@ -4141,38 +3914,6 @@ button.online-row:hover { background: #fff3a0; color: #000; box-shadow: none; }
 }
 
 /* ==========================================================================
-   ATTENDANCE PRINT (8.5 x 13 in long bond)
-   ========================================================================== */
-@page att-portrait { size: 8.5in 13in; margin: 0.5in; }
-@page att-landscape { size: 13in 8.5in; margin: 0.5in; }
-@media print {
-  body.att-printing { background: #fff; font: 11px Arial, Helvetica, sans-serif; }
-  body.att-printing > :not(.wrap) { display: none !important; }
-  body.att-printing .wrap { max-width: none; padding: 0; }
-  body.att-printing .wrap > :not(#attPrint) { display: none !important; }
-  body.att-printing #attPrint { display: block !important; }
-  body.att-printing .att-print-sheet { page: att-portrait; }
-  body.att-printing .att-print-sheet.att-print-wide { page: att-landscape; }
-  body.att-printing .att-print-sheet + .att-print-sheet { break-before: page; }
-  body.att-printing .att-print-head { text-align: center; margin-bottom: 10px; }
-  body.att-printing .att-print-head h1 { font: 700 18px Arial, Helvetica, sans-serif; margin: 0 0 2px; }
-  body.att-printing .att-print-head p { margin: 1px 0; font: 700 12px Arial, Helvetica, sans-serif; }
-  body.att-printing .att-print-head .att-print-range { font-weight: 400; font-size: 10px; color: #555; }
-  body.att-printing .att-print-table { width: 100%; border-collapse: collapse; font: 10px Arial, Helvetica, sans-serif; }
-  body.att-printing .att-print-table th, body.att-printing .att-print-table td { border: 1px solid #666; padding: 3px 4px; text-align: center; }
-  body.att-printing .att-print-table th { background: #e2e5eb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body.att-printing .att-print-table th small { display: block; font-weight: 400; }
-  body.att-printing .att-print-table .att-print-name { text-align: left; white-space: nowrap; }
-  body.att-printing .att-print-table tr { break-inside: avoid; }
-  body.att-printing .att-print-foot td { font-weight: 700; background: #f0f0f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body.att-printing .att-mark-present { color: #167838; font-weight: 700; }
-  body.att-printing .att-mark-absent { color: #be1e2d; font-weight: 700; background: #fde8e8 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body.att-printing .att-mark-late, body.att-printing .att-mark-excused, body.att-printing .att-mark-noprof { font-weight: 700; }
-  body.att-printing .att-print-legend { margin-top: 8px; font-size: 9px; color: #555; }
-}
-
-
-/* ==========================================================================
    SEE-PROFILE HOVER MENU, NICKNAMES, "GET TO KNOW ME"
    ========================================================================== */
 .author-name.has-profile { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; background: transparent; border: 0; padding: 0; margin: 0; color: inherit; font: inherit; font-weight: bold; box-shadow: none; }
@@ -4191,100 +3932,6 @@ button.online-row:hover { background: #fff3a0; color: #000; box-shadow: none; }
 .member-note p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
 .profile-field-wide textarea.short { min-height: 70px; }
 .bar-nick { font-weight: normal; opacity: .75; }
-
-/* ==========================================================================
-   ATTENDANCE v2: single-date pager, black text, compact totals
-   ========================================================================== */
-.att-card, .att-stats, .att-tools, .att-stat, .att-stat *, .att-legend, .att-legend li, .att-pager, .att-pager * , .att-subbar { color: #000; }
-.att-table, .att-table th, .att-table td, .att-table button, .att-table span { color: #000; }
-.att-table .st-present { color: #167838; }
-.att-table .st-absent { color: #be1e2d; }
-.att-table .att-total-bad { color: #be1e2d; }
-.att-table thead th, .att-table tfoot th, .att-table tfoot td { color: #000; }
-.att-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-.att-pager-mid { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; flex: 1 1 260px; }
-.att-pager-mid select { width: auto; min-width: 230px; max-width: 100%; margin: 0; }
-.att-pager-label { margin: 0; font-weight: bold; }
-.att-pager-count { font-size: 15px; opacity: .75; }
-button.att-nav { margin: 0; min-width: 120px; background: #fff; color: #000; border: 3px solid #000; }
-button.att-nav:hover:not(:disabled) { background: #000; color: #fff; }
-button.att-nav:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
-.att-subbar { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; margin-bottom: 12px; }
-.att-date-tools-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.att-termbar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 18px; }
-.att-termbar label { margin: 0; font-weight: bold; }
-.att-termbar select { width: auto; min-width: 320px; max-width: 100%; margin: 0; }
-@media (max-width: 700px) {
-  .att-termbar select { width: 100%; min-width: 0; }
-}
-.att-subbar .att-legend { margin: 0; }
-.att-table { min-width: 0; width: 100%; table-layout: auto; }
-.att-table thead th.att-date { min-width: 150px; width: 40%; }
-.att-table thead th.att-total, .att-table td.att-total { min-width: 0; width: 36px; max-width: 40px; padding: 8px 2px; font-size: 13px; }
-.att-table td.att-total { padding: 0 2px; }
-button.att-cell, td.att-cell { min-width: 120px; }
-.att-name-col { min-width: 0; max-width: none; }
-.att-date-sub { margin-bottom: 0; }
-.att-foot-count { text-align: center; }
-@media (max-width: 600px) {
-  .att-heading { display: block; }
-  .att-export-btn { width: 100%; }
-  .att-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .att-stat { padding: 10px; }
-  .att-stat-value { font-size: 22px; }
-  .att-card { padding: 12px 8px; }
-  .att-pager { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; }
-  button.att-nav { min-width: 44px; width: 44px; height: 44px; align-self: center; padding: 6px 2px; font-size: 24px; }
-  .att-nav-label { display: none; }
-  .att-pager-mid { min-width: 0; flex-basis: auto; gap: 4px; }
-  .att-pager-mid select { min-width: 0; width: 100%; font-size: 15px; }
-  .att-pager-count { font-size: 12px; }
-  .att-scroll { max-height: none; overflow: visible; border: 0; background: transparent; }
-  .att-table { display: block; width: 100%; min-width: 0; table-layout: auto; font-size: 15px; }
-  .att-table thead { display: block; margin-bottom: 8px; }
-  .att-table thead tr { display: grid; grid-template-columns: 1fr; border: 2px solid #000; }
-  .att-table thead th.att-name-col { display: none; }
-  .att-table thead th.att-date { width: 100%; min-width: 0; position: static; display: block; border-right: 0; padding: 10px; background: #fff3a0 !important; }
-  .att-table thead th.att-total,
-  .att-table td.att-total,
-  .att-table tfoot td.att-total,
-  .att-table .att-total { display: none; }
-  .att-table tbody { display: block; }
-  .att-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) 76px; align-items: stretch; margin-bottom: 7px; border: 2px solid #000; background: #fff; box-shadow: 2px 2px 0 #000; }
-  .att-table tbody tr.att-me { background: #fff8c9; }
-  .att-table tbody tr.att-me th.att-name-col,
-  .att-table tbody tr.att-me td { background-color: transparent; }
-  .att-table tbody th.att-name-col { position: static; width: auto; min-width: 0; max-width: none; border-right: 1px solid #c7c9cf; border-bottom: 0; box-shadow: none; }
-  .att-table tbody td.att-cell-td { width: 76px; min-width: 76px; border-right: 0; border-bottom: 0; }
-  button.att-cell, td.att-cell { width: 76px; min-width: 76px; height: 56px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px; font-size: 20px; line-height: 1; }
-  button.att-cell { padding: 4px 2px; }
-  button.att-cell::after { font-family: "Patrick Hand", "Comic Sans MS", cursive; font-size: 10px; line-height: 1.1; }
-  button.att-cell:not([class*="st-"])::after,
-  td.att-cell:not([class*="st-"])::after { content: "Blank"; font-size: 10px; line-height: 1.1; }
-  button.att-cell.st-present::after { content: "Present"; }
-  button.att-cell.st-absent::after { content: "Absent"; }
-  button.att-cell.st-late::after { content: "Late"; }
-  button.att-cell.st-excused::after { content: "Excused"; }
-  button.att-cell.st-noprof::after { content: "No prof"; }
-  td.att-cell.st-present::after { content: "Present"; }
-  td.att-cell.st-absent::after { content: "Absent"; }
-  td.att-cell.st-late::after { content: "Late"; }
-  td.att-cell.st-excused::after { content: "Excused"; }
-  td.att-cell.st-noprof::after { content: "No prof"; }
-  td.att-cell:not([class*="st-"])::after { content: "Blank"; }
-  .att-table tfoot { display: none; }
-  .att-who { min-height: 56px; gap: 5px; padding: 7px 8px; font-size: 15px; }
-  .att-no { min-width: 20px; }
-  .att-date-main { font-size: 17px; }
-  .att-date-sub { font-size: 13px; margin-top: 2px; }
-  .att-legend { gap: 4px 10px; font-size: 13px; }
-  .att-key { width: 20px; height: 20px; }
-  .att-add { grid-template-columns: 1fr; }
-  .att-add button { width: 100%; min-height: 44px; }
-  .att-subbar { align-items: flex-start; }
-  .att-date-tools-row { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
-  .att-date-tools-row .att-mini { min-height: 44px; width: 100%; margin: 0; font-size: 14px; }
-}
 
 /* ==========================================================================
    MEMORIES
@@ -4348,14 +3995,6 @@ button.memory-thumb.memory-missing { min-height: 120px; }
 .memory-comment-note:empty { display: none; }
 .memory-approval { margin: 10px 0 0; font-size: 15px; }
 @media (max-width: 600px) { .memory-grid { column-width: auto; column-count: 1; } }
-
-/* Attendance export: logos */
-.export-check { display: flex; align-items: center; gap: 4px; margin: 14px 0 0; cursor: pointer; font-weight: bold; }
-.export-check input { width: auto; margin: 0 6px 0 0; transform: scale(1.2); accent-color: #000; }
-.att-print-head { position: relative; }
-.att-print-logo { position: absolute; top: 0; width: 56px; height: auto; }
-.att-print-logo-left { left: 6px; }
-.att-print-logo-right { right: 6px; }
 
 /* Memories: multiple photos */
 .memory-previews { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 12px 0 2px; }
@@ -4538,8 +4177,7 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     flex: 1 1 140px;
     white-space: normal;
   }
-  .scroll,
-  .att-scroll {
+  .scroll {
     width: 100%;
     max-width: 100%;
   }
@@ -4614,9 +4252,6 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
   .topic-actions > * {
     flex: 1 1 140px;
   }
-  .export-card {
-    max-width: 100%;
-  }
 
   /* Data tables: keep columns readable and allow touch scrolling inside their wrappers. */
   .scroll {
@@ -4651,14 +4286,7 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     background: #fff;
     box-shadow: 1px 0 0 #000;
   }
-  .fund-table {
-    min-width: 760px;
-    table-layout: fixed;
-  }
-  .fund-table th:first-child,
-  .fund-table td:first-child {
-    width: 135px;
-  }
+
 }
 
 /* Extra-small phones: keep controls comfortable without creating page overflow. */
@@ -4667,43 +4295,6 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     padding-left: 8px;
     padding-right: 8px;
   }
-  .att-card {
-    padding-left: 6px;
-    padding-right: 6px;
-  }
-  .att-stats {
-    grid-template-columns: 1fr 1fr;
-  }
-  .att-stat {
-    min-width: 0;
-  }
-  .att-stat-label {
-    font-size: 11px;
-  }
-  .att-stat-value {
-    font-size: 19px;
-  }
-  .att-table tbody tr {
-    grid-template-columns: minmax(0, 1fr) 64px;
-  }
-  .att-table tbody td.att-cell-td,
-  button.att-cell,
-  td.att-cell {
-    width: 64px;
-    min-width: 64px;
-  }
-  .att-who {
-    font-size: 14px;
-  }
-  .att-pager {
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
-  }
-  .att-pager-mid select {
-    font-size: 14px;
-  }
-  .att-date-tools-row {
-    grid-template-columns: 1fr;
-  }
   .tabs button.tab {
     flex-basis: 100%;
   }
@@ -4711,7 +4302,6 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
 
 /* Mobile cards for funds and admin data tables */
 @media (max-width: 600px) {
-  .fund-roster-scroll,
   #expensePanel .scroll,
   .admin-users-table,
   .admin-confession-table {
@@ -4720,7 +4310,6 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     background: transparent;
   }
 
-  .fund-roster-scroll table,
   #expensePanel .fund-expense-table,
   .admin-users-table,
   .admin-confession-table {
@@ -4729,14 +4318,12 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     min-width: 0;
   }
 
-  .fund-roster-scroll thead,
   #expensePanel .fund-expense-table thead,
   .admin-users-table thead,
   .admin-confession-table thead {
     display: none;
   }
 
-  .fund-roster-scroll tbody,
   #expensePanel .fund-expense-table tbody,
   .admin-users-table tbody,
   .admin-confession-table tbody {
@@ -4744,7 +4331,6 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     width: 100%;
   }
 
-  .fund-roster-scroll tbody tr,
   #expensePanel .fund-expense-table tbody tr,
   .admin-users-table tbody tr,
   .admin-confession-table tbody tr {
@@ -4756,14 +4342,12 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     box-shadow: 3px 3px 0 #000;
   }
 
-  .fund-roster-scroll tbody,
   .admin-users-table tbody {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
     gap: 12px;
   }
 
-  .fund-roster-scroll tbody tr,
   .admin-users-table tbody tr {
     min-height: clamp(300px, 85vw, 380px);
     margin: 0;
@@ -4772,7 +4356,6 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     box-shadow: 4px 4px 0 #000;
   }
 
-  .fund-roster-scroll tbody td,
   .admin-users-table tbody td {
     min-height: 42px;
     padding: 8px 10px;
@@ -4780,21 +4363,18 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     border-bottom: 1px solid #000;
   }
 
-  .fund-roster-scroll tbody tr,
   .admin-users-table tbody tr {
     min-height: 0;
     overflow: hidden;
     background: #fff;
   }
 
-  .fund-roster-scroll tbody tr,
   .admin-users-table tbody tr {
     grid-template-columns: minmax(112px, 38%) minmax(0, 1fr);
     border: 2px solid #000;
     box-shadow: 4px 4px 0 #000;
   }
 
-  .fund-roster-scroll tbody td.fund-student-number,
   .admin-users-table tbody td.admin-student-number {
     grid-column: 1;
     grid-row: 1;
@@ -4811,12 +4391,10 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     word-break: normal;
   }
 
-  .fund-roster-scroll tbody td.fund-student-number::before,
   .admin-users-table tbody td.admin-student-number::before {
     display: none;
   }
 
-  .fund-roster-scroll tbody td.fund-student-name,
   .admin-users-table tbody td.admin-student-name {
     grid-column: 2;
     grid-row: 1;
@@ -4831,28 +4409,15 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     line-height: 1.08;
   }
 
-  .fund-roster-scroll tbody td.fund-student-name::before,
   .admin-users-table tbody td.admin-student-name::before {
     display: none;
   }
 
-  .fund-roster-scroll tbody td:not(.fund-student-number):not(.fund-student-name),
   .admin-users-table tbody td:not(.admin-student-number):not(.admin-student-name) {
     grid-column: 1 / -1;
     grid-template-columns: minmax(112px, 38%) minmax(0, 1fr);
     min-height: 38px;
     padding: 7px 12px;
-  }
-
-  .fund-roster-scroll tbody td:nth-last-child(1) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-    min-height: 54px;
-    border-bottom: 0;
-    background: #fff3a0;
   }
 
   .admin-users-table tbody td:nth-last-child(1) {
@@ -4873,7 +4438,6 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     grid-template-columns: 1fr;
   }
 
-  .fund-roster-scroll tbody td,
   #expensePanel .fund-expense-table tbody td,
   .admin-users-table tbody td,
   .admin-confession-table tbody td {
@@ -4895,50 +4459,17 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     overflow-wrap: anywhere;
   }
 
-  .fund-roster-scroll tbody td:last-child,
   #expensePanel .fund-expense-table tbody td:last-child,
   .admin-users-table tbody td:last-child,
   .admin-confession-table tbody td:last-child {
     border-bottom: 0;
   }
 
-  .fund-roster-scroll tbody td::before,
   #expensePanel .fund-expense-table tbody td::before,
   .admin-users-table tbody td::before,
   .admin-confession-table tbody td::before {
     font-weight: bold;
     opacity: .7;
-  }
-
-  .fund-roster-scroll tbody td:nth-child(1)::before { content: "Student no."; }
-  .fund-roster-scroll tbody td:nth-child(2)::before { content: "Name"; }
-  .fund-roster-scroll tbody td:nth-child(3)::before { content: "This period"; }
-  .fund-roster-scroll tbody td:nth-child(4)::before { content: "Total paid"; }
-  .fund-roster-scroll tbody td:nth-child(5)::before { content: "Advance"; }
-  .fund-roster-scroll tbody td:nth-child(6)::before { content: "Outstanding"; }
-  .fund-roster-scroll tbody td:nth-child(7)::before { content: "Status"; }
-
-  /* Funds card fixes.
-     1) The desktop table gives its first cell width 135px and a sticky, z-index 2 left column.
-        In the card that made the student-number cell wider than its column and paint over the avatar. */
-  .fund-roster-scroll table tbody td.fund-student-number {
-    position: static;
-    z-index: auto;
-    width: auto;
-    box-shadow: none;
-  }
-  /* 2) Number cells: label on the left, value on the right, both centred in the row.
-        (The desktop "td.num { text-align: right }" was also right-aligning the labels.) */
-  .fund-roster-scroll tbody td.num {
-    align-items: center;
-    text-align: right;
-  }
-  .fund-roster-scroll tbody td.num::before {
-    text-align: left;
-  }
-  /* 3) Status row: label on the left, badge and Edit button together on the right. */
-  .fund-roster-scroll tbody td.fund-status-cell::before {
-    margin-right: auto;
   }
 
   #expensePanel .fund-expense-table tbody td:nth-child(1)::before { content: "Date"; }
@@ -4972,7 +4503,6 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
   .admin-confession-table tbody td:nth-child(4)::before { content: "Confession"; }
   .admin-confession-table tbody td:nth-child(5)::before { content: "Status"; }
 
-  .fund-roster-scroll .fund-status,
   #expensePanel .fund-expense-table button,
   .admin-users-table button {
     width: auto;
@@ -5104,7 +4634,7 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
   .bar .nav-more-panel .nav-link {
     justify-content: flex-start;
     width: 100%;
-    border-radius: 12px;
+    border-radius: 0;
   }
 }
 /* tighter links on narrow desktops so the single row of links doesn't wrap */
@@ -5118,7 +4648,7 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
   }
 }
 
-/* ===== Class funds + Attendance redesign ===== */
+/* ===== Class funds redesign ===== */
 .page-head {
   display: flex;
   align-items: flex-end;
@@ -5138,8 +4668,7 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
 .page-note p { max-width: 720px; margin: 6px 0 0; }
 
 /* shared bits */
-.fund-avatar,
-.att-avatar {
+.fund-avatar {
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -5154,8 +4683,7 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
   line-height: 1;
   vertical-align: middle;
 }
-.fund-page button.fund-chip,
-.att-page button.att-chip {
+.fund-page button.fund-chip {
   margin: 0;
   padding: 4px 12px;
   border-radius: 999px;
@@ -5163,8 +4691,7 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
   color: #000;
   box-shadow: none;
 }
-.fund-page button.fund-chip:hover,
-.att-page button.att-chip:hover {
+.fund-page button.fund-chip:hover {
   background: #fff0f8;
   color: #000;
   box-shadow: none;
@@ -5176,10 +4703,7 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
   background: #eee;
   font-size: 13px;
 }
-.fund-page button.fund-chip.on,
-.att-page button.att-chip.on,
-.fund-page button.fund-chip.on:hover,
-.att-page button.att-chip.on:hover {
+.fund-page button.fund-chip.on, .fund-page button.fund-chip.on:hover {
   background: #000;
   color: #fff;
 }
@@ -5213,42 +4737,6 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
 .fund-board { margin: 0 0 22px; }
 .fund-section-head h3 { margin: 0 0 10px; }
 
-.fund-page .week-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 4px 0 18px;
-}
-.fund-page .fund-period-control { display: flex; align-items: center; gap: 6px; }
-.fund-page button.fund-period {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 8px 14px;
-  border: 2px solid #000;
-  border-radius: 12px;
-  background: #fff;
-  color: #000;
-  text-align: left;
-  box-shadow: none;
-}
-.fund-page button.fund-period:hover { background: #fff0f8; color: #000; box-shadow: 2px 2px 0 #000; }
-.fund-page button.fund-period.on,
-.fund-page button.fund-period.on:hover { background: #bff0cf; box-shadow: 3px 3px 0 #000; font-weight: bold; }
-.fund-page button.fund-period.is-upcoming { border-style: dashed; }
-.fund-page button.fund-period.is-past { opacity: 0.85; }
-.fund-period-tag {
-  padding: 0 8px;
-  border: 1.5px solid #000;
-  border-radius: 999px;
-  background: #ffe066;
-  font-size: 13px;
-  font-weight: normal;
-}
-.fund-dot { width: 10px; height: 10px; border: 1.5px solid #000; border-radius: 50%; background: #aaa; }
-.fund-dot.due { background: #e5484d; }
-
 .fund-page .fund-balance-cards { gap: 18px; margin: 20px 0 14px; }
 .fund-page .fund-balance-card {
   position: relative;
@@ -5275,17 +4763,6 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
 .fund-page .fund-balance-card.note-blue { background: #cfe6ff; }
 .fund-note-icon { font-size: 22px; line-height: 1; }
 .fund-page .fund-balance-amount { font-size: 28px; }
-
-.fund-progress { margin: 6px 0 20px; }
-.fund-progress-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 4px; }
-.fund-progress-track { height: 18px; overflow: hidden; border: 2px solid #000; background: #fff; }
-.fund-progress-fill {
-  display: block;
-  height: 100%;
-  background: repeating-linear-gradient(45deg, #58c27d 0 10px, #6fd18f 10px 20px);
-  transition: width 0.4s ease;
-}
-.fund-progress-fill.full { background: #2e9d57; }
 
 .fund-mine { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 26px; }
 .fund-mine .fund-balance-cards { flex: 1 1 320px; }
@@ -5341,19 +4818,8 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
 .fund-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin: 12px 0; }
 .fund-filters input { flex: 1 1 220px; max-width: 340px; padding: 7px 10px; }
 .fund-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-@media (min-width: 601px) {
-  .fund-page .fund-roster-scroll { max-height: 68vh; overflow: auto; border: 2px solid #000; }
-  .fund-roster-table { width: 100%; border-collapse: separate; border-spacing: 0; }
-  .fund-roster-table thead th { position: sticky; top: 0; z-index: 2; background: #eceef2; color: #000; font-weight: bold; }
-  .fund-roster-table tbody tr:nth-child(even) td { background: #fafafb; }
-  .fund-roster-table tbody tr:hover td { background: #fff8c9; }
-}
-.fund-roster-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-.fund-roster-table td.fund-student-name { text-align: left; }
-.fund-table tr.is-hidden { display: none !important; }
+
 #rosterEmpty[hidden] { display: none; }
-.fund-status-cell { white-space: nowrap; }
-.fund-status-cell .fund-status { margin-right: 6px; }
 
 .fund-receipts { display: grid; gap: 12px; margin: 12px 0 6px; }
 .fund-receipt {
@@ -5409,158 +4875,7 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
   .fund-picker select { flex: 1 1 auto; }
 }
 
-/* ---------- Attendance ---------- */
-.att-page .att-stats { gap: 18px; margin: 14px 0 22px; }
-.att-page .att-stat {
-  position: relative;
-  padding: 16px 16px 12px;
-  transform: rotate(-0.5deg);
-}
-.att-page .att-stat:nth-child(even) { transform: rotate(0.5deg); }
-.att-page .att-stat::before {
-  content: "";
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  width: 56px;
-  height: 18px;
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(0, 0, 0, 0.15);
-  transform: translateX(-50%) rotate(-3deg);
-}
-.att-page .att-stat.tone-blue { background: #cfe6ff; }
-.att-page .att-stat.tone-green { background: #c9f2d3; }
-.att-page .att-stat.tone-yellow { background: #fff3a0; }
-.att-page .att-stat.tone-pink { background: #f9cfe3; }
-.att-page .att-stat.tone-orange { background: #ffdcb3; }
-.att-stat-icon { font-size: 20px; line-height: 1; }
-.att-page .att-stat.has-ring { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
-.att-stat-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.att-ring {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 68px;
-  height: 68px;
-  border: 2px solid #000;
-  border-radius: 50%;
-  background: conic-gradient(#2e9d57 calc(var(--pct, 0) * 1%), #fff 0);
-}
-.att-ring span {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: #fff3a0;
-  font-size: 16px;
-  font-weight: bold;
-}
-
-.att-page .att-pager-mid { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; justify-content: flex-start; }
-.att-strip {
-  display: flex;
-  flex: 1 1 auto;
-  gap: 8px;
-  max-width: 100%;
-  min-width: 0;
-  padding: 8px 4px 10px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-}
-.att-page button.att-day {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 58px;
-  margin: 0;
-  padding: 6px 8px 8px;
-  border: 2px solid #000;
-  border-radius: 12px;
-  background: #fff;
-  color: #000;
-  line-height: 1.15;
-  box-shadow: none;
-  scroll-snap-align: center;
-}
-.att-page button.att-day:hover { background: #fff0f8; color: #000; box-shadow: 2px 2px 0 #000; }
-.att-page button.att-day.on,
-.att-page button.att-day.on:hover { background: #f6b8dc; box-shadow: 3px 3px 0 #000; font-weight: bold; }
-.att-page button.att-day.today { outline: 3px solid #ffd43b; outline-offset: 1px; }
-.att-day-wd, .att-day-mon { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
-.att-day-num { font-size: 22px; }
-.att-day-dot { width: 9px; height: 9px; margin-top: 4px; border: 1.5px solid #000; border-radius: 50%; background: #fff; }
-.att-day-dot.dot-full { background: #2e9d57; }
-.att-day-dot.dot-part { background: #f0a30a; }
-.att-page .att-pager-count { white-space: nowrap; }
-
-.att-filterbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin: 0 0 12px; }
-.att-filterbar input { flex: 1 1 200px; max-width: 320px; padding: 7px 10px; }
-.att-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 #filterCount { font-size: 15px; opacity: 0.7; }
-.att-table tr.att-hide { display: none !important; }
-.att-page .att-who { align-items: center; }
-
-.att-page .att-date-tools-row button.att-mini:first-child {
-  border-color: #000;
-  background: #2e9d57;
-  color: #fff;
-  font-weight: bold;
-}
-.att-page .att-date-tools-row button.att-mini:first-child:hover { background: #3fb950; color: #fff; }
-
-.att-page .att-date-tools-row button.att-mini {
-  padding: 8px 18px;
-  font-size: 15px;
-  font-weight: bold;
-  line-height: 1.2;
-  border: 2.5px solid #000;
-  border-radius: 999px;
-  box-shadow: 2px 2px 0 #000;
-}
-.att-page .att-date-tools-row button.att-mini:active { transform: translate(2px, 2px); box-shadow: none; }
-.att-page .att-date-tools-row button.att-mini-danger { background: #fff; color: #b00020; }
-.att-page .att-date-tools-row button.att-mini-danger:hover { background: #b00020; border-color: #000; color: #fff; }
-
-.att-page .att-table .st-present { background-color: #2e9d57; color: #fff; }
-.att-page .att-table .st-absent { background-color: #d64545; color: #fff; }
-.att-page .att-table .st-late { background-color: #f0a30a; color: #1b1b1b; }
-.att-page .att-table .st-excused { background-color: #4a8fe7; color: #fff; }
-.att-page .att-table .st-noprof { background-color: #8d8d8d; color: #fff; }
-.att-page .att-key.st-present { background: #2e9d57; color: #fff; }
-.att-page .att-key.st-absent { background: #d64545; color: #fff; }
-.att-page .att-key.st-late { background: #f0a30a; color: #1b1b1b; }
-.att-page .att-key.st-excused { background: #4a8fe7; color: #fff; }
-.att-page .att-key.st-noprof { background: #8d8d8d; color: #fff; }
-.att-page .att-key { border-radius: 50%; }
-@media (min-width: 601px) {
-  .att-page .att-table td.att-cell-td { padding: 3px 0; }
-  .att-page .att-table button.att-cell,
-  .att-page .att-table td.att-cell {
-    width: 50px;
-    min-width: 0;
-    height: 30px;
-    margin: 0 auto;
-    border: 2px solid transparent;
-    border-radius: 999px;
-  }
-  .att-page .att-table button.att-cell:not([class*="st-"]),
-  .att-page .att-table td.att-cell:not([class*="st-"]) {
-    border: 2px dashed #b9bcc5;
-    background: transparent;
-  }
-  .att-page .att-table button.att-cell:hover { filter: brightness(1.1); }
-}
-.att-page .att-table td.att-rate { min-width: 0; max-width: none; padding: 0 8px; }
-.att-rate-wrap { display: flex; align-items: center; gap: 6px; min-width: 96px; }
-.att-rate-bar { flex: 1 1 auto; height: 8px; overflow: hidden; border: 1.5px solid #000; border-radius: 999px; background: #fff; }
-.att-rate-bar i { display: block; height: 100%; }
-.att-rate.good .att-rate-bar i { background: #2e9d57; }
-.att-rate.ok .att-rate-bar i { background: #f0a30a; }
-.att-rate.low .att-rate-bar i { background: #d64545; }
-.att-rate-text { min-width: 38px; font-size: 13px; font-weight: bold; text-align: right; }
-.att-rate.low .att-rate-text { color: #be1e2d; }
 
 /* ===== Admin, Confessions, Memories redesign ===== */
 .accent-pink { --accent: #f08fb9; }
@@ -5858,10 +5173,6 @@ select.role-select[data-role="user"] { background: #cfe6ff; }
   .admin-page button.admin-tab { transition: none; }
 }
 
-/* Attendance: center the "STUDENT NAME" column heading (names below stay left-aligned) */
-.att-page .att-table thead th { vertical-align: middle; }
-.att-page .att-table thead th.att-name-col { text-align: center !important; }
-
 /* ===== School calendar: bar clock, popup, grid, event cards ===== */
 .accent-teal { --accent: #4fc1b0; }
 
@@ -5874,7 +5185,7 @@ button.bar-clock {
   margin: 0;
   padding: 5px 16px 5px 12px;
   border: 2.5px solid #000;
-  border-radius: 14px;
+  border-radius: 0;
   background: #fff8c9;
   color: #000;
   box-shadow: 3px 3px 0 #000;
@@ -5911,7 +5222,7 @@ button.bar-clock:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
     width: 100%;
     justify-content: flex-start;
     padding: 6px 12px;
-    border-radius: 12px;
+    border-radius: 0;
     box-shadow: 2px 2px 0 #000;
   }
   .bar-clock-text { flex-direction: row; align-items: baseline; gap: 10px; }
@@ -6213,8 +5524,7 @@ body.ev-modal-open { overflow: hidden; }
   input, textarea, select { font-size: 16px; }
 }
 @media (pointer: coarse) {
-  .att-page button.att-chip, .fund-page button.fund-chip, .admin-page button.admin-chip,
-  .mem-page button.mem-chip, .conf-page button.conf-chip, .conf-page button.conf-feeling { min-height: 38px; }
+  .fund-page button.fund-chip, .admin-page button.admin-chip, .mem-page button.mem-chip, .conf-page button.conf-chip, .conf-page button.conf-feeling { min-height: 38px; }
   button.cal-nav { width: 40px; height: 40px; }
   button.cal-day { min-height: 46px; }
 }
@@ -7415,22 +6725,6 @@ button.cal-nav::before {
 button.cal-nav[aria-label="Next month"]::before {
   transform: translate(-50%, -50%) translateX(-3px) rotate(-135deg);
 }
-@media (max-width: 600px) {
-  button.att-nav { display: flex; align-items: center; justify-content: center; }
-  button.att-nav > span[aria-hidden] { position: relative; display: block; width: 12px; height: 12px; font-size: 0; }
-  button.att-nav > span[aria-hidden]::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 9px;
-    height: 9px;
-    border: solid currentColor;
-    border-width: 0 0 3px 3px;
-    transform: translate(-50%, -50%) translateX(3px) rotate(45deg);
-  }
-  #nextDate > span[aria-hidden]::before { transform: translate(-50%, -50%) translateX(-3px) rotate(-135deg); }
-}
 
 /* ==========================================================================
    Washed-out reviewer colours: soft pastels so the letters stand out
@@ -7547,3 +6841,21 @@ button.mc-tab { flex: 1; margin: 0; padding: 8px 6px; font-size: 17px; backgroun
 button.mc-tab:hover { background: #fff3a0; color: #000; }
 button.mc-tab.on, button.mc-tab.on:hover { background: var(--mc-accent, #ffd23f); color: #000; transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
 .mc-panel[hidden] { display: none; }
+/* Floating buttons rest half off the right edge (makeEdgeTab in common.js). The count and the amount owed stay readable. */
+.edge-tab { translate: calc(50% + 22px) 0; opacity: .6; transition: translate .2s, opacity .2s; }
+.edge-tab.fund-circle { opacity: 1; }
+.edge-tab .online-count { right: auto; left: -9px; }
+.edge-tab .fund-amount { right: 50%; }
+.edge-tab.out, .edge-tab:focus-visible, .edge-tab[aria-expanded="true"] { translate: 0 0; opacity: 1; }
+.edge-tab.out .online-count, .edge-tab:focus-visible .online-count, .edge-tab[aria-expanded="true"] .online-count { left: auto; right: -9px; }
+.edge-tab.out .fund-amount, .edge-tab:focus-visible .fund-amount, .edge-tab[aria-expanded="true"] .fund-amount { right: -10px; }
+@media (hover: hover) {
+  .edge-tab:hover { translate: 0 0; opacity: 1; }
+  .edge-tab:hover .online-count { left: auto; right: -9px; }
+  .edge-tab:hover .fund-amount { right: -10px; }
+  /* keeps the pointer over the button after it slides away from the edge */
+  .edge-tab:hover::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 26px; }
+}
+@media (max-width: 600px) {
+  .edge-tab { translate: calc(50% + 12px) 0; }
+}
