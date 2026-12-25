@@ -314,7 +314,7 @@ function installBarMenuStyles() {
     "  .bar .bar-weather { grid-area: weather; align-self: stretch; }" +
     "  .bar button.menu-toggle { grid-area: menu; justify-self: end; }" +
     "  .bar .nav { display: none; }" +
-    "  .bar.menu-open .nav { display: flex; }" +
+    "  .bar.menu-open .nav { display: flex; padding-top: 12px; border-top: 2px dashed #000; }" +
     "  .bar .nav-more-panel { left: 0; right: auto; }" +
     "}" +
     "@media (max-width: 980px) {" +
@@ -332,7 +332,13 @@ function installBarMenuStyles() {
     "  .bar.menu-open .nav-link { justify-content: flex-start; width: 100%; min-height: 46px; padding: 8px 16px; font-size: 18px; border-radius: 0; }" +
     "  .bar .nav-more { display: block; width: 100%; }" +
     "  .bar.menu-open button.nav-more-btn { display: flex; justify-content: space-between; align-items: center; margin: 0; }" +
-    "  .bar .nav-more-panel { display: none; flex-direction: column; gap: 6px; margin: 8px 0 4px 14px; padding-left: 12px; border-left: 3px solid #000; }" +
+    "  .bar .nav-more-panel { display: none; flex-direction: column; gap: 6px; margin: 8px 0 4px 14px; padding-left: 16px; }" +
+    /* tree lines: ::after is the trunk from the parent tab (ends at the last sub tab), ::before is the branch into each one */
+    "  .bar .nav-more-panel .nav-link { position: relative; }" +
+    "  .bar .nav-more-panel .nav-link::before, .bar .nav-more-panel .nav-link::after { content: ''; position: absolute; left: -18px; background: #000; pointer-events: none; }" +
+    "  .bar .nav-more-panel .nav-link::before { top: calc(50% - 1.5px); width: 16px; height: 3px; }" +
+    "  .bar .nav-more-panel .nav-link::after { top: -10px; bottom: -2px; width: 3px; }" +
+    "  .bar .nav-more-panel .nav-link:last-child::after { bottom: calc(50% - 1.5px); }" +
     "  .bar .nav-more.open .nav-more-panel { display: flex; }" +
     "}";
   document.head.appendChild(style);

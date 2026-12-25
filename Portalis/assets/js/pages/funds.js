@@ -166,20 +166,10 @@ async function loadMyBalance() {
     day: "2-digit"
   }).format(new Date());
   const periodState = selectedPeriod && selectedPeriod.starts_on > currentDate ? "Upcoming period: " : "Current period: ";
-  $("summary").appendChild(el("p", "hint", selectedPeriod
+  const note = selectedPeriod
     ? periodState + selectedPeriod.label + " · ₱" + Number(selectedPeriod.amount_due).toFixed(2) + " due."
-    : periods.length ? "All available weeks are paid." : "No collection periods have been added yet."));
-  const totals = el("div", "fund-balance-cards");
-  totals.append(
-    balanceCard("Outstanding", balance.outstanding, "balance-outstanding"),
-    balanceCard("Advance credit", balance.advance_credit, "balance-advance")
-  );
-  const owes = safeNumber(balance.outstanding) > 0.004;
-  const stamp = el("div", "fund-stamp " + (owes ? "due" : "paid"), owes ? "DUE " + peso(balance.outstanding) : "PAID UP");
-  stamp.setAttribute("role", "status");
-  const mine = el("div", "fund-mine");
-  mine.append(totals, stamp);
-  $("summary").appendChild(mine);
+    : periods.length ? "All available weeks are paid." : "No collection periods have been added yet.";
+  $("summary").appendChild(balanceTicket(balance, note));
   await loadExpenses(fundTotal ? fundTotal.total_collected : 0);
 }
 function safeNumber(value, fallback = 0) {
@@ -233,12 +223,26 @@ function showEmpty(box, icon, title, text) {
   if (text) wrap.appendChild(el("span", "hint", text));
   box.appendChild(wrap);
 }
-function balanceCard(label, amount, className) {
-  const tone = /expense/i.test(label) ? "pink" : /collected/i.test(label) ? "green" : /advance/i.test(label) ? "yellow" : "blue";
-  const icon = { pink: "🧾", green: "💰", yellow: "⭐", blue: "📌" }[tone];
-  const card = el("div", "fund-balance-card note-" + tone + " " + className);
-  card.append(el("span", "fund-note-icon", icon), el("span", "fund-balance-label", label), el("strong", "fund-balance-amount", peso(amount)));
-  return card;
+/* A student's own balance as one ticket: amount due, status stamp, then credit and period. */
+function balanceTicket(balance, note) {
+  const owes = safeNumber(balance.outstanding) > 0.004;
+  const ticket = el("div", "my-ticket " + (owes ? "due" : "paid"));
+
+  const main = el("div", "my-ticket-main");
+  const due = el("div", "my-ticket-due");
+  due.append(
+    el("span", "my-ticket-label", owes ? "You still need to pay" : "You're all caught up"),
+    el("strong", "my-ticket-amount", peso(balance.outstanding))
+  );
+  const stamp = el("div", "fund-stamp " + (owes ? "due" : "paid"), owes ? "UNPAID" : "PAID UP");
+  stamp.setAttribute("role", "status");
+  main.append(due, stamp);
+
+  const credit = el("div", "my-ticket-row");
+  credit.append(el("span", "", "⭐ Advance credit"), el("strong", "", peso(balance.advance_credit)));
+
+  ticket.append(main, credit, el("p", "my-ticket-note", note));
+  return ticket;
 }
 /* One labelled bar; the percentage is the filled share of total. */
 function statBar(label, done, total, text, tone) {
@@ -291,6 +295,8 @@ async function loadExpenses(totalCollected) {
     totals.appendChild(cell);
   });
   sheet.appendChild(totals);
+  // share of the collected money that has been spent; no bar until something is collected
+  if (totalCollected > 0) sheet.appendChild(statBar("Spent from collected", total, totalCollected, peso(total) + " of " + peso(totalCollected), "pink"));
   if (!expenses.length) sheet.appendChild(el("p", "xp-none", "No expenses yet."));
   expenses.forEach(expense => {
     const quantity = Math.max(1, Math.floor(safeNumber(expense.quantity, 1)));

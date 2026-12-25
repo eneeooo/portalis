@@ -117,6 +117,8 @@
 .xp-total.collected { background: #d9f3d6; }
 .xp-total.spent { background: #f9cfe3; }
 .xp-total.left { background: #cfe6ff; }
+.xp-card .stat-row { margin: 10px 14px; }
+.xp-card .stat-track { height: 16px; }
 .xp-row { display: flex; align-items: center; gap: 12px; padding: 9px 14px; }
 .xp-row + .xp-row { border-top: 1.5px dashed #999; }
 .xp-info { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
@@ -124,3 +126,16 @@
 .xp-amount { white-space: nowrap; }
 .fund-page .xp-row button.xp-remove { width: 28px; min-height: 28px; margin: 0; padding: 0; background: #ffd9d9; color: #000; font-size: 18px; }
 .xp-none { margin: 0; padding: 18px; text-align: center; }
+
+/* student's own balance ticket */
+.my-ticket { position: relative; margin: 24px 0 20px; border: 3px solid #000; background: #fff; box-shadow: 5px 5px 0 #000; }
+.my-ticket::before { content: ""; position: absolute; top: -12px; left: 50%; width: 88px; height: 22px; border: 1px solid rgba(0, 0, 0, 0.15); background: rgba(255, 255, 255, 0.65); transform: translateX(-50%) rotate(-3deg); }
+.my-ticket-main { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 24px 20px 18px; border-bottom: 3px dashed #000; }
+.my-ticket.paid .my-ticket-main { background: #d9f3d6; }
+.my-ticket.due .my-ticket-main { background: #ffd9d9; }
+.my-ticket-due { display: flex; flex-direction: column; min-width: 0; }
+.my-ticket-label { font-size: 15px; }
+.my-ticket-amount { font-size: clamp(34px, 10vw, 46px); line-height: 1.15; overflow-wrap: anywhere; }
+.my-ticket .fund-stamp { margin: 0 4px 0 auto; background: #fff; font-size: 24px; }
+.my-ticket-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 12px 20px; background: #fff3a0; border-bottom: 2px solid #000; font-size: 17px; }
+.my-ticket-note { margin: 0; padding: 10px 20px; font-size: 14px; }

@@ -31,7 +31,7 @@ document.querySelectorAll("textarea[maxlength]").forEach(box => {
 });
 const refreshCounters = () => counters.forEach(update => update());
 
-/* Color pickers: preset swatches, a color wheel and a hex box. The hex box is what gets saved.
+/* Color pickers: a "no color" choice, preset swatches and a color wheel. The hidden input holds the value that gets saved.
    One under each profile card text box (which previews the color) and one for the popup background. */
 const COLOR_PRESETS = ["#fff3a0", "#d9f3ff", "#ffd6e7", "#d8f5d0", "#ffe0b8", "#e6dcff", "#ffffff", "#222222"];
 const colorBoxes = { about: "about", favorites: "favorites", hobbies: "hobbies", fun_facts: "funFacts" };
@@ -41,12 +41,14 @@ function buildColorPicker(key, anchor, startColor, resetLabel, paint) {
   const wrap = document.createElement("div");
   wrap.className = "pf-color";
   wrap.id = "color-" + key;
-  wrap.innerHTML = '<span class="pf-color-title">Card color</span><div class="pf-swatches"></div><div class="pf-color-row"><input type="text" maxlength="7" placeholder="#rrggbb" aria-label="Color hex code"><button type="button" class="btn ghost"></button></div>';
-  wrap.querySelector(".pf-color-title").textContent = key === "card_bg" || key === "bar_card" ? "Background" : "Card color";
-  wrap.querySelector("button.btn").textContent = resetLabel;
+  wrap.innerHTML = '<input type="hidden"><div class="pf-swatches"><button type="button" class="pf-swatch pf-auto">Auto</button></div>';
   anchor.insertAdjacentElement("afterend", wrap);
   const swatches = wrap.querySelector(".pf-swatches");
-  const hex = wrap.querySelector('input[type="text"]');
+  const hex = wrap.querySelector('input[type="hidden"]');
+  const auto = wrap.querySelector(".pf-auto");
+  auto.title = resetLabel;
+  auto.setAttribute("aria-label", resetLabel);
+  auto.onclick = () => { hex.value = ""; refresh(); };
   const buttons = COLOR_PRESETS.map(color => {
     const button = document.createElement("button");
     button.type = "button";
@@ -71,6 +73,7 @@ function buildColorPicker(key, anchor, startColor, resetLabel, paint) {
     const typed = hex.value.trim().toLowerCase();
     const valid = HEX_COLOR.test(typed);
     if (valid) wheel.value = typed;
+    auto.classList.toggle("on", !valid);
     buttons.forEach(button => button.classList.toggle("on", valid && button.title === typed));
     const isCustom = valid && !COLOR_PRESETS.includes(typed);
     custom.classList.toggle("on", isCustom);
@@ -78,8 +81,6 @@ function buildColorPicker(key, anchor, startColor, resetLabel, paint) {
     paint(valid ? typed : null);
   };
   wheel.oninput = () => { hex.value = wheel.value; refresh(); };
-  hex.oninput = refresh;
-  wrap.querySelector("button.btn").onclick = () => { hex.value = ""; refresh(); };
   colorInputs[key] = { hex, refresh };
   refresh();
 }
@@ -130,6 +131,15 @@ function refreshHero() {
   const about = $("about").value.trim();
   $("heroAbout").textContent = about.length > 140 ? about.slice(0, 140).trimEnd() + "..." : about;
 }
+/* the Save button shows only while the form differs from what is saved */
+const SAVED_FIELDS = ["fullName", "nickname", "birthDate", "about", "favorites", "hobbies", "funFacts", "email", "contacts"];
+let savedState = null; // set once the profile has loaded
+const formState = () => JSON.stringify([SAVED_FIELDS.map(id => $(id).value), colorKeys.map(key => colorInputs[key].hex.value), avatarUrl]);
+function refreshSaveBar() {
+  if (savedState !== null) document.querySelector(".pf-savebar").classList.toggle("dirty", formState() !== savedState);
+}
+document.querySelector("main").addEventListener("input", refreshSaveBar);
+document.querySelector("main").addEventListener("click", event => { if (event.target.closest(".pf-swatches")) refreshSaveBar(); });
 $("fullName").addEventListener("input", refreshHero);
 $("nickname").addEventListener("input", refreshHero);
 $("about").addEventListener("input", refreshHero);
@@ -227,6 +237,7 @@ async function init() {
   $("avatar").src = avatarUrl || "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="100%" height="100%" fill="#f6b8dc"/><text x="50%" y="56%" text-anchor="middle" font-size="48">?</text></svg>');
   refreshHero();
   refreshCounters();
+  savedState = formState();
 }
 $("photo").onchange = async () => {
   if (!ctx) { show("Profile is still loading. Try again in a moment.", true); return; }
@@ -246,6 +257,7 @@ $("photo").onchange = async () => {
   avatarUrl = data.publicUrl + "?v=" + Date.now();
   $("avatar").src = avatarUrl;
   show("Picture uploaded. Save your profile to apply it.", false);
+  refreshSaveBar();
 };
 $("save").onclick = async () => {
   try {
@@ -275,6 +287,7 @@ $("save").onclick = async () => {
     }
     $("save").disabled = true;
     show("Saving...", false);
+    const sentState = formState();
 
     // 1) Normal profile fields. The email column is protected: it only changes after the
     //    student confirms the new address from the email Supabase sends.
@@ -302,6 +315,8 @@ $("save").onclick = async () => {
       show("Your profile was saved, but the birthday did not change. Run migration_profile_birthday_edit.sql in the Supabase SQL Editor.", true);
       return;
     }
+    savedState = sentState;
+    refreshSaveBar();
     ctx.profile.full_name = fullName;
     if (hasNewFields) nickCache[ctx.user.id] = changes.nickname || "";
 
@@ -321,6 +336,7 @@ $("save").onclick = async () => {
       return;
     }
     show("Profile saved.", false);
+    setTimeout(() => { if (msg.textContent === "Profile saved.") show("", false); }, 3000);
   } catch (e) {
     show("Unexpected error: " + (e && e.message ? e.message : e), true);
   } finally { $("save").disabled = false; }

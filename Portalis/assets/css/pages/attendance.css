@@ -43,26 +43,23 @@
 .att-termbar label { margin: 0; font-weight: bold; }
 
 /* semester cards: "1Y 2S" with the number of class dates on the card */
-/* one row: heading and "More" | semester cards | print button */
-.att-termbar.att-termbar-cards { display: grid; grid-template-columns: auto minmax(0, max-content) auto; grid-template-areas: "label cards print" "more cards print"; justify-content: start; align-items: stretch; column-gap: 10px; row-gap: 0; }
-.att-termbar-cards label { grid-area: label; align-self: start; max-width: 5.5em; line-height: 1.2; }
+/* header row: heading, "More", print button. Second row: semester cards. */
+.att-termbar.att-termbar-cards { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "label more . print" "cards cards cards cards"; align-items: center; gap: 10px; }
+.att-termbar-cards label { grid-area: label; font-size: 1.1rem; line-height: 1.2; }
 .att-terms { grid-area: cards; position: relative; display: flex; gap: 8px; padding: 0 5px 4px 0; overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
 .att-page button.att-term { position: relative; flex: 0 0 168px; display: flex; flex-flow: row wrap; align-items: center; align-content: center; gap: 2px 6px; min-height: 56px; margin: 0; padding: 5px 8px; background: #fff; color: #000; border: 2px solid #000; box-shadow: 3px 3px 0 #000; text-align: left; scroll-snap-align: start; }
 .att-page button.att-term:hover { background-color: #fff0f8; color: #000; box-shadow: 3px 3px 0 #000; }
 .att-page button.att-term.on, .att-page button.att-term.on:hover { background-color: #f6b8dc; box-shadow: 4px 4px 0 #000; }
-.att-page button.att-term-more { grid-area: more; position: relative; align-self: end; justify-self: start; width: auto; min-height: 0; margin: 0 0 4px; padding: 0; background: transparent; color: #000; border: 0; box-shadow: none; font-size: 11px; line-height: 1.2; opacity: .45; }
-.att-page button.att-term-more::after { content: ""; position: absolute; inset: -8px -10px; }   /* bigger tap area than the small text */
-.att-page button.att-export-btn { grid-area: print; display: flex; align-items: center; justify-content: center; width: 52px; min-width: 52px; margin: 0 0 4px; padding: 0; box-shadow: 3px 3px 0 #000; }
-.att-page button.att-term-more:hover, .att-page button.att-term-more:focus-visible { background: #cfe6ff; opacity: 1; }
-/* sticky-note look: dotted paper, graduation cap, folded corner */
-.att-page button.att-term { background-image: radial-gradient(rgba(0, 0, 0, .13) 1px, transparent 1.5px); background-size: 10px 10px; }
-.att-page button.att-term:not(.att-term-empty)::after { content: ""; position: absolute; right: 0; bottom: 0; border-style: solid; border-width: 0 0 10px 10px; border-color: transparent transparent #fff #000; }
-.att-term-code { flex-basis: 100%; justify-self: start; font-family: Arial, Helvetica, sans-serif; font-weight: bold; font-size: .95rem; line-height: 1.3; background: linear-gradient(#ffe94d, #ffe94d) left / 4.6em 100% no-repeat; padding: 0 4px; }
-.att-term-name { font-size: 11px; line-height: 1.2; opacity: .75; }
-.att-term-dates { padding: 0 6px; background: #fff3a0; border: 1.5px solid #000; border-radius: 999px; font-size: 11px; font-weight: bold; line-height: 1.5; }
+.att-page button.att-term-more { grid-area: more; width: auto; min-height: 28px; margin: 0; padding: 0 10px; background: #fff; color: #000; border: 1.5px solid #000; box-shadow: none; font-size: 12px; }
+.att-page button.att-term-more:hover, .att-page button.att-term-more:focus-visible { background: #cfe6ff; color: #000; box-shadow: none; }
+.att-page button.att-export-btn { grid-area: print; display: flex; align-items: center; justify-content: center; width: 36px; min-width: 36px; height: 36px; min-height: 36px; margin: 0; padding: 0; box-shadow: 2px 2px 0 #000; }
+.att-export-btn svg { width: 20px; height: 20px; }
+.att-term-code { flex-basis: 100%; font-weight: bold; font-size: 1.05rem; line-height: 1.25; }
+.att-term-name, .att-term-dates { font-size: 12px; line-height: 1.3; opacity: .75; }
+.att-term-dates::before { content: "\00b7"; margin-right: 6px; }
 .att-page button.att-term.att-term-empty, .att-page button.att-term.att-term-empty:hover { background: #f4f4f4; border-style: dashed; box-shadow: none; opacity: .6; cursor: default; }
-.att-term-empty .att-term-dates { background: transparent; border-color: transparent; font-weight: normal; padding-left: 0; }
-.att-term-tag { position: absolute; top: 3px; right: 4px; padding: 0 5px; background: #2e9d57; color: #fff; border: 1.5px solid #000; border-radius: 999px; font-size: 9px; line-height: 1.5; }
+.att-term-tag { position: absolute; top: 7px; right: 8px; display: flex; align-items: center; gap: 4px; font-size: 11px; line-height: 1; }
+.att-term-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2e9d57; }
 
 .att-pager { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 12px; }
 .att-pager-mid { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }

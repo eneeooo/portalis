@@ -1,10 +1,10 @@
-"""Download a Spotify playlist as audio files (uses the spotdl tool).
+"""Download a Spotify playlist as audio files with lyrics (uses the spotdl tool).
 
 Usage (run from the repository root):
     python scripts/download_playlist.py <spotify_playlist_url> Portalis/assets/audio/songs
 
 The birthday card plays songs from Portalis/assets/audio/songs/. The deploy workflow
-lists that folder into songs.json, so dropping the files there is all that is needed.
+lists that folder into songs.json.
 """
 import subprocess
 import sys
@@ -19,7 +19,12 @@ def download_playlist(url: str, out_dir: Path) -> None:
     template = str(out_dir / "{artists} - {title}.{output-ext}")
 
     subprocess.run(
-        ["spotdl", "download", url, "--output", template],
+        [
+            "spotdl", "download", url,
+            "--output", template,
+            "--lyrics", "synced",
+            "--generate-lrc",
+        ],
         check=True,
     )
 

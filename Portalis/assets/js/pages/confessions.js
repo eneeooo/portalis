@@ -17,7 +17,8 @@ function feelingEmoji(feeling) { return EMOJI[feeling] || EMOJI.other; }
 function setComposer(open) {
   $("composer").hidden = !open;
   $("composeToggle").setAttribute("aria-expanded", open ? "true" : "false");
-  if (open) $("content").focus();
+  $("composerMsg").textContent = "";
+  (open ? $("content") : $("composeToggle")).focus();
 }
 async function init() {
   ctx = await requireAuth(); if (!ctx) return;
@@ -56,29 +57,29 @@ function renderFeed() {
   }
   confessions.filter(item => activeFeeling === "all" || (item.feeling || "other") === activeFeeling).forEach(item => {
     const isLong = String(item.content || "").length > 220;
-    const card = el("article", "note confession-note" + (isLong ? " is-folded" : "") + " feeling-" + (item.feeling || "other"));
-    card.appendChild(el("span", "feeling-label", feelingEmoji(item.feeling) + " " + feelingLabel(item.feeling)));
+    const card = el("article", "confession-note feeling-" + (item.feeling || "other"));
+    const head = el("div", "conf-head");
+    head.append(el("span", "feeling-label", feelingEmoji(item.feeling) + " " + feelingLabel(item.feeling)), el("small", "", fmtDate(item.created_at)));
+    card.append(head, el("p", "confession" + (isLong ? " confession-preview" : ""), isLong ? foldedPreview(item.content) : item.content));
+    const foot = el("div", "conf-foot");
     if (isLong) {
-      card.appendChild(el("p", "confession confession-preview", foldedPreview(item.content)));
-      const foldTip = el("button", "confession-fold-tip", "");
-      foldTip.type = "button";
-      foldTip.setAttribute("aria-label", "Open the full confession note");
-      foldTip.onclick = () => openConfession(item);
-      card.appendChild(foldTip);
-    } else {
-      card.appendChild(el("p", "confession", item.content));
+      const more = el("button", "", "Read more");
+      more.type = "button";
+      more.onclick = () => openConfession(item);
+      foot.appendChild(more);
     }
-    card.appendChild(el("small", "", fmtDate(item.created_at)));
     if (ctx.role === "admin") {
-      const remove = el("button", "ghost small", "Delete");
+      const remove = el("button", "conf-delete", "Delete");
+      remove.type = "button";
       remove.onclick = async () => {
         if (!confirm("Delete this confession?")) return;
         const { error } = await sb.from("confessions").delete().eq("id", item.id);
         if (error) { $("msg").className = "msg err"; $("msg").textContent = error.message; }
         else load();
       };
-      card.appendChild(remove);
+      foot.appendChild(remove);
     }
+    if (foot.childNodes.length) card.appendChild(foot);
     feed.appendChild(card);
   });
 }
@@ -91,7 +92,7 @@ function foldedPreview(content) {
 }
 function openConfession(item) {
   const dialog = el("div", "modal-backdrop confession-modal-backdrop");
-  const card = el("article", "modal-card note confession-modal-note feeling-" + (item.feeling || "other"));
+  const card = el("article", "modal-card confession-modal-note feeling-" + (item.feeling || "other"));
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-modal", "true");
   card.setAttribute("aria-label", "Confession note");
@@ -139,15 +140,17 @@ function feelingLabel(feeling) {
 }
 $("post").onclick = async () => {
   const content = $("content").value.trim();
-  if (!content) { $("msg").className = "msg err"; $("msg").textContent = "Write a confession first."; return; }
+  if (!content) { $("composerMsg").textContent = "Write a confession first."; return; }
   const { error } = await sb.from("confessions").insert({ content, feeling: $("feeling").value });
-  if (error) { $("msg").className = "msg err"; $("msg").textContent = error.message; return; }
+  if (error) { $("composerMsg").textContent = error.message; return; }
   $("content").value = ""; $("contentCount").textContent = "0"; $("msg").className = "msg ok"; $("msg").textContent = "Posted anonymously.";
   setComposer(false);
   await load();
 };
 $("composeToggle").onclick = () => setComposer($("composer").hidden);
 $("composeCancel").onclick = () => setComposer(false);
+$("composer").onclick = event => { if (event.target === $("composer")) setComposer(false); };
+document.addEventListener("keydown", event => { if (event.key === "Escape" && !$("composer").hidden) setComposer(false); });
 $("content").oninput = () => {
   const length = $("content").value.length;
   $("contentCount").textContent = String(length);
@@ -156,6 +159,8 @@ $("content").oninput = () => {
 document.querySelectorAll(".conf-feeling").forEach(button => {
   button.onclick = () => {
     $("feeling").value = button.dataset.feeling;
+    // the popup header takes the colour of the chosen mood, like the posted note
+    $("composeCard").className = "modal-card conf-composer feeling-" + button.dataset.feeling;
     document.querySelectorAll(".conf-feeling").forEach(b => { b.classList.toggle("on", b === button); b.setAttribute("aria-checked", b === button ? "true" : "false"); });
   };
 });

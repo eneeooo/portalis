@@ -38,11 +38,13 @@
     </header>
     <p id="msg" class="msg" role="status"></p>
 
-    <!-- Write a confession (hidden until opened) -->
-    <section id="composer" class="conf-composer" hidden aria-label="Write a confession">
-      <label for="content">Your confession</label>
-      <textarea id="content" maxlength="1500" placeholder="Share something with the class..."></textarea>
-      <div class="conf-count"><span id="contentCount">0</span> / 1500</div>
+    <!-- Write a confession: popup, hidden until opened -->
+    <div id="composer" class="modal-backdrop conf-backdrop" hidden>
+      <section id="composeCard" class="modal-card conf-composer feeling-other" role="dialog" aria-modal="true" aria-labelledby="composeTitle">
+        <div class="conf-head"><h3 id="composeTitle">Write a confession</h3><small>Anonymous</small></div>
+        <div class="conf-body">
+          <textarea id="content" maxlength="1500" aria-label="Your confession" placeholder="Share something with the class..."></textarea>
+          <div class="conf-count"><span id="contentCount">0</span> / 1500</div>
       <span class="conf-label" id="feelingText">How are you feeling?</span>
       <input type="hidden" id="feeling" value="other">
       <div class="conf-feelings" role="radiogroup" aria-labelledby="feelingText">
@@ -54,11 +56,14 @@
         <button type="button" role="radio" class="conf-feeling feeling-hopeful" data-feeling="hopeful" aria-checked="false">🌱 Hopeful</button>
         <button type="button" role="radio" class="conf-feeling feeling-other on" data-feeling="other" aria-checked="true">💭 Other</button>
       </div>
-      <div class="conf-actions">
-        <button id="post" type="button">Post anonymously</button>
-        <button id="composeCancel" type="button" class="ghost">Cancel</button>
-      </div>
-    </section>
+          <p id="composerMsg" class="msg err" role="alert"></p>
+          <div class="conf-actions">
+            <button id="composeCancel" type="button" class="ghost">Cancel</button>
+            <button id="post" type="button">Post anonymously</button>
+          </div>
+        </div>
+      </section>
+    </div>
 
     <div id="confFilters" class="conf-filters" role="group" aria-label="Filter by feeling" hidden></div>
     <div id="feed" class="confession-feed"></div>
@@ -66,6 +71,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/core/common.js"></script>
-  <script src="assets/js/pages/confessions.js?v=1"></script>
+  <script src="assets/js/pages/confessions.js?v=2"></script>
 </body>
 </html>

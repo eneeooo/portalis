@@ -20,7 +20,7 @@
 
 /* ID card = what classmates see at the top of your profile */
 .pf-idcard { padding: 22px 18px 20px; text-align: center; background: #fff3a0; border: 3px solid #000; box-shadow: 6px 6px 0 #000; }
-.pf-idlabel { display: inline-block; margin: 0 0 16px; padding: 0 12px; border: 2px solid #000; border-radius: 999px; background: #fff; font-size: 14px; line-height: 1.6; }
+.pf-idlabel { display: block; margin: 0 0 14px; font-size: 14px; font-weight: bold; }
 .pf-photos { position: relative; width: 140px; margin: 0 auto 20px; }
 .pf-avatar-box { position: relative; width: 140px; height: 140px; }
 .pf-avatar { display: block; width: 100%; height: 100%; border: 3px solid #000; border-radius: 50%; object-fit: cover; background: #f6b8dc; }
@@ -54,15 +54,16 @@ label.pf-btn:hover { background: #000; color: #fff; box-shadow: 3px 3px 0 #000; 
 .pf-file-hint { display: block; margin-top: 10px; font-size: 15px; opacity: .75; }
 
 /* form cards */
-.pf-card { margin: 0 0 22px; padding: 18px 22px 22px; background: #fff; border: 3px solid #000; box-shadow: 5px 5px 0 #000; }
-.pf-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 4px; padding-bottom: 10px; border-bottom: 2px dashed #000; }
-.pf-card-head h3 { margin: 0; font-size: 22px; }
-.pf-tag { padding: 0 10px; border: 2px solid #000; border-radius: 999px; font-size: 14px; line-height: 1.5; white-space: nowrap; }
-.pf-tag.public { background: #b9f0b0; }
-.pf-tag.private { background: #f6b8dc; }
+.pf-card { margin: 0 0 16px; padding: 14px 16px 18px; background: #fff; border: 3px solid #000; box-shadow: 5px 5px 0 #000; }
+.pf-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.pf-card-head h3, .pf-summary-title { margin: 0; font-family: "Patrick Hand", "Comic Sans MS", cursive; font-size: 20px; font-weight: bold; }
+.pf-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; white-space: nowrap; }
+.pf-tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
+.pf-tag.public::before { background: #2e9d57; }
+.pf-tag.private::before { background: #d94a94; }
 .pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
 .pf-span { grid-column: 1 / -1; }
-.pf-card label { margin-top: 14px; font-weight: bold; }
+.pf-card label { margin-top: 12px; font-weight: bold; }
 .pf-card .pf-note { margin: 4px 0 0; font-size: 15px; opacity: .7; }
 .pf-card textarea.short { min-height: 72px; }
 .pf-count { margin-top: 2px; text-align: right; font-size: 14px; opacity: .6; }
@@ -75,35 +76,36 @@ label.pf-btn:hover { background: #000; color: #fff; box-shadow: 3px 3px 0 #000; 
 .pf-personality-actions small { opacity: .7; font-size: 15px; }
 
 details.pf-card { padding: 0; }
-details.pf-card > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 22px; cursor: pointer; list-style: none; }
+details.pf-card > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; cursor: pointer; list-style: none; }
 details.pf-card > summary::-webkit-details-marker { display: none; }
-details.pf-card > summary::after { content: "+"; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #000; border-radius: 50%; font-size: 22px; line-height: 1; }
+details.pf-card > summary::after { content: "+"; display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid #000; font-size: 20px; line-height: 1; }
 details.pf-card[open] > summary::after { content: "\2212"; background: #000; color: #fff; }
 details.pf-card > summary:focus-visible { outline: 3px solid #000; outline-offset: -6px; }
-.pf-summary-title { font-family: "Permanent Marker", "Comic Sans MS", cursive; font-size: 22px; }
-.pf-details-body { padding: 0 22px 22px; border-top: 2px dashed #000; }
+.pf-details-body { padding: 0 16px 18px; }
 .pf-details-body button { margin-top: 16px; }
 
-.pf-color { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 18px; padding: 10px 12px; border: 2px dashed #000; background: #fafafa; }
-.pf-color-title { font-size: 15px; font-weight: bold; }
-.pf-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-.pf-swatch { position: relative; display: block; width: 34px; height: 34px; margin: 0; padding: 0; border: 2px solid #000; box-shadow: 2px 2px 0 #000; cursor: pointer; }
-.pf-swatch:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #000; }
-.pf-swatch.on { outline: 3px solid #000; outline-offset: 2px; }
-.pf-swatch.on::after { content: "\2713"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: #000; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+/* colour picker: round choices only, one small row that wraps only if the screen is too narrow */
+.pf-color { margin: 12px 0 0; }
+.pf-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+/* two classes, so shared "label" and "button" rules cannot resize a swatch */
+.pf-swatches .pf-swatch { position: relative; display: flex; align-items: center; justify-content: center; width: 24px; min-width: 0; height: 24px; min-height: 0; margin: 0; padding: 0; border: 1.5px solid #000; box-shadow: none; cursor: pointer; }
+.pf-swatches .pf-swatch.on { outline: 2px solid #000; outline-offset: 2px; }
+.pf-swatches .pf-auto { background: #fff; color: #000; border-style: dashed; font-size: 9px; }
 .pf-custom { background: conic-gradient(#f66, #fc4, #6d6, #4cf, #86f, #f6c, #f66); }
 .pf-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.pf-color-row { display: flex; align-items: center; gap: 8px; }
-.pf-color-row input { width: 104px; margin: 0; font-family: monospace; }
-.pf-color-row button { margin: 0; padding: 6px 10px; }
 
-.pf-bg-preview { display: flex; align-items: flex-end; min-height: 70px; margin: 8px 0 4px; padding: 8px 10px; border: 2px solid #000; box-shadow: 3px 3px 0 #000; background-image: radial-gradient(rgba(0,0,0,.07) 1.4px, transparent 1.4px); background-size: 18px 18px; font-size: 15px; }
-.pf-bg-preview span { padding: 1px 6px; background: #fff; border: 1.5px solid #000; }
+.pf-bg-preview { display: flex; align-items: center; justify-content: center; min-height: 36px; margin: 8px 0 0; padding: 4px; border: 1.5px solid #000; border-radius: 8px; font-size: 12px; text-align: center; }
+.pf-bg-preview span { padding: 2px 10px; background: #fff; border-radius: 999px; }
 
-.pf-savebar { position: sticky; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 90px 12px 16px; background: #fff; border: 3px solid #000; box-shadow: 5px 5px 0 #000; }
-.pf-savebar button { margin: 0; }
-.pf-savebar .msg { flex: 1 1 220px; min-height: 0; margin: 0; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+/* Save button and messages: stuck to the lower right of the card column, only when there is something to show */
+.pf-savebar { display: none; position: sticky; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 70; width: fit-content; max-width: 100%; margin-left: auto; flex-direction: column; align-items: flex-end; gap: 8px; }
+.pf-savebar.dirty, .pf-savebar:has(.msg:not(:empty)) { display: flex; }
+.pf-savebar:not(.dirty) button { display: none; }
+.pf-savebar button { order: 1; margin: 0; min-height: 44px; box-shadow: 4px 4px 0 rgba(0, 0, 0, .35); }
+.pf-savebar .msg { max-width: 340px; margin: 0; padding: 8px 12px; background: #fff; border: 2px solid #000; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
 .pf-savebar .msg:empty { display: none; }
+/* narrower screens: leave room for the round buttons in the corner */
+@media (max-width: 1160px) { .pf-savebar { margin-right: 64px; } }
 
 @media (max-width: 900px) {
   .pf-layout { grid-template-columns: 1fr; gap: 22px; }
@@ -115,11 +117,9 @@ details.pf-card > summary:focus-visible { outline: 3px solid #000; outline-offse
 @media (max-width: 600px) {
   .pf-idcard { padding: 18px 14px; }
   .pf-hero-name { font-size: clamp(24px, 7vw, 28px); }
-  .pf-card { padding: 16px 14px 18px; }
+  .pf-card { padding: 14px 14px 16px; }
   details.pf-card > summary { padding: 14px 14px; }
   .pf-details-body { padding: 0 14px 16px; }
-  .pf-savebar { padding: 12px 72px 12px 12px; gap: 8px; }
-  .pf-savebar button { min-height: 44px; }
   .pf-hero-actions label.pf-btn, .pf-hero-actions button { min-height: 44px; }
 }
 /* ---------- Show/hide password eye ---------- */

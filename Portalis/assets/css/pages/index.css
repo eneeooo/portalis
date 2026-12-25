@@ -16,3 +16,31 @@
 .pw-field .pw-eye[aria-pressed="true"] .pw-slash { display: block; }
 .modal-backdrop[hidden] { display: none; }
 .forgot-link, .forgot-link:hover { display: block; margin: 10px auto 0; padding: 2px 4px; background: none; color: #000; border: 0; box-shadow: none; text-decoration: underline; cursor: pointer; }
+
+/* ---------- Log-in: one small card, same on PC and phones ---------- */
+.login-page .auth { width: min(320px, calc(100% - 24px)); max-width: none; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; margin: 0 auto; padding: 24px 0; display: flex; flex-direction: column; justify-content: center; }
+.login-card { position: relative; padding: 24px 18px 14px; background: #fff; border: 2px solid #000; box-shadow: 4px 4px 0 #000; }
+.login-page .auth .login-brand h1 { margin: 0; font-size: 30px; }
+.login-page .auth .login-brand p.sub { margin: 0; font-size: 14px; opacity: .7; }
+.login-form h2 { display: none; }   /* the "Log in" button already says it */
+.login-form label { margin-top: 10px; font-size: 14px; }
+.login-form input { min-height: 0; padding-top: 7px; padding-bottom: 7px; font-size: 16px; }
+.login-form .pw-field input { margin: 0; }   /* keeps the eye centred in the box */
+.login-form .pw-field .pw-eye { min-height: 0; }
+.login-form #login { min-height: 0; margin-top: 14px; padding: 8px; }
+.login-form .forgot-link { min-height: 0; margin-top: 8px; font-size: 14px; }
+.login-form .msg { margin: 10px 0 0; padding: 5px 8px; border: 1.5px solid #000; background: #fff3a0; font-size: 14px; }
+.login-form .msg:empty { display: none; }
+.login-card .learning-quote { max-width: none; margin: 10px 0 0; padding: 8px 0 0; transform: none; border: 0; border-top: 1px solid #ccc; box-shadow: none; background: none !important; font-size: 13px; text-align: center; opacity: .7; }   /* !important beats the colour login.js sets */
+.login-card .learning-quote::before { content: none; }
+.login-card .auth-tape { width: 110px; height: 22px; min-height: 0; }   /* shared mobile button sizing would otherwise stretch the tape */
+
+/* receipt tear line under the title; login.js tears the card here after a successful log-in */
+.login-card { border: 2px solid #000; box-shadow: 5px 5px 0 #000; }
+.login-brand { margin: 0 -18px; padding: 0 18px 12px; border-bottom: 2px dashed #000; }
+
+/* log-in button: pink shadow, arrow that nudges on hover, presses down on click */
+.login-form #login { border: 2px solid #000; box-shadow: 4px 4px 0 #f6b8dc; font-weight: bold; transition: transform .15s, box-shadow .15s; }
+.login-form #login::after { content: "\2192"; display: inline-block; margin-left: 8px; transition: transform .15s; }
+.login-form #login:hover::after { transform: translateX(4px); }
+.login-form #login:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #f6b8dc; }

@@ -27,24 +27,28 @@
     <link rel="stylesheet" href="assets/css/style.css" />
     <link rel="stylesheet" href="assets/css/pages/index.css" />
   </head>
-  <body>
-    <div class="auth">
-      <h1>Portalis</h1>
-      <p class="sub">Your class space for notes and reviewers.</p>
-      <div class="note">
+  <body class="login-page">
+    <main class="auth">
+      <div class="login-card">
         <button id="signupTape" class="auth-tape" type="button" aria-label="Remove tape to show signup" aria-controls="signupLink" title="Remove tape"></button>
-        <h2>Log in</h2>
-        <label for="studentNumber">Student number</label>
-        <input id="studentNumber" inputmode="numeric" autocomplete="username" placeholder="00-00-000" />
-        <label for="password">Password</label>
+        <header class="login-brand">
+          <h1>Portalis</h1>
+          <p class="sub">Your class space for notes and reviewers.</p>
+        </header>
+        <div class="login-form">
+          <h2>Log in</h2>
+          <label for="studentNumber">Student number</label>
+          <input id="studentNumber" inputmode="numeric" autocomplete="username" placeholder="00-00-000" />
+          <label for="password">Password</label>
         <div class="pw-field"><input id="password" type="password" placeholder="Your password" autocomplete="current-password" /><button class="pw-eye" type="button" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line class="pw-slash" x1="3" y1="3" x2="21" y2="21"/></svg></button></div>
-        <button id="login" class="full">Log in</button>
-        <button id="forgotBtn" class="forgot-link" type="button">Forgot password?</button>
-        <p id="msg" class="msg" role="status"></p>
+          <p id="msg" class="msg" role="status"></p>
+          <button id="login" class="full">Log in</button>
+          <button id="forgotBtn" class="forgot-link" type="button">Forgot password?</button>
+          <a id="signupLink" class="btn full signup-link" href="signup.html" hidden>Sign up</a>
+        </div>
         <p id="learningQuote" class="learning-quote"></p>
-        <a id="signupLink" class="btn full signup-link" href="signup.html" hidden>Sign up</a>
       </div>
-    </div>
+    </main>
     <!-- "Forgot password?" dialog (hidden until opened) -->
     <div id="resetModal" class="modal-backdrop" hidden>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
@@ -59,6 +63,6 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
     <script src="assets/js/config.js"></script>
-    <script src="assets/js/pages/login.js?v=1"></script>
+    <script src="assets/js/pages/login.js?v=3"></script>
   </body>
 </html>

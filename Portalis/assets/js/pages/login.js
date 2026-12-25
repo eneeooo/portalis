@@ -135,6 +135,36 @@ async function functionError(error) {
   return null;
 }
 
+// Splits the card along the dashed line, like tearing off a receipt.
+async function tearReceipt() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const card = document.querySelector(".login-card");
+  const brand = card.querySelector(".login-brand");
+  const box = card.getBoundingClientRect();
+  const cut = card.clientTop + brand.offsetTop + brand.offsetHeight - 1;
+  // one zigzag shared by both halves so their edges match; 30px of spare room keeps the shadow and tape
+  const teeth = [];
+  for (let x = -30, i = 0; x <= box.width + 30; x += 9, i++) teeth.push(x + "px " + (cut + (i % 2 ? 4 : -4)) + "px");
+  const right = (box.width + 40) + "px";
+  // The bottom half swings down from the right end of the line, so the tear opens slowly from left to right.
+  // Once it has opened, that last corner gives way and both halves drift off.
+  const halves = [
+    { edge: ["-40px -40px", right + " -40px", ...[...teeth].reverse()],
+      frames: [{ transform: "none", opacity: 1 }, { transform: "none", opacity: 1, offset: 0.65 }, { transform: "translateY(-50px) rotate(-3deg)", opacity: 0 }] },
+    { edge: [...teeth, right + " " + (box.height + 40) + "px", "-40px " + (box.height + 40) + "px"],
+      frames: [{ transform: "none", opacity: 1 }, { transform: "rotate(-3deg)", opacity: 1, offset: 0.25 }, { transform: "rotate(-4deg)", opacity: 1, offset: 0.35 },
+        { transform: "rotate(-11deg)", opacity: 1, offset: 0.65 }, { transform: "translateY(180px) rotate(-14deg)", opacity: 0 }] }
+  ];
+  const animations = halves.map(half => {
+    const piece = card.cloneNode(true);
+    Object.assign(piece.style, { position: "fixed", left: box.left + "px", top: box.top + "px", width: box.width + "px", height: box.height + "px", margin: "0", boxSizing: "border-box", transformOrigin: box.width + "px " + cut + "px", clipPath: "polygon(" + half.edge.join(",") + ")" });
+    card.parentNode.appendChild(piece);
+    return piece.animate(half.frames, { duration: 2600, easing: "ease-in-out", fill: "forwards" });
+  });
+  card.style.visibility = "hidden";
+  await Promise.all(animations.map(a => a.finished));
+}
+
 async function doLogin() {
   show("", false);
   const student_number = numberInput.value.trim();
@@ -159,7 +189,8 @@ async function doLogin() {
       refresh_token: data.refresh_token
     });
     if (sessionError) throw sessionError;
-    location.href = "dashboard.html";
+    await tearReceipt();
+    location.replace("dashboard.html");   // replace: Back must not return to the torn card
   } catch (error) {
     show(error.message || "Could not log in.", true);
   } finally { btn.disabled = false; }
