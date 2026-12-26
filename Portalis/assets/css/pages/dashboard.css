@@ -3,7 +3,7 @@
    --------------------------------------------------------------------------
    File      : assets/css/pages/dashboard.css
    Loaded by : dashboard.html only, AFTER assets/css/style.css, so these rules can override the shared ones.
-   Contains  : The password-reset alert banner that admins see above the notes board: the bell, the name chips and the button.
+   Contains  : The password-reset alert banner that admins see above the notes board: the bell, the name chips and the button, and the empty states of the calendar strip and the board.
                Everything else on this page comes from style.css and features/birthday-card.css.
    Moved here from the <style> block that used to sit inside the HTML file
    (same rules, same order, only the indentation changed).
@@ -20,3 +20,25 @@
 @keyframes resetAlertIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
 @keyframes resetBell { 0%, 60%, 100% { transform: rotate(0); } 10% { transform: rotate(16deg); } 20% { transform: rotate(-14deg); } 30% { transform: rotate(10deg); } 40% { transform: rotate(-8deg); } 50% { transform: rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) { .reset-alert, .reset-alert-bell { animation: none; } }
+
+/* ---------- empty calendar: a tear-off date sheet ---------- */
+.ev-free { display: flex; align-items: center; gap: 18px; padding: 14px 18px; border: 3px solid #000; background: #fff; box-shadow: 5px 5px 0 #000; }
+.ev-free-date { flex: 0 0 78px; border: 2px solid #000; text-align: center; transform: rotate(-4deg); box-shadow: 3px 3px 0 #000; }
+.ev-free-date span { display: block; background: #ff8f8f; border-bottom: 2px solid #000; font-weight: bold; }
+.ev-free-date strong { display: block; font: 38px/1.3 "Permanent Marker", cursive; }
+.ev-free h4 { margin: 0; font-size: 22px; }
+.ev-free p { margin: 2px 0 0; }
+
+/* ---------- empty board: blank sticky notes that start a post ---------- */
+.filters[hidden] { display: none; }
+.blank-board { padding: 26px 16px 30px; border: 3px dashed #000; background: #fff; }
+.blank-board h2 { margin: 0; }
+.blank-board p { margin: 4px 0 26px; }
+.blank-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
+.blank-note { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 160px; height: 140px; margin: 0; background: var(--c); color: #000; box-shadow: 4px 4px 0 #000; transform: rotate(-3deg); transition: transform 0.15s; }
+.blank-note:nth-child(2) { transform: rotate(2deg); }
+.blank-note:nth-child(3) { transform: rotate(-1deg); }
+.blank-note::before { content: ""; position: absolute; top: -12px; width: 64px; height: 20px; border: 2px solid #000; background: #ffffffd9; transform: rotate(3deg); }
+.blank-note:hover, .blank-note:focus-visible { background: var(--c); color: #000; transform: rotate(0) translateY(-4px); box-shadow: 6px 8px 0 #000; }
+.blank-mark { font-size: 34px; line-height: 1; }
+@media (prefers-reduced-motion: reduce) { .blank-note { transition: none; } }

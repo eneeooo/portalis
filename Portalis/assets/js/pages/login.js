@@ -135,6 +135,13 @@ async function functionError(error) {
   return null;
 }
 
+function setLoading(on) {
+  document.querySelector(".login-card").classList.toggle("loading", on);
+  btn.classList.toggle("loading-label", on);
+  btn.textContent = on ? "Logging in…" : "Log in";
+  btn.disabled = on;
+}
+
 // Splits the card along the dashed line, like tearing off a receipt.
 async function tearReceipt() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -172,7 +179,7 @@ async function doLogin() {
   if (!/^\d{2}-\d{2}-\d{3}$/.test(student_number) || !password) {
     show("Enter your student number in the format 00-00-000 and your password.", true); return;
   }
-  btn.disabled = true;
+  setLoading(true);
   try {
     const { data, error } = await sb.functions.invoke("username-login", { body: { student_number, password } });
     if (error) {
@@ -189,11 +196,13 @@ async function doLogin() {
       refresh_token: data.refresh_token
     });
     if (sessionError) throw sessionError;
+    setLoading(false);
+    btn.disabled = true;
     await tearReceipt();
     location.replace("dashboard.html");   // replace: Back must not return to the torn card
   } catch (error) {
     show(error.message || "Could not log in.", true);
-  } finally { btn.disabled = false; }
+  } finally { setLoading(false); }
 }
 btn.onclick = doLogin;
-document.getElementById("password").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
+document.getElementById("password").addEventListener("keydown", e => { if (e.key === "Enter" && !btn.disabled) doLogin(); });

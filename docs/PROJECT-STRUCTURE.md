@@ -23,7 +23,7 @@ portalis/
 |       |   |-- icons/             app icons (browser tab, home screen, manifest)
 |       |   `-- logos/             school and shop logos
 |       `-- audio/songs/           birthday-card songs (songs.json is made at deploy time)
-|-- sql/                           numbered scripts 01-12 (run in order), seeds 90-92, 98 health check, 99 legacy cleanup
+|-- sql/                           numbered scripts 01-15 (run in order), seeds 90-93, 98 health check, 99 legacy cleanup
 |-- supabase/                      Edge Functions (TypeScript) and config
 |-- scripts/                       download_playlist.py
 |-- .github/workflows/             deploy.yml (website), deploy-functions.yml (Edge Functions)
@@ -68,7 +68,7 @@ portalis/
 | `reviewer.html` | `assets/js/pages/reviewers.js` | Reviewers | Reviewers shelf: overview (progress + continue), search and filter, and subjects grouped by year and semester. | Any logged-in class member (staff also get a link to Manage reviewers). |
 | `schedule.html` | `assets/js/pages/schedule.js` | Class schedule | Weekly class timetable with a live countdown on today's classes (turns red in the last minute). Staff get an editor. It can also draw a schedule wallpaper image on a canvas. | Any logged-in class member. |
 | `signup.html` | `assets/js/pages/signup.js` | Sign up | Sign-up form: checks the student number is on the class roster and not taken yet, then creates the account. | Public. |
-| `tools.html` | `assets/js/pages/tools.js` | Tools | Tools hub: a workbench with two tools, Split table bill and Group wheel (the TOOLS list in this page's script). | Any logged-in class member. |
+| `tools.html` | `assets/js/pages/tools.js` | Tools | Tools hub: a workbench with three tools, Split table bill, Group wheel and Flowchart maker (the TOOLS list in tools.js). | Any logged-in class member. |
 | `topic.html` | `assets/js/pages/topic.js` | Topic (one reviewer topic) | One reviewer topic with a Reviewer / Quiz switch: the reviewer text, the quiz and the ranking. | Any logged-in class member (staff also get a link to Manage reviewers). |
 
 ## Stylesheets (`assets/css/`)
@@ -83,14 +83,14 @@ Load order on a page is: `style.css`, then feature files, then the page's own fi
 | `assets/css/features/birthday-card.css` | Birthday card look (pairs with features/birthday-card.js). | dashboard.html |
 | `assets/css/features/badge-manager.css` | The "View students" popup and count row of the badge screen (pairs with features/badge-manager.js). | admin.html, officer.html |
 | `assets/css/features/mbti.css` | Personality (MBTI) avatars and result card. | (on demand from core/common.js), personality.html, profile.html |
-| `assets/css/pages/dashboard.css` | The password-reset alert banner that admins see above the notes board: the bell, the name chips and the button. Everything else on this page comes from style.css and features/birthday-card.css. | dashboard.html |
+| `assets/css/pages/dashboard.css` | The password-reset alert banner that admins see above the notes board, and the empty states of the events strip (.ev-free) and the board (.blank-*). Everything else on this page comes from style.css and features/birthday-card.css. | dashboard.html |
 | `assets/css/pages/funds.css` | Student payments ledger: table on wide screens, compact cards on phones. | funds.html |
-| `assets/css/pages/index.css` | Show/hide-password eye button (.pw-field), the 'Forgot password?' link (.forgot-link) and the hidden-modal rule. | index.html |
+| `assets/css/pages/index.css` | Show/hide-password eye button (.pw-field), the scissors loading animation (.snip), the 'Forgot password?' link (.forgot-link) and the hidden-modal rule. | index.html |
 | `assets/css/pages/manage.css` | The reviewer/quiz editor (rvm-*): header, topic board, sticky save bar, quiz question rows and the formatting guide. | manage.html |
 | `assets/css/pages/profile.css` | Profile layout (pf-*): ID-card column on the left, form cards on the right, personality card, and the show/hide-password eye (pw-*). | profile.html |
 | `assets/css/pages/reviewer.css` | The reviewers shelf (rvx-*): header, overview notes (progress + continue), search and filter, year/semester binder tabs, and the subject 'manila folders' that open to show their topics. | reviewer.html |
 | `assets/css/pages/schedule.css` | Weekly timetable (sched-*) and the wallpaper export (wp-*). | schedule.html |
-| `assets/css/pages/tools.css` | The workbench (bench) and its tools: Split table bill (tool-*, player-*) and Group wheel (wheel-*). | tools.html |
+| `assets/css/pages/tools.css` | The workbench (bench) and its tools: Split table bill (tool-*, player-*) Group wheel (wheel-*) and Flowchart maker (flow-*). | tools.html |
 | `assets/css/pages/topic.css` | One reviewer topic: header, Reviewer/Quiz switch, the reviewer text (rich-*, reviewer-*), quiz home and question cards (quiz-*, tp-*) and the ranking (rank-*). | topic.html |
 
 ## Scripts (`assets/js/`)
@@ -120,6 +120,7 @@ Load order on a page: supabase-js (CDN), then `config.js`, then `core/common.js`
 | `assets/js/pages/connection-check.js` | Page logic of Connection check. | diagnose.html |
 | `assets/js/pages/dashboard.js` | Page logic of Notes (home page after login). | dashboard.html |
 | `assets/js/pages/events.js` | Page logic of School calendar. | events.html |
+| `assets/js/pages/flowchart.js` | Flowchart maker: symbols, lasso, full screen / full window, cloud save, PDF/PNG/SVG download and JSON export/import. Loaded before tools.js; uses jsPDF. | tools.html |
 | `assets/js/pages/funds.js` | Page logic of Class funds. | funds.html |
 | `assets/js/pages/login.js` | Page logic of Log in. | index.html |
 | `assets/js/pages/manage-reviewers.js` | Page logic of Manage reviewers. | manage.html |
@@ -151,11 +152,23 @@ Run the numbered scripts in the Supabase SQL Editor, in order. Each one says wha
 | `10_memories.sql` | Photo memories with comments and reactions. |
 | `11_tools_and_bead_shop.sql` | Java projects and the bead shop. |
 | `12_auto_badges.sql` | Automatic badges. Gives and takes back "No Absent" for a semester as attendance is marked (one badge for every semester, 1Y 1S up to 4Y 2S), and "No Pay", "Fully Paid" and "Advance Pay" as Class Fund payments and periods change. Stores the last payment date. Needs 04, 07 and 08. |
+| `13_hide_test_accounts.sql` | Hides the test accounts (00-00-xxx) from class lists. Run once, then run `93_`. |
+| `14_test_undo.sql` | Logs what test accounts change and rolls it back after 10 minutes (pg_cron). Re-run after adding a table. |
+| `15_flowcharts.sql` | Cloud-saved flowcharts, private to the account that made them. |
 | `90_`, `91_`, `92_` seed scripts | Class roster, reference data and optional starter profiles. |
+| `93_seed_test_accounts.sql` | Test admin, officer and user. Set the password before running; do not commit it. |
 | `98_health_check.sql` | Read-only check that every expected table, function and storage bucket exists. |
 | `99_legacy_cleanup.sql` | Removes leftovers of older versions. |
 
 `.gitignore` currently excludes `*.sql`, so these files are not committed to git. Keep your own copy.
+
+## Edge Functions (`supabase/functions/`)
+
+| Function | What it does |
+| --- | --- |
+| `username-login` | Signs a user in with student number and password. |
+| `auth-email-update` | Saves the real contact email on the profile; the login identity stays the same. |
+| `admin-delete-user` | Account deletion by an admin. |
 
 ## Deploy pipeline (`.github/workflows/deploy.yml`)
 

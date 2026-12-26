@@ -566,7 +566,6 @@
     var today = todayIso();
     var list = events.filter(function (ev) { return !isBirthday(ev) && lastDay(ev) >= today; }).slice(0, opts.limit || 6);
     var soon = events.filter(function (ev) { return isBirthday(ev) && lastDay(ev) >= today && ev.event_date <= addDays(today, 14); }).slice(0, 8);
-    if (!list.length && !soon.length && !(staff && setupMissing())) { container.hidden = true; return; }
     container.hidden = false;
     var head = mk("div", "ev-strip-head");
     head.appendChild(mk("h3", "", "\ud83d\udcc5 Upcoming events"));
@@ -575,8 +574,16 @@
     if (staff) { var add = mk("a", "ev-add", "+ Add event"); add.href = "events.html#add"; links.appendChild(add); }
     head.appendChild(links);
     container.appendChild(head);
-    if (!list.length && !soon.length) { container.appendChild(mk("p", "hint", "The calendar isn't set up yet. Run migration_school_events.sql in Supabase.")); return; }
-    if (list.length) {
+    if (staff && setupMissing()) { container.appendChild(mk("p", "hint", "The calendar isn't set up yet. Run migration_school_events.sql in Supabase.")); return; }
+    if (!list.length) {
+      var free = mk("div", "ev-free");
+      var sheet = mk("div", "ev-free-date");
+      sheet.append(mk("span", "", fmtDate(today, { month: "short" })), mk("strong", "", fmtDate(today, { day: "numeric" })));
+      var words = mk("div");
+      words.append(mk("h4", "", "Nothing on the calendar"), mk("p", "", "No school events coming up. Enjoy your " + fmtDate(today, { weekday: "long" }) + "."));
+      free.append(sheet, words);
+      container.appendChild(free);
+    } else {
       var row = mk("div", "ev-strip-row");
       list.forEach(function (ev) { row.appendChild(eventCard(ev, { onOpen: function (e) { openEventModal(e, { canEdit: staff }); } })); });
       container.appendChild(row);

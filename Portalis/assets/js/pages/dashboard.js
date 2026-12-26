@@ -414,8 +414,41 @@ function renderFilters() {
   });
 }
 
+/* sticky notes offered on a blank board: [priority, mark, label] */
+const STARTERS = [
+  ["medium", "📌", "Remind the class"],
+  ["neutral", "💬", "Ask a question"],
+  ["low", "🌱", "Share good news"],
+];
+
+function startNote(priority) {
+  if (view !== "mine") setView("mine");
+  document.querySelector('input[name="prio"][value="' + priority + '"]').click();
+  document.getElementById("title").focus();
+}
+
+function emptyBoard() {
+  if (filter !== "all") return el("p", "", "No " + LABEL[filter].toLowerCase() + " notes.");
+  const box = el("div", "blank-board");
+  const row = el("div", "blank-row");
+  STARTERS.forEach(([priority, mark, label]) => {
+    const note = el("button", "blank-note p-" + priority);
+    note.type = "button";
+    note.append(el("span", "blank-mark", mark), el("span", "", label));
+    note.onclick = () => startNote(priority);
+    row.appendChild(note);
+  });
+  box.append(
+    el("h2", "", view === "mine" ? "You haven't posted yet" : "The board is blank"),
+    el("p", "", "Pick a sticky note to start one."),
+    row,
+  );
+  return box;
+}
+
 function render() {
   renderFilters();
+  document.getElementById("filters").hidden = !notes.length;
   const board = document.getElementById("board");
   board.querySelectorAll(".comments[aria-expanded='true']").forEach((panel) => {
     if (panel.closePanel) panel.closePanel();
@@ -428,10 +461,8 @@ function render() {
     );
   const empty = document.getElementById("empty");
   empty.style.display = shown.length ? "none" : "block";
-  empty.textContent =
-    view === "mine"
-      ? "You have no notes here yet. Write one above."
-      : "No approved notes yet.";
+  empty.replaceChildren();
+  if (!shown.length) empty.appendChild(emptyBoard());
   shown.forEach((n) => {
     board.appendChild(
       noteCard(n, {

@@ -627,7 +627,8 @@ const ICON_WHEEL = '<svg viewBox="0 0 104 104" width="104" height="104" aria-hid
 /* ---------- tool list: add a new tool by adding one entry here ---------- */
 const TOOLS = [
   { id: "split", tab: "Split table bill", icon: ICON_POOL, mount: mountSplitTool },
-  { id: "wheel", tab: "Group wheel", icon: ICON_WHEEL, mount: mountWheelTool }
+  { id: "wheel", tab: "Group wheel", icon: ICON_WHEEL, mount: mountWheelTool },
+  { id: "flow", tab: "Flowchart maker", icon: ICON_FLOW, mount: mountFlowchartTool }
 ];
 
 async function init() {
@@ -636,12 +637,11 @@ async function init() {
   renderBar(ctx, "tools");
   const bench = document.getElementById("toolBench");
   const host = document.getElementById("toolHost");
-  const TILTS = [-5, 4, -3, 6], DROPS = [0, 18, 6, 22]; // tools are laid down at slightly different angles and heights
+  const TILTS = [-5, 4, -3, 6]; // tools are laid down at slightly different angles
   const buttons = TOOLS.map((tool, i) => {
     const item = el("button", "bench-tool");
     item.type = "button";
     item.style.setProperty("--tilt", TILTS[i % TILTS.length] + "deg");
-    item.style.setProperty("--dy", DROPS[i % DROPS.length] + "px");
     item.style.setProperty("--i", String(i));
     const art = el("span", "bench-art");
     art.innerHTML = tool.icon;
