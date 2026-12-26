@@ -4493,11 +4493,10 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     min-width: 0;
   }
 
-  .admin-confession-table tbody td:nth-child(1)::before { content: "Posted"; }
-  .admin-confession-table tbody td:nth-child(2)::before { content: "Posted by"; }
-  .admin-confession-table tbody td:nth-child(3)::before { content: "Feeling"; }
-  .admin-confession-table tbody td:nth-child(4)::before { content: "Confession"; }
-  .admin-confession-table tbody td:nth-child(5)::before { content: "Status"; }
+  .admin-confession-table tbody td:nth-child(1)::before { content: "Confession"; }
+  .admin-confession-table tbody td:nth-child(2)::before { content: "Feeling"; }
+  .admin-confession-table tbody td:nth-child(3)::before { content: "Posted by"; }
+  .admin-confession-table tbody td:nth-child(4)::before { content: "Posted"; }
 
   #expensePanel .fund-expense-table button,
   .admin-users-table button {
@@ -4566,7 +4565,7 @@ body.has-fund-btn .online-panel:not(.fund-panel) { bottom: calc(226px + env(safe
     grid-area: nav;
     flex: none;
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: flex-end;
     align-items: center;
     gap: 6px 10px;
     padding-top: 10px;
@@ -4982,6 +4981,9 @@ button.compose-btn:hover { box-shadow: 2px 2px 0 var(--accent, #000); transform:
 .admin-chip.on b { background: #fff; }
 .admin-users-table tr.is-hidden,
 .admin-confession-table tr.is-hidden { display: none !important; }
+.admin-toolbar select { width: auto; margin: 0; padding: 7px 10px; }
+.clog-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.clog-deleted { color: #b00020; }
 #usersEmpty[hidden], #clogNoMatch[hidden] { display: none; }
 
 .admin-avatar {
@@ -5050,6 +5052,11 @@ select.role-select[data-role="user"] { background: #cfe6ff; }
   .admin-users-table tbody tr:hover td,
   .admin-confession-table tbody tr:hover td { background: #fff8c9; }
   td.admin-student-name { white-space: nowrap; }
+  .admin-page .admin-confession-table th,
+  .admin-page .admin-confession-table td { border: 0; border-bottom: 1px solid #ddd; padding: 12px 14px; text-align: left; vertical-align: top; }
+  .admin-page .admin-confession-table thead th { background: #fff; border-bottom: 2px solid #000; }
+  .admin-page .admin-confession-table tbody tr:nth-child(even) td { background: #fff; }
+  .admin-page .admin-confession-table tbody tr:hover td { background: #fafafa; }
 }
 @media (max-width: 560px) {
   .admin-tabs { gap: 12px 10px; }
@@ -6860,3 +6867,9 @@ button.mc-tab.on, button.mc-tab.on:hover { background: var(--mc-accent, #ffd23f)
 @media (max-width: 600px) {
   .edge-tab { translate: calc(50% + 12px) 0; }
 }
+/* ===== Next class card in the menu ===== */
+a.bar-next { display: flex; flex-direction: column; align-items: flex-start; padding: 4px 12px; border: 2.5px solid #000; background: #fff3a0; color: #000; box-shadow: 3px 3px 0 #000; line-height: 1.15; text-decoration: none; }
+a.bar-next:focus-visible { outline: 3px solid #000; outline-offset: 3px; }
+.bar-next-title { font-size: 17px; font-weight: bold; }
+.bar-next-detail { font-size: 14px; opacity: 0.8; }
+@media (min-width: 981px) { .bar a.bar-next { margin-right: auto; } }

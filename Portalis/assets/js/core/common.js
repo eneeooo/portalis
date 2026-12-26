@@ -315,7 +315,6 @@ function installBarMenuStyles() {
     "  .bar button.menu-toggle { grid-area: menu; justify-self: end; }" +
     "  .bar .nav { display: none; }" +
     "  .bar.menu-open .nav { display: flex; padding-top: 12px; border-top: 2px dashed #000; }" +
-    "  .bar .nav-more-panel { left: 0; right: auto; }" +
     "}" +
     "@media (max-width: 980px) {" +
     "  .bar { justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 24px; }" +
@@ -491,6 +490,108 @@ function paintBarProfile(node, hex) {
   paintCard(node, hex || BAR_CARD_DEFAULT);
 }
 
+/* Next class card (left side of the tab row). Uses the section last picked on the Schedule page, else the first one. */
+const CLASS_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const classMinutes = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const classClock = t => ((Number(t.slice(0, 2)) % 12) || 12) + ":" + t.slice(3, 5) + (Number(t.slice(0, 2)) < 12 ? " AM" : " PM");
+
+/* dow: 1 = Monday. Offset 7 covers today's weekday next week. TBA and all-day rows are not classes. */
+function findNextClass(rows, dow, minutes) {
+  const timed = rows.filter(r => r.day_of_week && r.start_time && r.end_time &&
+    !(r.start_time.startsWith("00:00") && r.end_time.startsWith("23:59")));
+  for (let offset = 0; offset <= 7; offset++) {
+    const day = (dow - 1 + offset) % 7 + 1;
+    const found = timed
+      .filter(r => r.day_of_week === day && (offset > 0 || classMinutes(r.end_time) > minutes))
+      .sort((a, b) => a.start_time.localeCompare(b.start_time))[0];
+    if (found) return { row: found, offset, live: offset === 0 && classMinutes(found.start_time) <= minutes };
+  }
+  return null;
+}
+
+async function loadClassRows() {
+  const { data: sections, error: sectionError } = await sb.from("schedule_sections").select("name").order("name");
+  if (sectionError) throw sectionError;
+  const { data: semester, error: semesterError } = await sb.from("semesters").select("term").eq("is_current", true).single();
+  if (semesterError) throw semesterError;
+  const names = sections.map(s => s.name);
+  const saved = localStorage.getItem("portalis.schedule.section");
+  const { data, error } = await sb.from("class_schedule").select("day_of_week,start_time,end_time,subject,room")
+    .eq("section", names.includes(saved) ? saved : names[0]).eq("term", semester.term);
+  if (error) throw error;
+  return data;
+}
+
+function makeNextClass() {
+  const card = el("a", "bar-next");
+  card.href = "schedule.html";
+  const title = el("span", "bar-next-title", "Loading classes\u2026");
+  const detail = el("span", "bar-next-detail");
+  card.append(title, detail);
+  const paint = rows => {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Manila", weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+    const get = type => parts.find(p => p.type === type).value;
+    const next = findNextClass(rows, CLASS_DAYS.indexOf(get("weekday")) + 1, Number(get("hour")) * 60 + Number(get("minute")));
+    if (!next) { title.textContent = "No classes scheduled"; detail.textContent = ""; return; }
+    const row = next.row;
+    const day = next.offset === 0 ? "Today" : next.offset === 1 ? "Tomorrow" : CLASS_DAYS[row.day_of_week - 1];
+    const when = next.live ? "Ends " + classClock(row.end_time) : day + " " + classClock(row.start_time);
+    title.textContent = (next.live ? "Now: " : "Next: ") + row.subject.split(",")[0];
+    detail.textContent = row.room ? when + " \u00b7 " + row.room : when;
+    card.title = row.subject;
+  };
+  loadClassRows().then(rows => {
+    paint(rows);
+    setInterval(() => paint(rows), 30000);
+  }).catch(error => {
+    title.textContent = "Schedule unavailable";
+    detail.textContent = error.message;
+  });
+  return card;
+}
+
+/* Test accounts only: rolls back everything all test accounts have changed. */
+function renderTestUndoButton(ctx) {
+  if (!String(ctx.profile.student_number || "").startsWith("00-00-")) return;
+  if (document.getElementById("testUndoButton")) return;
+  const button = el("button", "", "Undo");
+  button.id = "testUndoButton";
+  button.type = "button";
+  button.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:9999";
+  button.onclick = openTestUndoDialog;
+  document.body.appendChild(button);
+}
+
+function openTestUndoDialog() {
+  const dialog = el("div", "modal-backdrop");
+  const box = el("div", "modal-card");
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  const icon = el("div", "", "\u21BA");
+  icon.style.cssText = "width:64px;height:64px;margin:0 auto 18px;border:3px solid #000;border-radius:50%;" +
+    "display:grid;place-items:center;font-size:36px;line-height:1;box-shadow:3px 3px 0 #000";
+  const title = el("h2", "", "Undo test actions?");
+  const message = el("p", "", "This rolls back every change made by all 3 test accounts.");
+  const cancel = el("button", "ghost", "Cancel");
+  const confirmUndo = el("button", "", "Undo");
+  cancel.onclick = () => dialog.remove();
+  confirmUndo.onclick = async () => {
+    cancel.disabled = confirmUndo.disabled = true;
+    confirmUndo.textContent = "Undoing...";
+    const { data, error } = await sb.rpc("undo_test_actions");
+    title.textContent = error ? "Undo failed" : "Done";
+    message.textContent = error ? error.message : data;
+    confirmUndo.remove();
+    cancel.disabled = false;
+    cancel.textContent = error ? "Close" : "OK";
+    if (!error) cancel.onclick = () => location.reload();
+  };
+  box.append(icon, title, message, cancel, document.createTextNode(" "), confirmUndo);
+  dialog.appendChild(box);
+  document.body.appendChild(dialog);
+  cancel.focus();
+}
+
 function renderBar(ctx, active) {
   const bar = document.getElementById("bar");
   installBarMenuStyles();
@@ -521,6 +622,7 @@ function renderBar(ctx, active) {
   identity.appendChild(who);
   paintBarProfile(identity, ctx.profile.bar_card_color);
   bar.appendChild(identity);
+  renderTestUndoButton(ctx);
   if (ctx.mustChangePassword) {
     // Default password: no tabs, clock or suggestion button, only the way out.
     const locked = el("div", "right profile-controls");
@@ -557,6 +659,7 @@ function renderBar(ctx, active) {
   logout.type = "button";
   logout.onclick = () => confirmLogout();
   nav.append(
+    makeNextClass(),
     makeDropdownFor("Study", studyLinks),
     makeDropdownFor("Class", classLinks),
     makeLink(["tools.html", "Tools", "tools"]),

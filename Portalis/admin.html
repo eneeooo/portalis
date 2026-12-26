@@ -122,6 +122,16 @@
         <p id="clogMsg" class="msg" role="status" style="display:none"></p>
         <div class="admin-toolbar">
           <input id="clogSearch" type="search" placeholder="Search confessions or names" aria-label="Search the confession log" autocomplete="off">
+          <select id="clogFeeling" aria-label="Filter by feeling">
+            <option value="">All feelings</option>
+            <option value="happy">😊 Happy</option>
+            <option value="sad">😢 Sad</option>
+            <option value="in-love">💕 In love</option>
+            <option value="anxious">😰 Anxious</option>
+            <option value="grateful">🙏 Grateful</option>
+            <option value="hopeful">🌱 Hopeful</option>
+            <option value="other">💭 Other</option>
+          </select>
           <div id="clogChips" class="admin-chips" role="group" aria-label="Filter by status">
             <button type="button" class="admin-chip on" data-state="all">All <b>0</b></button>
             <button type="button" class="admin-chip" data-state="live">Live <b>0</b></button>
@@ -130,7 +140,7 @@
         </div>
         <div class="scroll admin-table-scroll">
           <table class="admin-confession-table">
-            <thead><tr><th style="width:150px">Posted</th><th style="width:200px">Posted by</th><th style="width:100px">Feeling</th><th>Confession</th><th style="width:130px">Status</th></tr></thead>
+            <thead><tr><th>Confession</th><th style="width:120px">Feeling</th><th style="width:200px">Posted by</th><th style="width:150px">Posted</th></tr></thead>
             <tbody id="clog"></tbody>
           </table>
         </div>

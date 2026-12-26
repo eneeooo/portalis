@@ -38,12 +38,16 @@ Deno.serve(async request => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data: profile, error: profileError } = await admin.from("profiles")
-      .select("role")
+      .select("role, student_number")
       .eq("id", authData.user.id)
       .maybeSingle();
     if (profileError) throw new Error("Could not verify admin permissions: " + profileError.message);
     if (!profile || !["admin", "officer"].includes(profile.role)) {
       return json({ error: "Only admins and officers can delete users." }, 403);
+    }
+
+    if (profile.student_number?.startsWith("00-00-")) {
+      return json({ error: "Test accounts cannot delete users." }, 403);
     }
 
     const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);

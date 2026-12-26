@@ -96,23 +96,21 @@ function renderConfessionLog() {
     const tr = document.createElement("tr");
     tr.dataset.state = isDeleted ? "deleted" : "live";
     tr.dataset.search = ((r.author_name || "") + " " + (r.student_number || "") + " " + (r.content || "")).toLowerCase();
-    const who = el("td", "");
-    const whoRow = el("div", "admin-who");
-    whoRow.appendChild(avatar(r.author_name, r.student_number));
-    const whoText = el("div", "admin-who-text");
-    whoText.appendChild(el("strong", "", r.author_name || "Unknown student"));
-    if (r.student_number) whoText.appendChild(el("small", "", r.student_number));
-    whoRow.appendChild(whoText);
-    who.appendChild(whoRow);
-    const text = el("td", "", r.content);
-    text.style.whiteSpace = "pre-wrap";
-    text.style.overflowWrap = "anywhere";
     const feelingKey = String(r.feeling || "other");
+    tr.dataset.feeling = feelingKey;
     const feeling = el("td", "");
     feeling.appendChild(el("span", "admin-feeling feeling-" + feelingKey, (FEELINGS[feelingKey] || FEELINGS.other) + " " + feelingKey.replace(/-/g, " ")));
-    const status = el("td", "");
-    status.appendChild(el("span", "admin-status " + (isDeleted ? "deleted" : "live"), isDeleted ? "Deleted " + fmtDate(r.deleted_at) : "Live"));
-    tr.append(el("td", "", fmtDate(r.posted_at)), who, feeling, text, status);
+    const who = el("td", "");
+    const whoText = el("div", "admin-who-text");
+    whoText.appendChild(el("span", "", r.author_name || "Unknown student"));
+    if (r.student_number) whoText.appendChild(el("small", "", r.student_number));
+    who.appendChild(whoText);
+    const posted = el("td", "");
+    const dates = el("div", "admin-who-text");
+    dates.appendChild(el("span", "", new Date(r.posted_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })));
+    if (isDeleted) dates.appendChild(el("small", "clog-deleted", "Deleted " + new Date(r.deleted_at).toLocaleDateString([], { dateStyle: "medium" })));
+    posted.appendChild(dates);
+    tr.append(el("td", "clog-text", r.content), feeling, who, posted);
     body.appendChild(tr);
   });
   document.querySelectorAll("#clogChips .admin-chip").forEach(chip => { chip.querySelector("b").textContent = String(counts[chip.dataset.state] || 0); });
@@ -120,15 +118,17 @@ function renderConfessionLog() {
 }
 function applyConfessionFilter() {
   const q = document.getElementById("clogSearch").value.trim().toLowerCase();
+  const feeling = document.getElementById("clogFeeling").value;
   let shown = 0;
   document.querySelectorAll("#clog tr").forEach(tr => {
-    const match = (clogState === "all" || tr.dataset.state === clogState) && (!q || tr.dataset.search.includes(q));
+    const match = (clogState === "all" || tr.dataset.state === clogState) && (!feeling || tr.dataset.feeling === feeling) && (!q || tr.dataset.search.includes(q));
     tr.classList.toggle("is-hidden", !match);
     if (match) shown++;
   });
   document.getElementById("clogNoMatch").hidden = shown > 0 || !confessionLog.length;
 }
 document.getElementById("clogSearch").oninput = applyConfessionFilter;
+document.getElementById("clogFeeling").onchange = applyConfessionFilter;
 document.getElementById("clogChips").onclick = event => {
   const chip = event.target.closest(".admin-chip");
   if (!chip) return;
