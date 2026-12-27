@@ -77,6 +77,9 @@ const CATEGORIES = [
 /* palette hover: the brighter version of each usual fill; white and unfilled symbols get cyan */
 const BRIGHT = { "#c7ddff": "#4d94ff", "#c8edc2": "#4ee03a", "#ffd3ad": "#ff9430", "#fff3a0": "#ffe100", "#f6b8dc": "#ff52b4", "#ddc7ff": "#a463ff", "#fff": "#33dcff", none: "#33dcff" };
 
+/* a connector is filled by what it does: blue jumps, green is landed on */
+const ROLE_FILL = { jump: "#c7ddff", land: "#c8edc2" };
+
 const SIDES = { top: [.5, 0, 0, -1], right: [1, .5, 1, 0], bottom: [.5, 1, 0, 1], left: [0, .5, -1, 0] };
 
 function svgEl(tag, attrs, parent) {
@@ -356,6 +359,32 @@ function mountFlowchartTool(host) {
   };
   const branch = choiceRow("Label on this line", "text", ["Yes", "No"]);
   const role = choiceRow("Set as", "role", ["Start", "End"]);
+  /* one connector per letter can be chosen as the place the others jump to */
+  const landing = el("div", "flow-branch flow-landing"), landNote = el("span"), landButton = el("button", null, "Land here ◎");
+  landButton.type = "button";
+  landButton.onclick = () => {
+    const node = nodeById(selected);
+    remember();
+    node.landing = !node.landing;
+    save();
+    select(node.id);
+  };
+  landing.append(landNote, landButton);
+  const showLanding = links => {
+    const node = selected && nodeById(selected);
+    landing.hidden = !node || !isLink(node);
+    if (landing.hidden) return;
+    const kind = links.get(node.id)?.kind;
+    colors.hidden = kind in ROLE_FILL; // the role decides the color
+    const leads = n => chart.edges.some(e => e.from === n.id);
+    const taken = chart.nodes.some(n => n !== node && n.landing && sameLetter(n, node) && leads(n));
+    /* a marked connector can only be unmarked; jumps and other connectors with a taken letter get no button */
+    landing.hidden = !node.landing && (taken || kind === "jump");
+    landButton.textContent = node.landing ? "Remove mark" : "Land here ◎";
+    landButton.disabled = !node.landing && !leads(node);
+    landNote.textContent = node.landing ? "Jumps with this letter land here"
+      : leads(node) ? "Where jumps with this letter go" : "Draw a line out of it to land here";
+  };
   const styles = el("div", "flow-style"), toggles = [];
   const styleButton = (text, change, kinds = "text") => {
     const b = el("button", null, text);
@@ -521,6 +550,7 @@ function mountFlowchartTool(host) {
         }
       }
     });
+    const links = linksOf(chart.nodes, chart.edges);
     chart.nodes.forEach(n => {
       const [w, h] = baseSize(n);
       const g = svgEl("g", { "data-id": n.id, transform: `translate(${n.x} ${n.y}) scale(${n.scale || 1})` }, n.type === "frame" ? back : content);
@@ -537,7 +567,7 @@ function mountFlowchartTool(host) {
         if (editing && !n.border && !n.color) box.setAttribute("pointer-events", "all");
         svgText(g, n.text, w / 2, h / 2, TEXT_WRAP, n.size, { "font-weight": n.bold ? "bold" : "normal" });
       } else {
-        shapeSvg(n.type, g, w, h, n.color);
+        shapeSvg(n.type, g, w, h, ROLE_FILL[links.get(n.id)?.kind] || n.color);
         svgText(g, shapeText(n), w / 2, h / 2, Math.max(4, Math.floor(w / 9)));
       }
       if (!editing) return;
@@ -546,10 +576,26 @@ function mountFlowchartTool(host) {
       Object.entries(SIDES).forEach(([side, [fx, fy]]) => svgEl("circle", { cx: fx * w, cy: fy * h, r: 6, fill: "#06c", "data-port": side }, g));
     });
     content.appendChild(labels);
+    if (editing) {
+      linkTags(content, links);
+      showLanding(links);
+    }
     if (editing) tester.paint(content, ptsOf);
     release.hidden = !lassoOn && !many.size;
     if (editing) hover();
     return content;
+  }
+
+  /* a tag warns about a connector that is unused or cannot continue; jumps and landings show by their color */
+  function linkTags(content, links) {
+    const TAGS = { none: ["! no landing", "#c62828"], many: ["! pick landing", "#c62828"], unused: ["not used", "#6b7280"] };
+    links.forEach((link, id) => {
+      if (link.kind in ROLE_FILL) return;
+      const n = nodeById(id), [text, color] = TAGS[link.kind], width = text.length * 6 + 12;
+      const tag = svgEl("g", { "pointer-events": "none" }, content), x = n.x + sizeOf(n)[0] - 8, y = n.y - 12;
+      svgEl("rect", { x, y, width, height: 17, rx: 8.5, fill: color }, tag);
+      svgText(tag, text, x + width / 2, y + 8.5, 99, 10, { fill: "#fff", "font-weight": "bold" });
+    });
   }
 
   /* puts the options above the selection, or below it when there is no room; hidden while dragging */
@@ -1083,6 +1129,13 @@ function mountFlowchartTool(host) {
   svgEl("path", { d: "M58 4L70 10L58 16Z", fill: "#000" }, sample);
   tip.append(el("strong", null, "Flowline"), el("span", null, "The arrow shows the order of the steps."));
   guide.appendChild(tip);
+  [["jump", "Blue connector", "It jumps: the flow leaves here and continues at the green connector with the same letter."],
+    ["land", "Green connector", "It is the landing: jumps with the same letter arrive here and follow its line."]].forEach(([kind, name, why]) => {
+    const row = el("p", "flow-tip");
+    shapeSvg("connector", svgEl("svg", { viewBox: "-2 -2 54 54", width: 72, height: 28, "aria-hidden": "true" }, row), 50, 50, ROLE_FILL[kind]);
+    row.append(el("strong", null, name), el("span", null, why));
+    guide.appendChild(row);
+  });
 
   const stage = el("div", "flow-stage"), full = el("button", "flow-full");
   full.type = "button";
@@ -1134,7 +1187,7 @@ function mountFlowchartTool(host) {
   remove.innerHTML = flowIcon(EDIT_ICONS["Delete"]) + "<span>Delete</span>";
   remove.onclick = () => editBox.querySelector('[aria-label="Delete"]').click();
   pop.hidden = true;
-  pop.append(textBox, branch.row, role.row, styles, remove);
+  pop.append(textBox, branch.row, role.row, landing, styles, remove);
   editBox.prepend(tester.open);
   stage.append(svg, full, wide, release, editBox, tester.panel, tester.tip, pop);
   const work = el("div", "flow-work");

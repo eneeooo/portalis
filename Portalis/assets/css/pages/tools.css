@@ -229,7 +229,7 @@
 .flow-stage > .flow-group button:hover { background: #000; color: #fff; }
 /* flow tester: muted colors, and the panel scrolls without showing a scrollbar */
 .flow-stage > [aria-label="Edit"] { display: flex; gap: 10px; }
-.flow-stage > [aria-label="Edit"] > button.flow-test-open { flex: none; background: #fff3a0; border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
+.flow-stage > [aria-label="Edit"] > button.flow-test-open { flex: none; width: 46px; height: 46px; background: #fff3a0; border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
 .flow-test { position: absolute; top: 12px; left: 12px; z-index: 2; width: min(270px, calc(100% - 90px)); max-height: calc(100% - 80px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0 10px 10px; background: #fff; color: #000; border: 2px solid #000; box-shadow: 4px 4px 0 #000; font-size: 13px; line-height: 1.35; }
 .flow-test::-webkit-scrollbar { display: none; }
 .flow-test[hidden] { display: none; }
@@ -304,7 +304,7 @@
   .flow-stage > .flow-test { top: 8px; bottom: 8px; left: 8px; width: calc(100% - 16px); max-height: none; }
 }
 /* narrow phones: the row stays clear of the zoom control */
-@media (max-width: 380px) { .flow-stage > [aria-label="Edit"] > .flow-buttons button, .flow-stage > [aria-label="Edit"] > button.flow-test-open { width: 36px; height: 36px; } }
+@media (max-width: 380px) { .flow-stage > [aria-label="Edit"] > .flow-buttons button { width: 36px; height: 36px; } .flow-stage > [aria-label="Edit"] > button.flow-test-open { width: 40px; height: 40px; } }
 /* the choice and Manual only ask for input, so they are cards in the middle of the canvas */
 .flow-stage > .flow-test:is(.flow-test-menu, .flow-test-manual):not([hidden]) { top: 50%; left: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(400px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0 16px 16px; border: 3px solid #000; border-radius: 16px; box-shadow: 7px 7px 0 #000; font-size: 15px; }
 .flow-test:is(.flow-test-menu, .flow-test-manual) .flow-test-head { margin: 0 -16px 14px; padding: 10px 12px 10px 16px; background: #fff3a0; border-bottom: 3px solid #000; font-size: 18px; }
@@ -334,7 +334,9 @@
 .flow-pop[hidden] { display: none; }
 .flow-pop .flow-text { margin-top: 0; }
 .flow-text[hidden], .flow-branch[hidden] { display: none; }
+.flow-stage .flow-pop .flow-landing button:disabled { opacity: .4; cursor: not-allowed; }
 .flow-branch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
+.flow-branch.flow-landing { grid-template-columns: 1fr; }
 .flow-branch span { grid-column: 1 / -1; font-size: 12px; font-weight: bold; }
 .flow-stage .flow-pop .flow-branch button { margin: 0; padding: 6px; background: #fff; color: #000; border: 2px solid #000; box-shadow: none; }
 .flow-stage .flow-pop .flow-branch button[aria-pressed="true"] { background: #000; color: #fff; }

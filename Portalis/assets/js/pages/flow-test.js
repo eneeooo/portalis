@@ -32,20 +32,41 @@ function nameRuns(runs, byId) {
   });
 }
 
+const isLink = n => n.type === "connector" || n.type === "offPage";
+const sameLetter = (a, b) => a.type === b.type && a.text.trim().toLowerCase() === b.text.trim().toLowerCase();
+/* how each connector with a matching letter behaves: "jump" leaves from it, "land" receives it, "unused" was not
+   chosen, "none" has nowhere to land, "many" still needs one place to be chosen */
+function linksOf(nodes, edges) {
+  const hasIn = new Set(edges.map(e => e.to)), hasOut = new Set(edges.map(e => e.from));
+  const links = nodes.filter(isLink), roles = new Map();
+  links.forEach(first => {
+    const group = links.filter(n => sameLetter(n, first));
+    if (group[0] !== first) return;
+    const jumpers = group.filter(n => hasIn.has(n.id) && !hasOut.has(n.id));
+    const outs = group.filter(n => hasOut.has(n.id)), marked = outs.filter(n => n.landing);
+    const choices = marked.length ? marked : outs, target = choices.length === 1 ? choices[0] : null;
+    jumpers.forEach(n => roles.set(n.id, target ? { kind: "jump", to: target.id } : { kind: outs.length ? "many" : "none" }));
+    const loose = outs.filter(n => !hasIn.has(n.id)); // only lines out, so it is there to be landed on
+    if (target) {
+      if (jumpers.length || target.landing) roles.set(target.id, { kind: "land" });
+      loose.filter(n => n !== target).forEach(n => roles.set(n.id, { kind: "unused" }));
+    } else if (jumpers.length || loose.length > 1) outs.forEach(n => roles.set(n.id, { kind: "many" }));
+  });
+  return roles;
+}
+
 function testFlow(chart) {
   const nodes = chart.nodes.filter(n => !NOT_STEPS.includes(n.type));
   const byId = new Map(nodes.map(n => [n.id, n]));
   const edges = chart.edges.filter(e => byId.has(e.from) && byId.has(e.to));
   const out = new Map(nodes.map(n => [n.id, []])), into = new Map(nodes.map(n => [n.id, 0]));
   edges.forEach(e => { out.get(e.from).push({ to: e.to, edge: e }); into.set(e.to, into.get(e.to) + 1); });
-  /* a connector with no line out continues at the connector with the same label */
-  const word = n => n.text.trim().toLowerCase();
-  const isLink = n => n.type === "connector" || n.type === "offPage";
-  nodes.filter(n => isLink(n) && into.get(n.id) && !out.get(n.id).length).forEach(n => {
-    nodes.filter(m => m !== n && m.type === n.type && word(m) === word(n) && out.get(m.id).length).forEach(m => {
-      out.get(n.id).push({ to: m.id, edge: null });
-      into.set(m.id, into.get(m.id) + 1);
-    });
+  /* a connector with no line out continues at the one connector with the same letter that has a line out */
+  const links = linksOf(nodes, edges);
+  links.forEach((link, id) => {
+    if (link.kind !== "jump") return;
+    out.get(id).push({ to: link.to, edge: null });
+    into.set(link.to, into.get(link.to) + 1);
   });
 
   const name = n => `${SHAPES[n.type][0]} “${shapeText(n).trim() || "no text"}”`;
@@ -79,7 +100,8 @@ function testFlow(chart) {
     if (n.type === "terminator" && coming && ways.length) problem(n, "has lines both in and out.", "A Start only has lines out, an End only has lines in.");
     if (n.role === "Start" && coming) problem(n, "is set to Start but has a line going into it.", "Remove that line, or tap the shape and set it as End.");
     if (n.role === "End" && ways.length) problem(n, "is set to End but has a line going out.", "Remove that line, or tap the shape and set it as Start.");
-    if (!ways.length && n.type !== "terminator") {
+    if (links.get(n.id)?.kind === "many" && !ways.length) problem(n, "has more than one place to land.", "Tap the connector to land on and choose Land here.");
+    else if (!ways.length && n.type !== "terminator") {
       problem(n, "is a dead end.", isLink(n) ? "Give another connector the same label and draw a line out of that one." : "Draw a line from it to the next step or to End.");
     }
     if (n.type === "decision" && ways.length === 1) problem(n, "has only one way out.", "Add the other branch, such as No.");
