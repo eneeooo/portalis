@@ -389,14 +389,26 @@ function mountFlowchartTool(host) {
     if (first?.text.trim()) title.value = first.text.trim().slice(0, title.maxLength);
   }
 
+  /* puts the drawing and the grid where the scroll position and zoom say */
+  function applyView(content) {
+    content.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.k})`);
+    svg.style.backgroundPosition = `${view.x}px ${view.y}px`;
+    svg.style.backgroundSize = `${20 * view.k}px ${20 * view.k}px`;
+  }
+
+  /* panning and zooming change no shape or line, so the existing drawing is moved, not rebuilt */
+  function moveView() {
+    applyView(svg.querySelector(":scope > g"));
+    hover();
+  }
+
   function draw(editing = true) {
     nameFromCanvas();
     svg.replaceChildren();
     const marker = svgEl("marker", { id: "flowArrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, orient: "auto" }, svgEl("defs", {}, svg));
     svgEl("path", { d: "M0 0L10 5L0 10Z", fill: "#000" }, marker);
-    const content = svgEl("g", editing ? { transform: `translate(${view.x} ${view.y}) scale(${view.k})` } : {}, svg);
-    svg.style.backgroundPosition = `${view.x}px ${view.y}px`;
-    svg.style.backgroundSize = `${20 * view.k}px ${20 * view.k}px`;
+    const content = svgEl("g", {}, svg);
+    if (editing) applyView(content);
     const labels = svgEl("g", {}); // added after the shapes, so a label can always be grabbed
     const back = svgEl("g", {}, content); // section frames sit behind the lines and shapes
     chart.edges.forEach(edge => {
@@ -608,7 +620,7 @@ function mountFlowchartTool(host) {
     view.y = cy - (cy - view.y) * k / view.k;
     view.k = k;
     percent.textContent = Math.round(k * 100) + "%";
-    draw();
+    moveView();
   }
   /* middle point and spread of two fingers */
   const pinch = () => {
@@ -676,7 +688,7 @@ function mountFlowchartTool(host) {
     if (drag.pan) {
       view.x = e.clientX - drag.x;
       view.y = e.clientY - drag.y;
-      draw();
+      moveView();
     } else if (drag.loop) {
       drag.loop.push([x, y]);
       svgEl("polygon", { points: drag.loop.join(" "), fill: "#06c2", stroke: "#06c", "stroke-width": 2, "stroke-dasharray": "6 4" }, draw());
