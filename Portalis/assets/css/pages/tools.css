@@ -118,16 +118,16 @@
 .flow-work { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
 
 /* symbols: one strip above the canvas, so the canvas keeps the full width */
-.flow-shelf { display: flex; align-items: flex-start; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 6px; border: 3px solid #000; background: #fff; color: #000; }
+.flow-shelf { display: flex; align-items: flex-start; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 6px; border: 1.5px solid #000; background: #fff; color: #000; }
 .flow-strip { display: flex; gap: 8px; }
 .flow-strip .flow-shelf { flex: 1; min-width: 0; }
-.flow-strip .flow-arrow { display: grid; place-items: center; flex: 0 0 34px; margin: 0; padding: 0; background: #fff3a0; color: #000; border: 3px solid #000; box-shadow: none; transform: none; }
+.flow-strip .flow-arrow { display: grid; place-items: center; flex: 0 0 34px; margin: 0; padding: 0; background: #fff3a0; color: #000; border: 1.5px dashed #000; box-shadow: none; transform: none; }
 .flow-strip .flow-arrow:not(:disabled):active { background: #000; color: #fff; }
 .flow-strip .flow-arrow:disabled { opacity: 0.3; cursor: default; }
 .flow-arrow svg { width: 20px; height: 20px; }
-.flow-cat { flex: none; padding: 0 8px; border-left: 2px solid #000; }
+.flow-cat { flex: none; padding: 0 8px; border-left: 1px solid #000; }
 .flow-cat:first-child { border-left: 0; padding-left: 0; }
-.flow-cat-name { display: block; margin-bottom: 4px; padding: 0 6px; background: #c7ddff; border: 2px solid #000; font-size: 12px; font-weight: bold; white-space: nowrap; }
+.flow-cat-name { display: block; margin-bottom: 4px; padding: 0 6px; background: #c7ddff; border: 1px solid #000; font-size: 12px; font-weight: bold; white-space: nowrap; }
 .flow-palette { display: flex; gap: 4px; }
 .flow-palette .flow-symbol, .flow-palette .flow-symbol:hover { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 66px; min-width: 0; min-height: 0; margin: 0; padding: 4px 2px; background: #fff; color: #000; border: 2px solid transparent; box-shadow: none; transform: none; font-size: 11px; line-height: 1.1; text-align: center; cursor: grab; touch-action: pan-x; }
 .flow-palette .flow-symbol:focus-visible { border-color: #000; }
@@ -194,14 +194,16 @@
 .flow-stage button.flow-release:hover { background: #000; color: #fff; }
 .flow-palette[hidden], .flow-shelf [hidden], .flow-style button[hidden], .flow-stage button[hidden] { display: none; }
 .flow-mark { display: grid; place-items: center; height: 26px; font-size: 18px; }
-.flow-guide { margin-top: 16px; padding: 10px 14px; border: 2px dashed #000; }
+.flow-guide { margin-top: 16px; padding: 10px 14px; border: 1px dashed #000; }
 .flow-guide summary { cursor: pointer; font-size: 20px; font-weight: bold; }
 .flow-guide h4 { display: inline-block; margin: 18px 0 10px; padding: 3px 14px; background: var(--tint); border: 2px solid #000; }
 .flow-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
 .flow-cards article { padding: 12px; text-align: center; border: 2px solid #000; border-top: 10px solid var(--tint); background: #fff; }
 .flow-cards h5 { margin: 6px 0 4px; font-size: 16px; }
 .flow-cards p { margin: 0; font-size: 14px; line-height: 1.4; }
-.flow-tip { margin: 16px 0 0; }
+.flow-tip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 18px 0 4px; padding: 10px 14px; background: #fff3a0; border: 1px solid #000; box-shadow: 3px 3px 0 #000; color: #000; }
+.flow-tip svg { flex: none; width: 72px; height: 20px; }
+.flow-tip strong { font-size: 18px; }
 .flow-stage.flow-wide { position: fixed; inset: 0; z-index: 1000; margin: 0; }
 .flow-wide .flow-canvas { height: 100%; border: none; }
 .flow-locked { overflow: hidden; }
@@ -298,11 +300,11 @@
 :is(.flow-stage:fullscreen, .flow-wide) > [aria-label="Edit"] { top: 12px; bottom: auto; }
 :is(.flow-stage:fullscreen, .flow-wide) > [aria-label="Edit"] button { padding: 6px; }
 .flow-stage > .flow-strip { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 4; gap: 4px; }
-.flow-stage .flow-shelf { padding: 4px; border-width: 2px; }
-.flow-stage .flow-strip .flow-arrow { flex-basis: 32px; min-height: 0; border-width: 2px; }
+.flow-stage .flow-shelf { padding: 4px; }
+.flow-stage .flow-strip .flow-arrow { flex-basis: 32px; min-height: 0; }
 .flow-stage .flow-cat { padding: 0 5px; }
 .flow-stage .flow-cat:first-child { padding-left: 0; }
-.flow-stage .flow-cat-name { margin-bottom: 2px; border-width: 1px; font-size: 12px; line-height: 1.3; }
+.flow-stage .flow-cat-name { margin-bottom: 2px; font-size: 12px; line-height: 1.3; }
 .flow-stage .flow-palette { gap: 3px; }
 .flow-stage .flow-palette .flow-symbol { gap: 1px; width: 66px; padding: 2px; font-size: 11.5px; line-height: 1.05; }
 .flow-stage .flow-symbol svg { width: 38px; height: 25px; }
@@ -313,3 +315,30 @@
 .flow-stage > .flow-strip.flow-collapsed > .flow-arrow, .flow-stage > .flow-strip.flow-collapsed > .flow-shelf { display: none; }
 .flow-stage button.flow-release { bottom: 130px; }
 .flow-stage:has(.flow-collapsed) button.flow-release { bottom: 12px; }
+/* Flowchart print layout: the canvas fills the screen and the controls float over it */
+.print-lab[open] { width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; margin: 0; padding: 0; overflow: hidden; border: none; background: #e9e9e9; color: #000; }
+.print-page { display: block; width: 100%; height: 100%; max-width: none; touch-action: none; user-select: none; }
+.print-top { position: absolute; top: 10px; left: 10px; }
+.print-dock { position: absolute; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 20px); }
+.print-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.print-bar button, .print-bar select { padding: 6px 10px; border: 2px solid #000; background: #fff; color: #000; font: inherit; cursor: pointer; }
+.print-bar select { width: auto; } /* style.css makes every select full width */
+.print-bar [aria-pressed="true"] { background: #000; color: #fff; }
+.print-bar[hidden], .print-bar [hidden] { display: none; }
+.print-badge { display: inline-block; padding: 6px 12px; border: 3px solid #000; background: #fff3a0; }
+.print-ready .print-badge { border-color: #1a8f3c; background: #b9f0b0; transform: rotate(-3deg); }
+.print-note { padding: 2px 8px; background: #fffd; font-size: 13px; }
+.print-page [data-id] { cursor: move; }
+.print-grip { cursor: nwse-resize; }
+
+/* sticky-note controls */
+.print-bar button, .print-bar select { height: 40px; margin: 0; padding: 0 14px; border-radius: 8px; box-shadow: 3px 3px 0 #000; font-size: 15px; line-height: 1; white-space: nowrap; }
+.print-bar button:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #000; }
+.print-bar button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+.print-bar button:focus-visible, .print-bar select:focus-visible { outline: 3px solid #06c; outline-offset: 2px; }
+.print-bar .print-yellow { background: #fff3a0; }
+.print-bar .print-green { background: #b9f0b0; }
+.print-bar .print-pink { background: #f6b8dc; }
+.print-panel:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(310px, 100%); margin-bottom: 4px; padding: 14px; border: 3px solid #000; border-radius: 12px; background: #fff3a0; box-shadow: 6px 6px 0 #000; }
+.print-panel select, .print-panel button { width: 100%; min-width: 0; padding: 0 8px; }
+.print-note { border: 2px solid #000; border-radius: 999px; padding: 4px 12px; background: #fff; }

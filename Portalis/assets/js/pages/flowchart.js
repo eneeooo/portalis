@@ -99,6 +99,11 @@ function svgText(parent, text, x, y, maxChars, size = 14, extra = {}) {
 const TEXT_WRAP = 24;
 /* width and height of a shape; a Text box grows with its words */
 function sizeOf(node) {
+  const k = node.scale || 1; // only the print layout sets a scale
+  return baseSize(node).map(v => v * k);
+}
+
+function baseSize(node) {
   if (node.type === "frame") return [node.w, node.h];
   if (node.type === "divider") return [node.w, 20];
   if (node.type !== "text") return SHAPES[node.type].slice(3, 5);
@@ -189,6 +194,9 @@ function route(a, b) {
   const dirOf = ([x, y]) => DIRS.findIndex(d => d[0] === x && d[1] === y);
   s.dir = dirOf(s.way);
   t.dir = dirOf(t.way);
+  /* ports that face each other less than 40 apart meet halfway, so their 20-long stubs never pass each other and loop */
+  const gap = (t.at[0] - s.at[0]) * s.way[0] + (t.at[1] - s.at[1]) * s.way[1];
+  if (t.dir === (s.dir + 2) % 4 && gap > 0 && gap < 40) [s, t].forEach(p => { p.out = [p.at[0] + p.way[0] * gap / 2, p.at[1] + p.way[1] * gap / 2]; });
   const holds = ([l, u, r, d], [x, y]) => x > l && x < r && y > u && y < d;
   /* shapes placed so close that they cover a line's end cannot be avoided */
   const walls = [s.box, t.box].map(([l, u, r, d]) => [l - 10, u - 10, r + 10, d + 10]).filter(w => !holds(w, s.out) && !holds(w, t.out));
@@ -409,8 +417,8 @@ function mountFlowchartTool(host) {
       }
     });
     chart.nodes.forEach(n => {
-      const [w, h] = sizeOf(n);
-      const g = svgEl("g", { "data-id": n.id, transform: `translate(${n.x} ${n.y})` }, n.type === "frame" ? back : content);
+      const [w, h] = baseSize(n);
+      const g = svgEl("g", { "data-id": n.id, transform: `translate(${n.x} ${n.y}) scale(${n.scale || 1})` }, n.type === "frame" ? back : content);
       if (n.type === "frame") {
         /* only the title bar and the border can be grabbed, so the inside stays free */
         svgEl("rect", { width: w, height: 34, fill: n.color || "#c7ddff" }, g);
@@ -762,42 +770,42 @@ function mountFlowchartTool(host) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  /* the drawing only, cropped, without dots or selection */
-  function picture() {
-    if (!chart.nodes.length) { alert("Add a symbol first."); throw new Error("Flowchart is empty."); }
-    const b = draw(false).getBBox(), w = Math.ceil(b.width + 40), h = Math.ceil(b.height + 40);
-    const copy = svg.cloneNode(true);
+  /* draws another version of the chart with the same painter, then puts the flowchart back */
+  function artwork(shown) {
+    const own = chart;
+    chart = shown;
+    const content = draw(false);
+    const copy = { content: content.cloneNode(true), defs: svg.querySelector("defs").cloneNode(true) };
+    chart = own;
     draw();
-    copy.removeAttribute("style");
-    copy.setAttribute("width", w);
-    copy.setAttribute("height", h);
-    copy.setAttribute("viewBox", `${b.x - 20} ${b.y - 20} ${w} ${h}`);
-    return { w, h, text: new XMLSerializer().serializeToString(copy) };
+    return copy;
   }
-  async function raster() {
-    const { w, h, text } = picture(), img = new Image();
+  async function raster({ w, h, text }) {
+    const img = new Image();
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(text);
     await img.decode();
     const canvas = el("canvas");
-    canvas.width = w * 3;
-    canvas.height = h * 3;
+    const sharp = Math.min(3, Math.sqrt(16e6 / (w * h))); // phones cannot make larger canvases
+    canvas.width = w * sharp;
+    canvas.height = h * sharp;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return { w, h, canvas };
+    return canvas;
   }
-
-  downloads("PDF", async () => {
-    const { w, h, canvas } = await raster();
-    const pdf = new window.jspdf.jsPDF({ orientation: w > h ? "landscape" : "portrait", unit: "pt", format: "a4" });
-    const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
-    const k = Math.min((pw - 72) / w, (ph - 72) / h, 1);
-    pdf.addImage(canvas.toDataURL("image/png"), "PNG", (pw - w * k) / 2, 36, w * k, h * k, undefined, "FAST");
+  async function exportPage(type, { pages, whole }) {
+    if (type === "svg") return download(new Blob([whole.text], { type: "image/svg+xml" }), "flowchart.svg");
+    if (type === "png") return (await raster(whole)).toBlob(blob => download(blob, "flowchart.png"));
+    const shape = p => [[p.w, p.h], p.w > p.h ? "landscape" : "portrait"];
+    const pdf = new window.jspdf.jsPDF({ unit: "pt", format: shape(pages[0])[0], orientation: shape(pages[0])[1] });
+    for (const [index, page] of pages.entries()) {
+      if (index) pdf.addPage(...shape(page));
+      pdf.addImage((await raster(page)).toDataURL("image/png"), "PNG", 0, 0, page.w, page.h, undefined, "FAST");
+    }
     pdf.save("flowchart.pdf");
-  }, "flow-main");
-  downloads("PNG", async () => (await raster()).canvas.toBlob(blob => download(blob, "flowchart.png")));
-  downloads("SVG", () => download(new Blob([picture().text], { type: "image/svg+xml" }), "flowchart.svg"));
+  }
+  downloads("Print layout", () => openPrintLayout({ chart, artwork, save, download: exportPage }), "flow-main");
   files("Export", () => download(new Blob([JSON.stringify(chart)], { type: "application/json" }), "flowchart.json"));
   const file = el("input");
   file.type = "file";
@@ -818,7 +826,11 @@ function mountFlowchartTool(host) {
     setLasso(!lassoOn);
     select(null);
   });
-  edits("Undo", () => { if (past.length) { chart = JSON.parse(past.pop()); save(); select(null); } });
+  edits("Undo", () => { if (!past.length) return;
+    const old = JSON.parse(past.pop());
+    chart = { ...old, print: chart.print || old.print }; // undo here leaves the print layout alone
+    save();
+    select(null); });
   edits("Delete", () => {
     const gone = selected ? [selected] : [...many];
     if (!gone.length) return;
@@ -956,7 +968,11 @@ function mountFlowchartTool(host) {
     section.append(el("h4", null, title), cards);
     guide.appendChild(section);
   });
-  guide.appendChild(el("p", "flow-tip", "→ Flowline: the arrow shows the order of the steps."));
+  const tip = el("p", "flow-tip"), sample = svgEl("svg", { viewBox: "0 0 72 20", width: 72, height: 20, "aria-hidden": "true" }, tip);
+  svgEl("path", { d: "M2 10H60", stroke: "#000", "stroke-width": 2 }, sample);
+  svgEl("path", { d: "M58 4L70 10L58 16Z", fill: "#000" }, sample);
+  tip.append(el("strong", null, "Flowline"), el("span", null, "The arrow shows the order of the steps."));
+  guide.appendChild(tip);
 
   const stage = el("div", "flow-stage"), full = el("button", "flow-full");
   full.type = "button";
