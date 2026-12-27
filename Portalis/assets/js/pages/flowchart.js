@@ -35,6 +35,13 @@ const SHAPES = {
   divider: ["Divider", "", (w, h) => `M0 ${h / 2}H${w}`, 300, 20, "none"],
 };
 
+/* what a shape shows: a Start / End set with a button reads "End", or "End: name" when it also has a name */
+function shapeText(node) {
+  if (!node.role) return node.text;
+  const name = node.text.trim();
+  return [SHAPES.terminator[0], "Start", "End", ""].includes(name) ? node.role : `${node.role}: ${name}`;
+}
+
 /* ready-made labels: [button name, short mark, type, settings] */
 const BLOCKS = [
   ["Title", "T", "text", { text: "Flowchart title", size: 28, bold: true, isTitle: true }],
@@ -140,6 +147,24 @@ function shapeSvg(type, parent, w, h, fill = SHAPES[type][5]) {
   svgEl("path", { d: SHAPES[type][2](w, h), fill, stroke: "#000", "stroke-width": 2, "stroke-linejoin": "round" }, parent);
 }
 
+/* the line as it is drawn: it stops short of the shape it points at, so the arrow does not touch it */
+const ARROW_GAP = 9; // clears the shape's border and its blue dot
+const ARROW_ROOM = 30; // the least length of the last part, so the arrowhead never sits on a corner
+/* moves a corner that is too close to the arrow further out; null when the line has no corner that can move */
+function giveArrowRoom(pts, { at, way }) {
+  const axis = way[0] ? 0 : 1, n = pts.length;
+  if ((pts[n - 2][axis] - at[axis]) * way[axis] >= ARROW_ROOM) return pts;
+  if (n < 4) return null;
+  const moved = pts.map(p => [...p]);
+  moved[n - 2][axis] = moved[n - 3][axis] = at[axis] + way[axis] * ARROW_ROOM;
+  return tidy(moved);
+}
+function drawnPts(pts) {
+  const [px, py] = pts[pts.length - 2], [x, y] = pts[pts.length - 1], length = Math.hypot(x - px, y - py);
+  const t = Math.min(ARROW_GAP, length / 2) / length; // a very short last part keeps half its length
+  return [...pts.slice(0, -1), [x - (x - px) * t, y - (y - py) * t]];
+}
+
 /* where a line leaves a shape, and the point 20 further out */
 function portOf({ node, side }) {
   const [fx, fy, dx, dy] = SIDES[side], [w, h] = sizeOf(node), { x, y } = node;
@@ -187,16 +212,32 @@ function grab(pts, x, y) {
   return { base, moves, start: [x, y] };
 }
 
-/* right-angled route between two ports that goes around both shapes */
+/* a route depends only on its two ports, so lines whose shapes did not move are not searched again */
+const routes = new Map();
 function route(a, b) {
+  const s = portOf(a), t = portOf(b), key = [a.side, s.box, b.side, t.box].join();
+  if (!routes.has(key)) {
+    if (routes.size > 2000) routes.clear(); // dragging leaves old positions behind
+    routes.set(key, search(s, t));
+  }
+  return routes.get(key);
+}
+
+/* right-angled route between two ports that goes around both shapes */
+function search(s, t) {
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-  const s = portOf(a), t = portOf(b);
   const dirOf = ([x, y]) => DIRS.findIndex(d => d[0] === x && d[1] === y);
   s.dir = dirOf(s.way);
   t.dir = dirOf(t.way);
-  /* ports that face each other less than 40 apart meet halfway, so their 20-long stubs never pass each other and loop */
+  t.out = [t.at[0] + t.way[0] * ARROW_ROOM, t.at[1] + t.way[1] * ARROW_ROOM];
+  /* ports that face each other too close for both stubs share the gap, so the stubs never pass each other and loop.
+     Off to one side and very close, they keep full stubs instead, so the arrow has room after the last corner */
   const gap = (t.at[0] - s.at[0]) * s.way[0] + (t.at[1] - s.at[1]) * s.way[1];
-  if (t.dir === (s.dir + 2) % 4 && gap > 0 && gap < 40) [s, t].forEach(p => { p.out = [p.at[0] + p.way[0] * gap / 2, p.at[1] + p.way[1] * gap / 2]; });
+  const straight = (t.at[0] - s.at[0]) * s.way[1] === (t.at[1] - s.at[1]) * s.way[0];
+  if (t.dir === (s.dir + 2) % 4 && gap > 0 && gap < 20 + ARROW_ROOM && (straight || gap >= ARROW_ROOM + 6)) {
+    const near = straight ? gap / 2 : gap - ARROW_ROOM; // what the source's end keeps
+    [[s, near], [t, gap - near]].forEach(([p, stub]) => { p.out = [p.at[0] + p.way[0] * stub, p.at[1] + p.way[1] * stub]; });
+  }
   const holds = ([l, u, r, d], [x, y]) => x > l && x < r && y > u && y < d;
   /* shapes placed so close that they cover a line's end cannot be avoided */
   const walls = [s.box, t.box].map(([l, u, r, d]) => [l - 10, u - 10, r + 10, d + 10]).filter(w => !holds(w, s.out) && !holds(w, t.out));
@@ -260,7 +301,7 @@ const EDIT_ICONS = {
   "Lasso": "M12 4c5 0 9 2.500 9 6s-4 6-9 6-9-2.500-9-6 4-6 9-6zM7 15c-2 2-1 5 2 6",
   "Undo": "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
   "Delete": "M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6",
-  "Clear all": "M5 5l14 14M19 5 5 19",
+  "Clear all": "M4 15 14 5l6 6-9 9H8zM9 10l6 6M11 20h9",
   "Center": "M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z",
 };
 
@@ -284,12 +325,37 @@ function mountFlowchartTool(host) {
   const head = el("div", "flow-head"), status = el("span", "flow-status");
   status.setAttribute("role", "status");
   head.append(el("h3", null, "Flowchart maker"));
-  root.append(head, el("p", "hint", "Drag a symbol onto the page. Drag from a blue dot to another shape to draw a line. Tap a shape or line to edit its text, drag any part of a line to move it, and drag a line’s label along it or across to the other side. Drag empty space to move around, and scroll to zoom."));
+  root.append(head, el("p", "hint", "Drag a symbol onto the page. Drag from a blue dot to another shape to draw a line. Tap a shape to edit its text, or a line to mark it Yes or No, drag any part of a line to move it, and drag a line’s label along it or across to the other side. Drag empty space to move around, and scroll to zoom."));
   const palette = el("div", "flow-palette"), bar = el("div", "flow-bar");
   const textBox = el("label", "flow-text"), caption = el("span"), label = el("input");
   label.maxLength = 200;
   textBox.append(caption, label);
   label.onkeydown = e => { if (e.key === "Enter") label.blur(); };
+  /* a line takes no typing: it is marked Yes or No, and pressing the chosen one again removes the mark */
+  /* a Start / End is set the same way, and can still be named in the text box */
+  const choiceRow = (title, key, words) => {
+    const row = el("div", "flow-branch");
+    row.append(el("span", null, title), ...words.map(word => {
+      const b = el("button", null, word);
+      b.type = "button";
+      b.onclick = () => {
+        const item = find(selected);
+        remember();
+        item[key] = item[key] === word ? "" : word;
+        save();
+        select(item.id);
+      };
+      return b;
+    }));
+    /* shows the row for "item", or hides it when there is none */
+    const show = item => {
+      row.hidden = !item;
+      row.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(!!item && item[key] === b.textContent)));
+    };
+    return { row, show };
+  };
+  const branch = choiceRow("Label on this line", "text", ["Yes", "No"]);
+  const role = choiceRow("Set as", "role", ["Start", "End"]);
   const styles = el("div", "flow-style"), toggles = [];
   const styleButton = (text, change, kinds = "text") => {
     const b = el("button", null, text);
@@ -345,10 +411,32 @@ function mountFlowchartTool(host) {
   head.append(status);
   const svg = svgEl("svg", { class: "flow-canvas" });
 
+  const tester = mountTester({
+    getChart: () => chart,
+    redraw: () => draw(),
+    track: (x, y) => { // keeps the test dot in the middle of the part of the canvas the test panel leaves free
+      if (view.k < 1) zoom(1 / view.k);
+      view.x = svg.clientWidth / 2 - x * view.k;
+      view.y = svg.clientHeight / 2 - y * view.k;
+      moveView();
+    },
+    center: id => centerOn(id),
+    focus: id => { // brings the faulty shape to the middle of the canvas and selects it
+      centerOn(id);
+      select(id);
+    },
+  });
+  function centerOn(id) {
+    const n = nodeById(id), [w, h] = sizeOf(n);
+    view.x = svg.clientWidth / 2 - (n.x + w / 2) * view.k;
+    view.y = svg.clientHeight / 2 - (n.y + h / 2) * view.k;
+    moveView();
+  }
   const nodeById = id => chart.nodes.find(n => n.id === id);
   const find = id => nodeById(id) || chart.edges.find(e => e.id === id);
   const save = () => {
     status.textContent = "Unsaved changes…";
+    tester.refresh(); // every change to the chart passes through here
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, 900);
   };
@@ -371,7 +459,8 @@ function mountFlowchartTool(host) {
 
   const ptsOf = edge => {
     const a = { node: nodeById(edge.from), side: edge.fromSide }, b = { node: nodeById(edge.to), side: edge.toSide };
-    return edge.path ? follow(edge.path, portOf(a).at, portOf(b).at) : route(a, b);
+    const end = portOf(b);
+    return (edge.path && giveArrowRoom(follow(edge.path, portOf(a).at, end.at), end)) || route(a, b);
   };
   /* applies a text or style change; a Text box changes size, so it stays centred where it was */
   function restyle(node, change) {
@@ -402,12 +491,16 @@ function mountFlowchartTool(host) {
     hover();
   }
 
-  function draw(editing = true) {
+  function draw(editing = true, into = svg) {
     nameFromCanvas();
-    svg.replaceChildren();
-    const marker = svgEl("marker", { id: "flowArrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, orient: "auto" }, svgEl("defs", {}, svg));
-    svgEl("path", { d: "M0 0L10 5L0 10Z", fill: "#000" }, marker);
-    const content = svgEl("g", {}, svg);
+    into.replaceChildren();
+    const defs = svgEl("defs", {}, into);
+    /* sized in page units, so the black, green and red arrowheads match whatever the line width */
+    [["flowArrow", "#000"], ["flowArrowGreen", "#16a34a"], ["flowArrowRed", "#c62828"]].forEach(([id, fill]) => {
+      const marker = svgEl("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 18, markerHeight: 18, markerUnits: "userSpaceOnUse", orient: "auto" }, defs);
+      svgEl("path", { d: "M0 0L10 5L0 10Z", fill }, marker);
+    });
+    const content = svgEl("g", {}, into);
     if (editing) applyView(content);
     const labels = svgEl("g", {}); // added after the shapes, so a label can always be grabbed
     const back = svgEl("g", {}, content); // section frames sit behind the lines and shapes
@@ -415,7 +508,7 @@ function mountFlowchartTool(host) {
       const pts = ptsOf(edge);
       const g = svgEl("g", { "data-id": edge.id }, content), line = pts.join(" ");
       if (editing) svgEl("polyline", { points: line, fill: "none", stroke: edge.id === selected ? "#8ec5ff" : "transparent", "stroke-width": 14 }, g);
-      svgEl("polyline", { points: line, fill: "none", stroke: "#000", "stroke-width": 2, "marker-end": "url(#flowArrow)" }, g);
+      svgEl("polyline", { points: drawnPts(pts).join(" "), fill: "none", stroke: "#000", "stroke-width": 2, "marker-end": "url(#flowArrow)" }, g);
       if (edge.text) {
         const top = svgEl("g", { "data-id": edge.id }, labels);
         const spot = along(pts, edge.at ?? .5); // the middle until the label is slid somewhere else
@@ -445,7 +538,7 @@ function mountFlowchartTool(host) {
         svgText(g, n.text, w / 2, h / 2, TEXT_WRAP, n.size, { "font-weight": n.bold ? "bold" : "normal" });
       } else {
         shapeSvg(n.type, g, w, h, n.color);
-        svgText(g, n.text, w / 2, h / 2, Math.max(4, Math.floor(w / 9)));
+        svgText(g, shapeText(n), w / 2, h / 2, Math.max(4, Math.floor(w / 9)));
       }
       if (!editing) return;
       if (n.id === selected || many.has(n.id)) svgEl("rect", { x: -5, y: -5, width: w + 10, height: h + 10, fill: "none", stroke: "#06c", "stroke-dasharray": "5 4" }, g);
@@ -453,6 +546,7 @@ function mountFlowchartTool(host) {
       Object.entries(SIDES).forEach(([side, [fx, fy]]) => svgEl("circle", { cx: fx * w, cy: fy * h, r: 6, fill: "#06c", "data-port": side }, g));
     });
     content.appendChild(labels);
+    if (editing) tester.paint(content, ptsOf);
     release.hidden = !lassoOn && !many.size;
     if (editing) hover();
     return content;
@@ -489,8 +583,11 @@ function mountFlowchartTool(host) {
     many = new Set();
     label.disabled = !id;
     label.value = id ? find(id).text : "";
-    const node = id && nodeById(id);
-    caption.textContent = !id ? "Select a shape or line to add text" : node ? "Text on " + SHAPES[node.type][0] : "Text on this line";
+    const node = id && nodeById(id), edge = id && !node && find(id);
+    caption.textContent = !id ? "Select a shape or line to add text" : node ? "Text on " + SHAPES[node.type][0] : "";
+    textBox.hidden = !!edge;
+    branch.show(edge);
+    role.show(node && node.type === "terminator" ? node : null);
     const kind = node && node.type;
     styles.hidden = !kind;
     [...styles.children].forEach(b => { b.hidden = !b.dataset.for.split(" ").includes(kind); });
@@ -603,14 +700,16 @@ function mountFlowchartTool(host) {
   shelf.addEventListener("scroll", arrows);
   new ResizeObserver(arrows).observe(shelf);
   /* full screen and full window only: folds the symbols away to free the canvas */
-  const collapse = el("button", "flow-collapse", "▾ Hide symbols");
+  const collapse = el("button", "flow-collapse");
   collapse.type = "button";
-  collapse.setAttribute("aria-expanded", "true");
-  collapse.onclick = () => {
-    const closed = strip.classList.toggle("flow-collapsed");
-    collapse.textContent = closed ? "▴ Show symbols" : "▾ Hide symbols";
+  const collapseLook = closed => {
+    collapse.innerHTML = flowIcon(closed ? "M4 4h7v7H4zM17.500 4a3.500 3.500 0 1 0 0 7a3.500 3.500 0 1 0 0-7zM12 14l5 7H7z" : "M6 9l6 6 6-6");
+    collapse.title = closed ? "Show symbols" : "Hide symbols";
+    collapse.setAttribute("aria-label", collapse.title);
     collapse.setAttribute("aria-expanded", String(!closed));
   };
+  collapseLook(false);
+  collapse.onclick = () => collapseLook(strip.classList.toggle("flow-collapsed"));
   strip.append(collapse, back, shelf, forward);
 
   /* cx, cy: the point of the canvas that stays still while zooming */
@@ -754,8 +853,7 @@ function mountFlowchartTool(host) {
 
   label.onfocus = remember;
   label.oninput = () => {
-    const item = find(selected);
-    if (item.type) restyle(item, { text: label.value }); else item.text = label.value;
+    restyle(nodeById(selected), { text: label.value });
     save();
     draw();
   };
@@ -786,11 +884,10 @@ function mountFlowchartTool(host) {
   function artwork(shown) {
     const own = chart;
     chart = shown;
-    const content = draw(false);
-    const copy = { content: content.cloneNode(true), defs: svg.querySelector("defs").cloneNode(true) };
+    const sheet = svgEl("svg", {}); // never on the page, so the canvas behind is left as it is
+    const content = draw(false, sheet);
     chart = own;
-    draw();
-    return copy;
+    return { content, defs: sheet.querySelector("defs") };
   }
   async function raster({ w, h, text }) {
     const img = new Image();
@@ -884,12 +981,12 @@ function mountFlowchartTool(host) {
   bar.prepend(stash);
   cloud.append(bar); // the download icon shares the top row
   const editBox = bar.querySelector('[aria-label="Edit"]'); // lives on the canvas
-  /* the Edit buttons carry both an icon and a word; CSS shows one of them */
+  /* the Edit buttons show an icon; the word is their tooltip and screen reader name */
   bar.querySelectorAll('[aria-label="Edit"] button').forEach(b => {
     const text = b.textContent;
     b.title = text;
     b.setAttribute("aria-label", text);
-    b.innerHTML = flowIcon(EDIT_ICONS[text]) + `<span>${text}</span>`;
+    b.innerHTML = flowIcon(EDIT_ICONS[text]);
   });
 
   /* ---------- saved flowcharts (one private list per account) ---------- */
@@ -906,6 +1003,7 @@ function mountFlowchartTool(host) {
     past = [];
     title.value = saved.title;
     listCharts();
+    tester.refresh();
     select(null);
     status.textContent = "Saved " + new Date(saved.updated_at).toLocaleString();
     if (title.value !== saved.title) save(); // the canvas title differs from the stored name
@@ -1036,8 +1134,9 @@ function mountFlowchartTool(host) {
   remove.innerHTML = flowIcon(EDIT_ICONS["Delete"]) + "<span>Delete</span>";
   remove.onclick = () => editBox.querySelector('[aria-label="Delete"]').click();
   pop.hidden = true;
-  pop.append(textBox, styles, remove);
-  stage.append(svg, full, wide, release, editBox, pop);
+  pop.append(textBox, branch.row, role.row, styles, remove);
+  editBox.prepend(tester.open);
+  stage.append(svg, full, wide, release, editBox, tester.panel, tester.tip, pop);
   const work = el("div", "flow-work");
   work.append(strip, stage);
   root.append(cloud, file, work, guide);

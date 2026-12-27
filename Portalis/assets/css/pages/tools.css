@@ -227,9 +227,117 @@
 .flow-stage > .flow-group .flow-buttons { flex-wrap: nowrap; background: #fff; border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
 .flow-stage > .flow-group button { min-width: 42px; margin: 0; padding: 6px 10px; background: #fff; color: #000; border: none; box-shadow: none; }
 .flow-stage > .flow-group button:hover { background: #000; color: #fff; }
+/* flow tester: muted colors, and the panel scrolls without showing a scrollbar */
+.flow-stage > [aria-label="Edit"] { display: flex; gap: 10px; }
+.flow-stage > [aria-label="Edit"] > button.flow-test-open { flex: none; background: #fff3a0; border: 2px solid #000; box-shadow: 3px 3px 0 #000; }
+.flow-test { position: absolute; top: 12px; left: 12px; z-index: 2; width: min(270px, calc(100% - 90px)); max-height: calc(100% - 80px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0 10px 10px; background: #fff; color: #000; border: 2px solid #000; box-shadow: 4px 4px 0 #000; font-size: 13px; line-height: 1.35; }
+.flow-test::-webkit-scrollbar { display: none; }
+.flow-test[hidden] { display: none; }
+.flow-test h4 { margin: 12px 0 4px; font-size: 13px; }
+.flow-test p { margin: 6px 0 0; }
+.flow-test b.flow-test-yes { color: #15803d; }
+.flow-test b.flow-test-no { color: #c62828; }
+.flow-test-head { position: sticky; top: 0; z-index: 1; display: flex; gap: 6px; align-items: center; margin: 0 -10px; padding: 10px 10px 6px; background: #fff; border-bottom: 2px solid #000; }
+.flow-stage .flow-test button { min-height: 0; margin: 0; background: #fff; color: #000; box-shadow: none; transform: none; }
+.flow-test-head strong { flex: 1; }
+.flow-stage .flow-test .flow-test-head button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 2px solid #000; border-radius: 8px; }
+.flow-stage .flow-test button.flow-test-item { display: block; width: 100%; margin-top: 4px; padding: 6px 8px; border: 1px solid #999; text-align: left; font-size: 13px; font-weight: normal; }
+.flow-test-item b, .flow-test-item span { display: block; }
+.flow-test .flow-test-good { color: #3f5f49; }
+.flow-test .flow-test-bad, .flow-test .flow-test-bad b { color: #7d423d; }
+.flow-test-item span, .flow-test-note { color: #444; }
+.flow-test-meter { height: 8px; margin-top: 6px; background: #c62828; border: 1px solid #000; }
+.flow-test-meter i { display: block; height: 100%; background: #4f6f58; }
+.flow-stage .flow-test button.flow-test-pass { border-left: 6px solid #4f6f58; }
+.flow-stage .flow-test button.flow-test-fail { border-left: 6px solid #c62828; background: #fdf1f0; }
+.flow-test-item span { margin-top: 4px; padding-top: 4px; border-top: 1px solid #999; }
+.flow-green, .flow-red { fill: none; stroke: #16a34a; stroke-width: 3; stroke-linejoin: round; }
+.flow-red { stroke: #c62828; }
+.flow-canvas text.flow-lit { fill: #16a34a; font-weight: bold; }
+.flow-canvas text.flow-lit.flow-no { fill: #c62828; }
+/* a chosen scenario: the panel itself is invisible and lets the canvas be dragged; :not([hidden]) lets the close button hide it */
+.flow-stage > .flow-test.flow-test-one:not([hidden]) { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; top: 8px; bottom: 8px; left: 8px; width: calc(100% - 16px); max-height: none; padding: 0; overflow: visible; background: none; border: none; box-shadow: none; pointer-events: none; }
+.flow-test-step { position: relative; max-width: min(380px, 75%); padding: 10px 38px 10px 14px; font-size: 18px; background: #fff3a0; border: 2px solid #000; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%); }
+.flow-test-step small { display: block; color: #444; }
+.flow-test-step span { font-weight: bold; }
+.flow-test-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
+.flow-test .flow-test-name { margin: 0; padding: 2px 8px; background: #fff; border: 1px solid #000; font-weight: bold; }
+.flow-test-bar { display: flex; background: #fff; border: 2px solid #000; box-shadow: 3px 3px 0 #000; pointer-events: auto; }
+.flow-stage .flow-test .flow-test-bar button { display: grid; place-items: center; width: 46px; height: 42px; padding: 0; border: none; font-weight: bold; }
+.flow-stage .flow-test .flow-test-bar button + button { border-left: 2px solid #000; }
+.flow-stage .flow-test .flow-test-bar .flow-test-play { background: #000; color: #fff; }
+.flow-stage .flow-test .flow-test-bar button[aria-pressed="true"] { background: #fff3a0; }
+.flow-dot-halo { fill: #2f4356; fill-opacity: .25; animation: flow-pulse 1s ease-in-out infinite alternate; }
+.flow-dot-core { fill: #2f4356; stroke: #fff; stroke-width: 2; }
+.flow-dot circle { transition: opacity .2s; }
+.flow-dot-in circle { opacity: .3; }
+.flow-enter { fill: none; stroke: #06c; animation: flow-enter .6s ease-out forwards; }
+@keyframes flow-enter { from { stroke-width: 16; stroke-opacity: .8; } to { stroke-width: 3; stroke-opacity: 0; } }
+.flow-dot-good :is(.flow-dot-halo, .flow-dot-core) { fill: #16a34a; }
+.flow-dot-bad :is(.flow-dot-halo, .flow-dot-core) { fill: #c62828; }
+@keyframes flow-pulse { to { r: 20px; } }
+@media (prefers-reduced-motion: reduce) { .flow-dot-halo { animation: none; } .flow-enter { display: none; } }
+/* Manual only asks for input, so it sits in the middle; hidden, a tag in the corner holds the question and its shape is outlined */
+.flow-stage > .flow-test.flow-test-tucked:not([hidden]) { display: none; }
+.flow-ask-tip { position: absolute; z-index: 2; top: 12px; left: 12px; max-width: min(420px, 80%); filter: drop-shadow(4px 4px 0 rgb(0 0 0 / .35)); }
+.flow-ask-tip[hidden] { display: none; }
+.flow-ask-flag { display: flex; padding: 3px; background: #000; color: #000; clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%); }
+.flow-ask-flag > b { display: grid; place-items: center; min-width: 52px; color: #fff; font-size: 34px; }
+.flow-ask-flag > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 40px 10px 14px; background: #c7ddff; clip-path: polygon(0 0, calc(100% - 25px) 0, 100% 50%, calc(100% - 25px) 100%, 0 100%); }
+.flow-ask-tip small { font-size: 15px; color: #333; }
+.flow-ask-tip strong { font-size: 26px; line-height: 1.2; }
+.flow-stage .flow-ask-tip button { min-height: 0; margin: 0; padding: 4px 18px; background: #000; color: #fff; border: 0; border-radius: 20px; box-shadow: none; transform: none; font-size: 15px; }
+.flow-ask-mark { fill: none; stroke: #06c; stroke-width: 4; stroke-dasharray: 9 6; pointer-events: none; }
+@media (max-width: 600px) {
+  .flow-test-step { font-size: 15px; }
+  .flow-ask-flag > b { min-width: 34px; font-size: 22px; }
+  .flow-ask-flag > div { padding: 7px 32px 7px 10px; }
+  .flow-ask-tip small { font-size: 12px; }
+  .flow-ask-tip strong { font-size: 18px; }
+  .flow-stage .flow-ask-tip button { padding: 3px 14px; font-size: 13px; }
+}
+/* while testing, only the test is on the canvas */
+.flow-stage.flow-testing > :is(.flow-full, .flow-wide-button, .flow-release, .flow-group, .flow-strip), .flow-testing [data-port] { display: none; }
+.flow-stage > .flow-test { max-height: calc(100% - 24px); }
+/* phones: the list of scenarios takes the whole canvas */
+@media (max-width: 600px) {
+  .flow-stage > .flow-test { top: 8px; bottom: 8px; left: 8px; width: calc(100% - 16px); max-height: none; }
+}
+/* narrow phones: the row stays clear of the zoom control */
+@media (max-width: 380px) { .flow-stage > [aria-label="Edit"] > .flow-buttons button, .flow-stage > [aria-label="Edit"] > button.flow-test-open { width: 36px; height: 36px; } }
+/* the choice and Manual only ask for input, so they are cards in the middle of the canvas */
+.flow-stage > .flow-test:is(.flow-test-menu, .flow-test-manual):not([hidden]) { top: 50%; left: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(400px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 0 16px 16px; border: 3px solid #000; border-radius: 16px; box-shadow: 7px 7px 0 #000; font-size: 15px; }
+.flow-test:is(.flow-test-menu, .flow-test-manual) .flow-test-head { margin: 0 -16px 14px; padding: 10px 12px 10px 16px; background: #fff3a0; border-bottom: 3px solid #000; font-size: 18px; }
+.flow-test-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.flow-stage .flow-test .flow-test-modes button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px; border: 2px solid #000; border-radius: 12px; box-shadow: 4px 4px 0 #000; font-size: 15px; line-height: 1.25; }
+.flow-stage .flow-test .flow-test-modes button:first-child { background: #c7ddff; }
+.flow-stage .flow-test .flow-test-modes button:last-child { background: #c8edc2; }
+.flow-test-modes svg { width: 34px; height: 34px; }
+.flow-test-modes small { font-size: 12px; color: #333; }
+.flow-test-card { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.flow-test-card small { padding: 2px 10px; background: #000; color: #fff; border-radius: 20px; font-size: 12px; }
+.flow-test-card .flow-test-after { color: #444; font-size: 13px; }
+.flow-test-card strong { font-size: 22px; line-height: 1.25; }
+.flow-test-ask { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; margin-top: 8px; }
+.flow-stage .flow-test .flow-test-ask button, .flow-stage .flow-test button.flow-test-use { display: flex; flex: 1; justify-content: center; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 2px solid #000; border-radius: 12px; box-shadow: 3px 3px 0 #000; font-size: 17px; font-weight: bold; }
+.flow-stage .flow-test .flow-test-ask button.flow-test-yes { background: #dcfce7; color: #166534; }
+.flow-stage .flow-test .flow-test-ask button.flow-test-no { background: #fee2e2; color: #b91c1c; }
+.flow-stage .flow-test button.flow-test-use { flex: none; width: 100%; margin-top: 8px; background: #000; color: #fff; }
+.flow-test-history { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 10px; border-top: 2px dashed #000; }
+.flow-test .flow-test-history h4 { margin: 0; }
+.flow-stage .flow-test .flow-test-history button { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border: 2px solid #000; border-radius: 20px; font-size: 13px; }
+.flow-test-history svg { width: 16px; height: 16px; }
+.flow-test-answers { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.flow-test-answers li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #ddd; }
+.flow-test-answers b { flex: none; min-width: 42px; padding: 1px 8px; border: 1.500px solid currentColor; border-radius: 20px; text-align: center; }
 .flow-pop { position: absolute; z-index: 3; width: min(300px, calc(100% - 16px)); padding: 8px; background: #fff; border: 3px solid #000; box-shadow: 5px 5px 0 #000; }
 .flow-pop[hidden] { display: none; }
 .flow-pop .flow-text { margin-top: 0; }
+.flow-text[hidden], .flow-branch[hidden] { display: none; }
+.flow-branch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
+.flow-branch span { grid-column: 1 / -1; font-size: 12px; font-weight: bold; }
+.flow-stage .flow-pop .flow-branch button { margin: 0; padding: 6px; background: #fff; color: #000; border: 2px solid #000; box-shadow: none; }
+.flow-stage .flow-pop .flow-branch button[aria-pressed="true"] { background: #000; color: #fff; }
 .flow-stage .flow-pop button { min-height: 0; }
 .flow-stage .flow-pop button.flow-pop-delete { display: flex; justify-content: center; align-items: center; gap: 6px; width: 100%; margin: 6px 0 0; padding: 4px; background: #fff; color: #b00020; border: 2px solid #000; font-size: 13px; }
 .flow-stage .flow-pop button.flow-pop-delete:hover { background: #000; color: #fff; }
@@ -257,7 +365,8 @@
 .flow-stage > [aria-label="Edit"] { position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px); }
 .flow-stage > [aria-label="Edit"] .flow-buttons { flex-wrap: nowrap; }
 .flow-stage > [aria-label="Edit"] button + button { border-left: 2px solid #000; }
-.flow-stage > [aria-label="Edit"] button { min-width: 0; min-height: 0; padding: 6px 8px; font-size: 14px; white-space: nowrap; }
+.flow-stage > [aria-label="Edit"] button { display: grid; place-items: center; width: 42px; height: 42px; min-width: 0; min-height: 0; padding: 0; }
+.flow-stage > [aria-label="Edit"] button svg { display: block; }
 .flow-stage > [aria-label="Edit"] button.flow-risk { color: #b00020; }
 .flow-stage > [aria-label="Edit"] button:hover { color: #fff; }
 .flow-stage > [aria-label="Edit"] button[aria-pressed="true"] { background: #c7ddff; color: #000; font-weight: bold; }
@@ -309,7 +418,9 @@
 .flow-stage .flow-palette .flow-symbol { gap: 1px; width: 66px; padding: 2px; font-size: 11.5px; line-height: 1.05; }
 .flow-stage .flow-symbol svg { width: 38px; height: 25px; }
 .flow-stage .flow-mark { height: 25px; font-size: 16px; }
+/* the edit buttons take the top left in full screen and full window */
 .flow-collapse { display: none; }
+.flow-collapse svg, .flow-test-open svg { display: block; }
 .flow-stage .flow-collapse { display: block; position: absolute; left: 0; bottom: calc(100% + 6px); min-height: 0; margin: 0; padding: 4px 10px; background: #fff; color: #000; border: 2px solid #000; box-shadow: 3px 3px 0 #000; transform: none; font-size: 13px; }
 .flow-stage .flow-collapse:hover { background: #fff3a0; color: #000; }
 .flow-stage > .flow-strip.flow-collapsed > .flow-arrow, .flow-stage > .flow-strip.flow-collapsed > .flow-shelf { display: none; }
