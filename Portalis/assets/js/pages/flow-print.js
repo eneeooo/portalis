@@ -128,6 +128,30 @@ function arrange(chart) {
   centerPages(chart);
 }
 
+/* the layout a flowchart gets before the person has changed anything */
+function firstLayout(chart) {
+  chart.print = { paper: "long", wide: false, pages: 1 };
+  arrange(chart);
+}
+
+/* each page as laid out, plus one picture of all of them; no guides or stamp */
+function printFiles(chart, artwork) {
+  if (!chart.print?.pages) firstLayout(chart);
+  const laid = printChart(chart), { k } = chart.print, [W, H] = pageSize(chart.print);
+  const cellOf = n => { const [w, h] = sizeOf(n); return [Math.floor((n.x + w / 2) * k / W), Math.floor((n.y + h / 2) * k / H)]; };
+  const pages = [...new Set(laid.nodes.filter(n => n.type !== "frame").map(n => cellOf(n).join()))]
+    .map(key => key.split(",").map(Number)).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  const { defs, content } = artwork(laid);
+  const cut = (i, j, across, down) => {
+    const w = across * W, h = down * H;
+    const out = svgEl("svg", { xmlns: "http://www.w3.org/2000/svg", width: w, height: h, viewBox: `${i * W / k} ${j * H / k} ${w / k} ${h / k}` });
+    out.append(defs.cloneNode(true), content.cloneNode(true));
+    return { w, h, text: new XMLSerializer().serializeToString(out) };
+  };
+  const is = pages.map(p => p[0]), js = pages.map(p => p[1]), i = Math.min(...is), j = Math.min(...js);
+  return { pages: pages.map(([a, b]) => cut(a, b, 1, 1)), whole: cut(i, j, Math.max(...is) - i + 1, Math.max(...js) - j + 1) };
+}
+
 /* artwork(layout) returns the drawn <g> and its <defs> */
 function openPrintLayout({ chart, artwork, save, download }) {
   if (!chart.nodes.length) { alert("Add a symbol first."); throw new Error("Flowchart is empty."); }
@@ -136,8 +160,7 @@ function openPrintLayout({ chart, artwork, save, download }) {
   const past = [], touches = new Map();
   const paper = () => pageSize(chart.print);
   if (!chart.print?.pages) {
-    chart.print = { paper: "long", wide: false, pages: 1 };
-    arrange(chart);
+    firstLayout(chart);
     save();
   }
 
@@ -186,7 +209,7 @@ function openPrintLayout({ chart, artwork, save, download }) {
     render();
   }, "edit");
   button("✎ Edit", () => { editing = true; render(); }, "ready");
-  for (const type of ["pdf", "png", "svg"]) button(type.toUpperCase(), () => download(type, files()), "ready");
+  for (const type of ["pdf", "png", "svg"]) button(type.toUpperCase(), () => download(type, printFiles(chart, artwork)), "ready");
   const close = button("✕", () => dialog.close(), "always");
   close.setAttribute("aria-label", "Close");
   toggle.className = "print-yellow";
@@ -344,20 +367,6 @@ function openPrintLayout({ chart, artwork, save, download }) {
     const r = svg.getBoundingClientRect();
     zoom(Math.exp(-Math.max(-20, Math.min(20, e.deltaY)) * .01), e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
-
-  /* each page as laid out, plus one picture of all of them; no guides or stamp */
-  function files() {
-    const laid = printChart(chart), { k } = chart.print, [W, H] = paper(), pages = cells(laid.nodes);
-    const { defs, content } = artwork(laid);
-    const cut = (i, j, across, down) => {
-      const w = across * W, h = down * H;
-      const out = svgEl("svg", { xmlns: "http://www.w3.org/2000/svg", width: w, height: h, viewBox: `${i * W / k} ${j * H / k} ${w / k} ${h / k}` });
-      out.append(defs.cloneNode(true), content.cloneNode(true));
-      return { w, h, text: new XMLSerializer().serializeToString(out) };
-    };
-    const is = pages.map(p => p[0]), js = pages.map(p => p[1]), i = Math.min(...is), j = Math.min(...js);
-    return { pages: pages.map(([a, b]) => cut(a, b, 1, 1)), whole: cut(i, j, Math.max(...is) - i + 1, Math.max(...js) - j + 1) };
-  }
 
   dock.append(note, tools, bar);
   dialog.append(svg, top, dock);

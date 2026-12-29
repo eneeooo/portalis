@@ -42,6 +42,9 @@ function shapeText(node) {
   return [SHAPES.terminator[0], "Start", "End", ""].includes(name) ? node.role : `${node.role}: ${name}`;
 }
 
+/* what a line shows: a Decision's answer can carry a comment, as in "No: user didn't verify" */
+const lineLabel = edge => edge.text && edge.note ? `${edge.text}: ${edge.note}` : edge.text;
+
 /* ready-made labels: [button name, short mark, type, settings] */
 const BLOCKS = [
   ["Title", "T", "text", { text: "Flowchart title", size: 28, bold: true, isTitle: true }],
@@ -297,6 +300,42 @@ function askConfirm(heading, message, action) {
   });
 }
 
+/* lists the files that were read; resolves to the ones left ticked, or none on Cancel */
+function pickImports(items) {
+  const dialog = el("dialog", "flow-modal"), form = el("form"), list = el("div", "flow-modal-list");
+  form.method = "dialog";
+  const row = (text, note) => {
+    const line = el("label", "flow-modal-row"), box = el("input");
+    box.type = "checkbox";
+    box.checked = true;
+    line.append(box, el("span", null, text));
+    if (note) line.appendChild(el("small", null, note));
+    return { line, box };
+  };
+  const all = row("Select all"), rows = items.map(item => row(item.title, item.old ? "Replaces" : "New"));
+  const cancel = el("button", null, "Cancel"), ok = el("button", "flow-modal-go", "Import");
+  cancel.value = "cancel";
+  ok.value = "ok";
+  const refresh = () => {
+    const count = rows.filter(r => r.box.checked).length;
+    all.box.checked = count === rows.length;
+    ok.disabled = !count;
+  };
+  all.box.onchange = () => { rows.forEach(r => { r.box.checked = all.box.checked; }); refresh(); };
+  rows.forEach(r => { r.box.onchange = refresh; });
+  list.append(...rows.map(r => r.line));
+  const actions = el("div", "flow-modal-actions");
+  actions.append(cancel, ok);
+  form.append(el("h2", null, "Import flowcharts"), el("p", null, "Replaced flowcharts cannot be brought back."), all.line, list, actions);
+  dialog.appendChild(form);
+  dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
+  document.body.appendChild(dialog);
+  dialog.showModal();
+  return new Promise(resolve => {
+    dialog.onclose = () => { dialog.remove(); resolve(dialog.returnValue === "ok" ? items.filter((_, i) => rows[i].box.checked) : []); };
+  });
+}
+
 const flowIcon = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICON_EXPAND = flowIcon("M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
 const ICON_SHRINK = flowIcon("M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5");
@@ -328,13 +367,13 @@ function mountFlowchartTool(host) {
   const head = el("div", "flow-head"), status = el("span", "flow-status");
   status.setAttribute("role", "status");
   head.append(el("h3", null, "Flowchart maker"));
-  root.append(head, el("p", "hint", "Drag a symbol onto the page. Drag from a blue dot to another shape to draw a line. Tap a shape to edit its text, or a line to mark it Yes or No, drag any part of a line to move it, and drag a line’s label along it or across to the other side. Drag empty space to move around, and scroll to zoom."));
+  root.append(head, el("p", "hint", "Drag a symbol onto the page. Drag from a blue dot to another shape to draw a line. Tap a shape or line to edit its text (a Decision’s lines are marked Yes, No or Maybe, with an optional comment), drag any part of a line to move it, and drag a line’s label along it or across to the other side. Drag empty space to move around, and scroll to zoom."));
   const palette = el("div", "flow-palette"), bar = el("div", "flow-bar");
   const textBox = el("label", "flow-text"), caption = el("span"), label = el("input");
   label.maxLength = 200;
   textBox.append(caption, label);
   label.onkeydown = e => { if (e.key === "Enter") label.blur(); };
-  /* a line takes no typing: it is marked Yes or No, and pressing the chosen one again removes the mark */
+  /* a Decision's line is marked Yes, No or Maybe, and pressing the chosen one again removes the mark */
   /* a Start / End is set the same way, and can still be named in the text box */
   const choiceRow = (title, key, words) => {
     const row = el("div", "flow-branch");
@@ -357,7 +396,9 @@ function mountFlowchartTool(host) {
     };
     return { row, show };
   };
-  const branch = choiceRow("Label on this line", "text", ["Yes", "No"]);
+  const branch = choiceRow("Label on this line", "text", ["Yes", "No", "Maybe"]);
+  branch.row.classList.add("flow-three");
+  const isDecisionLine = edge => nodeById(edge.from).type === "decision";
   const role = choiceRow("Set as", "role", ["Start", "End"]);
   /* one connector per letter can be chosen as the place the others jump to */
   const landing = el("div", "flow-branch flow-landing"), landNote = el("span"), landButton = el("button", null, "Land here ◎");
@@ -507,6 +548,9 @@ function mountFlowchartTool(host) {
     if (first?.text.trim()) title.value = first.text.trim().slice(0, title.maxLength);
   }
 
+  /* the name the flowchart is saved under, in the cloud and in every downloaded file */
+  const chartName = () => title.value.trim() || "Untitled flowchart";
+
   /* puts the drawing and the grid where the scroll position and zoom say */
   function applyView(content) {
     content.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.k})`);
@@ -521,7 +565,7 @@ function mountFlowchartTool(host) {
   }
 
   function draw(editing = true, into = svg) {
-    nameFromCanvas();
+    if (editing) nameFromCanvas(); // a drawing made for export must not rename the open flowchart
     into.replaceChildren();
     const defs = svgEl("defs", {}, into);
     /* sized in page units, so the black, green and red arrowheads match whatever the line width */
@@ -538,12 +582,14 @@ function mountFlowchartTool(host) {
       const g = svgEl("g", { "data-id": edge.id }, content), line = pts.join(" ");
       if (editing) svgEl("polyline", { points: line, fill: "none", stroke: edge.id === selected ? "#8ec5ff" : "transparent", "stroke-width": 14 }, g);
       svgEl("polyline", { points: drawnPts(pts).join(" "), fill: "none", stroke: "#000", "stroke-width": 2, "marker-end": "url(#flowArrow)" }, g);
-      if (edge.text) {
+      const shown = lineLabel(edge);
+      if (shown) {
         const top = svgEl("g", { "data-id": edge.id }, labels);
         const spot = along(pts, edge.at ?? .5); // the middle until the label is slid somewhere else
+        const lift = 14 + (wrap(shown, 20).length - 1) * 8.4; // a longer label moves away, so it never covers its line
         const text = spot.vertical
-          ? svgText(top, edge.text, spot.x + (edge.flip ? -8 : 8), spot.y, 20, 14, { "text-anchor": edge.flip ? "end" : "start" })
-          : svgText(top, edge.text, spot.x, spot.y + (edge.flip ? 14 : -14), 20);
+          ? svgText(top, shown, spot.x + (edge.flip ? -8 : 8), spot.y, 20, 14, { "text-anchor": edge.flip ? "end" : "start" })
+          : svgText(top, shown, spot.x, spot.y + (edge.flip ? lift : -lift), 20);
         if (editing) {
           text.setAttribute("data-label", "");
           text.setAttribute("pointer-events", "bounding-box"); // the gaps between letters count too
@@ -628,11 +674,13 @@ function mountFlowchartTool(host) {
     selected = id;
     many = new Set();
     label.disabled = !id;
-    label.value = id ? find(id).text : "";
     const node = id && nodeById(id), edge = id && !node && find(id);
-    caption.textContent = !id ? "Select a shape or line to add text" : node ? "Text on " + SHAPES[node.type][0] : "";
-    textBox.hidden = !!edge;
-    branch.show(edge);
+    const decision = !!edge && isDecisionLine(edge);
+    label.value = !id ? "" : decision ? edge.note || "" : find(id).text;
+    label.placeholder = decision ? "e.g. user didn’t verify" : edge ? "Line name" : "";
+    caption.textContent = !id ? "Select a shape or line to add text" : node ? "Text on " + SHAPES[node.type][0] : decision ? "Comment (optional)" : "Name of this line";
+    textBox.hidden = decision && !edge.text; // a comment needs Yes, No or Maybe first
+    branch.show(decision ? edge : null);
     role.show(node && node.type === "terminator" ? node : null);
     const kind = node && node.type;
     styles.hidden = !kind;
@@ -899,7 +947,12 @@ function mountFlowchartTool(host) {
 
   label.onfocus = remember;
   label.oninput = () => {
-    restyle(nodeById(selected), { text: label.value });
+    const node = nodeById(selected);
+    if (node) restyle(node, { text: label.value });
+    else {
+      const edge = find(selected);
+      edge[isDecisionLine(edge) ? "note" : "text"] = label.value;
+    }
     save();
     draw();
   };
@@ -949,25 +1002,86 @@ function mountFlowchartTool(host) {
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     return canvas;
   }
-  async function exportPage(type, { pages, whole }) {
-    if (type === "svg") return download(new Blob([whole.text], { type: "image/svg+xml" }), "flowchart.svg");
-    if (type === "png") return (await raster(whole)).toBlob(blob => download(blob, "flowchart.png"));
+  async function imageBlob(type, { pages, whole }) {
+    if (type === "svg") return new Blob([whole.text], { type: "image/svg+xml" });
+    if (type === "png") {
+      const canvas = await raster(whole);
+      return new Promise(resolve => canvas.toBlob(resolve));
+    }
     const shape = p => [[p.w, p.h], p.w > p.h ? "landscape" : "portrait"];
     const pdf = new window.jspdf.jsPDF({ unit: "pt", format: shape(pages[0])[0], orientation: shape(pages[0])[1] });
     for (const [index, page] of pages.entries()) {
       if (index) pdf.addPage(...shape(page));
       pdf.addImage((await raster(page)).toDataURL("image/png"), "PNG", 0, 0, page.w, page.h, undefined, "FAST");
     }
-    pdf.save("flowchart.pdf");
+    return pdf.output("blob");
+  }
+  const exportPage = async (type, files) => download(await imageBlob(type, files), `${chartName()}.${type}`);
+  /* one saved flowchart as a file of the chosen type; a copy is laid out, so the saved one is not changed */
+  const fileBlob = async (data, type) => type === "json"
+    ? new Blob([JSON.stringify(data)], { type: "application/json" })
+    : imageBlob(type, printFiles(structuredClone(data), artwork));
+  /* an image needs at least one symbol */
+  const drawable = (data, type) => type === "json" || data.nodes.some(n => n.type !== "frame");
+
+  async function exportAll(type) {
+    await flush(); // puts the open flowchart's latest edits in the list
+    const zip = new window.JSZip(), used = new Set(), ready = charts.filter(c => drawable(c.data, type));
+    if (!ready.length) { alert("Add a symbol first."); throw new Error("All flowcharts are empty."); }
+    for (const c of ready) {
+      const base = c.title.replace(/[\\/]/g, "-"); // a slash would make a folder in the zip
+      let name = `${base}.${type}`;
+      for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base} (${n}).${type}`; // same titles must not overwrite
+      used.add(name.toLowerCase());
+      zip.file(name, await fileBlob(c.data, type));
+    }
+    download(await zip.generateAsync({ type: "blob" }), "flowcharts.zip");
+    if (ready.length < charts.length) status.textContent = `Exported ${ready.length}. Skipped ${charts.length - ready.length} empty.`;
+  }
+
+  function openExport() {
+    const dialog = el("dialog", "flow-modal"), form = el("form");
+    form.method = "dialog";
+    const field = (name, options) => {
+      const label = el("label", "flow-modal-field", name), select = el("select");
+      select.append(...options.map(([value, text]) => new Option(text, value)));
+      label.appendChild(select);
+      return { label, select };
+    };
+    const which = field("Flowcharts", [["one", "This flowchart"], ["all", "Export all (zip)"]]);
+    const type = field("File type", ["json", "png", "svg", "pdf"].map(t => [t, t.toUpperCase()]));
+    const cancel = el("button", null, "Cancel"), ok = el("button", "flow-modal-go", "Export");
+    cancel.value = "cancel";
+    ok.value = "ok";
+    const actions = el("div", "flow-modal-actions");
+    actions.append(cancel, ok);
+    form.append(el("h2", null, "Export"), which.label, type.label, actions);
+    dialog.appendChild(form);
+    dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
+    dialog.onclose = async () => {
+      dialog.remove();
+      if (dialog.returnValue !== "ok") return;
+      const kind = type.select.value;
+      if (which.select.value === "all") return exportAll(kind);
+      if (!drawable(chart, kind)) { alert("Add a symbol first."); throw new Error("Flowchart is empty."); }
+      download(await fileBlob(chart, kind), `${chartName()}.${kind}`);
+    };
+    document.body.appendChild(dialog);
+    dialog.showModal();
   }
   downloads("Print layout", () => openPrintLayout({ chart, artwork, save, download: exportPage }), "flow-main");
-  files("Export", () => download(new Blob([JSON.stringify(chart)], { type: "application/json" }), "flowchart.json"));
+  files("Export", openExport);
   const file = el("input");
   file.type = "file";
-  file.accept = ".json";
+  file.accept = ".json,.zip";
   file.hidden = true;
   file.onchange = async () => {
-    const next = JSON.parse(await file.files[0].text());
+    const picked = file.files[0];
+    if (/\.zip$/i.test(picked.name)) {
+      file.value = "";
+      return importZip(picked);
+    }
+    const next = JSON.parse(await picked.text());
     if (!Array.isArray(next.nodes) || !Array.isArray(next.edges)) { alert("That is not a flowchart file."); throw new Error("Invalid flowchart file."); }
     remember();
     chart = next;
@@ -1058,7 +1172,7 @@ function mountFlowchartTool(host) {
     clearTimeout(saveTimer);
     saveTimer = 0;
     const saved = current;
-    saved.title = title.value.trim() || "Untitled flowchart";
+    saved.title = chartName();
     saved.data = structuredClone(chart);
     const draft = { title: saved.title, data: saved.data, updated_at: new Date().toISOString() };
     listCharts();
@@ -1083,6 +1197,47 @@ function mountFlowchartTool(host) {
     charts = data;
     if (charts.length) show(charts[0]); else await create();
     root.inert = false;
+  }
+  /* saves the chosen flowcharts of a zip: a flowchart with the same title is replaced, any other is added */
+  async function importZip(picked) {
+    const reject = message => { alert(message); throw new Error(message); };
+    const sources = [];
+    for (const entry of Object.values((await window.JSZip.loadAsync(picked)).files)) {
+      if (!entry.dir) sources.push([entry.name, await entry.async("string")]);
+    }
+    /* every file is checked before anything is written */
+    const incoming = sources.map(([name, text]) => {
+      const data = JSON.parse(text);
+      if (!Array.isArray(data.nodes) || !Array.isArray(data.edges)) reject(`${name} is not a flowchart file.`);
+      const heading = data.nodes.find(n => n.isTitle)?.text.trim() || name.replace(/\.json$/i, "");
+      return { title: heading.slice(0, title.maxLength), data };
+    });
+    await flush(); // a waiting autosave must not overwrite what is imported
+    incoming.forEach(item => { item.old = charts.find(c => c.title === item.title); });
+    const chosen = await pickImports(incoming);
+    if (!chosen.length) return;
+    /* only the ticked files have to be free of clashing names */
+    chosen.forEach(item => {
+      if (chosen.filter(other => other.title === item.title).length > 1) reject(`Two of the files are named "${item.title}". Import one of them.`);
+      if (charts.filter(c => c.title === item.title).length > 1) reject(`You have more than one flowchart named "${item.title}". Rename or delete the extra one first.`);
+    });
+    const replaced = chosen.filter(item => item.old).length;
+    root.inert = true;
+    try {
+      for (const { title: name, data, old } of chosen) {
+        const draft = { title: name, data, updated_at: new Date().toISOString() };
+        const table = sb.from("flowcharts");
+        const query = old ? table.update(draft).eq("id", old.id) : table.insert(draft);
+        const { data: saved, error } = await query.select(COLUMNS).single();
+        if (error) fail(`Could not import "${name}"`, error);
+        if (old) Object.assign(old, saved);
+        else charts.unshift(saved);
+      }
+    } finally {
+      show(current);
+      root.inert = false;
+    }
+    status.textContent = `Imported ${chosen.length}: ${replaced} replaced, ${chosen.length - replaced} added.`;
   }
   picker.onchange = async () => {
     const next = charts.find(c => c.id === picker.value);
@@ -1187,7 +1342,7 @@ function mountFlowchartTool(host) {
   remove.innerHTML = flowIcon(EDIT_ICONS["Delete"]) + "<span>Delete</span>";
   remove.onclick = () => editBox.querySelector('[aria-label="Delete"]').click();
   pop.hidden = true;
-  pop.append(textBox, branch.row, role.row, landing, styles, remove);
+  pop.append(branch.row, textBox, role.row, landing, styles, remove);
   editBox.prepend(tester.open);
   stage.append(svg, full, wide, release, editBox, tester.panel, tester.tip, pop);
   const work = el("div", "flow-work");

@@ -170,6 +170,14 @@
 .flow-modal-actions button { flex: 1; margin: 0; background: #fff; color: #000; }
 .flow-modal-actions button.flow-modal-danger { background: #ff8f8f; font-weight: bold; }
 .flow-modal-actions button:hover { background: #000; color: #fff; }
+.flow-modal-actions button.flow-modal-go { background: #fff3a0; font-weight: bold; }
+.flow-modal-actions button.flow-modal-go:hover { background: #000; }
+.flow-modal-list { max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-top: 2px solid #000; }
+.flow-modal-row { display: flex; align-items: center; gap: 10px; margin: 0; padding: 7px 4px; text-align: left; }
+.flow-modal-row span { flex: 1; }
+.flow-modal-actions button:disabled { opacity: .4; cursor: not-allowed; }
+.flow-modal-field { display: block; margin-top: 10px; text-align: left; font-weight: bold; }
+.flow-modal-field select { display: block; width: 100%; margin: 4px 0 0; }
 @keyframes flowModalIn { from { opacity: 0; transform: scale(0.85); } }
 @media (prefers-reduced-motion: reduce) { .flow-modal[open] { animation: none; } }
 .flow-stage { position: relative; margin: 12px 0; background: #fff; }
@@ -337,6 +345,8 @@
 .flow-stage .flow-pop .flow-landing button:disabled { opacity: .4; cursor: not-allowed; }
 .flow-branch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
 .flow-branch.flow-landing { grid-template-columns: 1fr; }
+.flow-branch.flow-three { grid-template-columns: repeat(3, 1fr); }
+.flow-pop .flow-branch:not([hidden]) + .flow-text { margin-top: 6px; }
 .flow-branch span { grid-column: 1 / -1; font-size: 12px; font-weight: bold; }
 .flow-stage .flow-pop .flow-branch button { margin: 0; padding: 6px; background: #fff; color: #000; border: 2px solid #000; box-shadow: none; }
 .flow-stage .flow-pop .flow-branch button[aria-pressed="true"] { background: #000; color: #fff; }

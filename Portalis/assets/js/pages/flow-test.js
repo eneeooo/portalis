@@ -108,8 +108,8 @@ function testFlow(chart) {
     if (ways.length > 1 && !SPLITS.includes(n.type) && !isLink(n)) problem(n, "splits into several lines.", "Only a Decision should split. Use one, or remove the extra line.");
     if (n.type === "decision" && ways.length > 1) {
       const labels = ways.map(way => (way.edge?.text || "").trim().toLowerCase());
-      if (labels.includes("")) problem(n, "has a branch with no label.", "Tap the line and choose Yes or No.");
-      else if (labels.some(text => text !== "yes" && text !== "no")) problem(n, "has a branch that is not Yes or No.", "Tap the line and choose Yes or No.");
+      if (labels.includes("")) problem(n, "has a branch with no label.", "Tap the line and choose Yes, No or Maybe.");
+      else if (labels.some(text => !["yes", "no", "maybe"].includes(text))) problem(n, "has a branch that is not Yes, No or Maybe.", "Tap the line and choose Yes, No or Maybe.");
       else if (new Set(labels).size < labels.length) problem(n, "has two branches with the same label.", "Give each branch its own label.");
     }
     if (ends.length && ways.length && reached.has(n.id) && !canEnd.has(n.id)) problem(n, "can never reach an End.", "Its lines go round forever or stop early. Add a way out to End.", false); // the path breaks further on);
